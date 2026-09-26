@@ -62,9 +62,8 @@ export default function Sidebar({ lifeAreas }: { lifeAreas: LifeArea[] }) {
   return (
     <aside className="flex h-screen w-64 shrink-0 flex-col border-r border-neutral-800 bg-neutral-950 text-neutral-100">
       <div className="flex items-center gap-2 px-4 py-4">
-        <div className="flex h-7 w-7 items-center justify-center rounded-md bg-white">
-          <span className="text-xs font-bold text-black">L</span>
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/lifera-icon.svg" alt="LIFERA" className="h-7 w-7 shrink-0 rounded-md" />
         <span className="text-sm font-semibold tracking-wide">LIFERA</span>
       </div>
 
