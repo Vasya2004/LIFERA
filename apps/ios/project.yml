@@ -1,4 +1,4 @@
-name: Lifera2
+name: Lifera
 options:
   bundleIdPrefix: app.lifera
   deploymentTarget:
@@ -10,20 +10,20 @@ packages:
     from: 2.0.0
 
 targets:
-  Lifera2:
+  Lifera:
     type: application
     platform: iOS
     sources:
-      - path: Lifera2/Sources
-      - path: Lifera2/Resources/Assets.xcassets
+      - path: Lifera/Sources
+      - path: Lifera/Resources/Assets.xcassets
     info:
-      path: Lifera2/Info.plist
+      path: Lifera/Info.plist
       properties:
         UILaunchScreen: {}
         CFBundleDisplayName: LIFERA
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.lifera.lifera2
+        PRODUCT_BUNDLE_IDENTIFIER: app.lifera.lifera
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

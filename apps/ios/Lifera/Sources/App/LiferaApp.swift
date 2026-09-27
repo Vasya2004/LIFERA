@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct Lifera2App: App {
+struct LiferaApp: App {
     @StateObject private var auth = AuthViewModel()
 
     var body: some Scene {
