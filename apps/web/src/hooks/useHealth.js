@@ -8,6 +8,9 @@ import { daysAgoISO } from '@/lib/doit-dates';
 /** За сколько дней показываем данные: хватает на неделю и на личную норму для оценки восстановления. */
 export const HEALTH_WINDOW_DAYS = 35;
 
+/** Тренировки: 60 дней, чтобы «Персонаж» мог сравнить последние 30 дней с предыдущими 30. */
+export const WORKOUT_WINDOW_DAYS = 60;
+
 export function useHealthMetrics() {
   return useArchiveList('health:metrics', () => metricApi.listSince(daysAgoISO(HEALTH_WINDOW_DAYS)));
 }
@@ -17,7 +20,7 @@ export function useMeals() {
 }
 
 export function useWorkouts() {
-  return useArchiveList('health:workouts', () => workoutApi.listSince(daysAgoISO(14)));
+  return useArchiveList('health:workouts', () => workoutApi.listSince(daysAgoISO(WORKOUT_WINDOW_DAYS)));
 }
 
 /** Сбрасывает кэш «Здоровья»; вызывать после любой записи или удаления. */

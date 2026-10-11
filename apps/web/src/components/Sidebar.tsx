@@ -25,6 +25,7 @@ import {
   Settings,
   Target,
   TrendingUp,
+  UserRound,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -79,6 +80,13 @@ const AREAS_SECTION: Section = {
 };
 
 export const SECTIONS: Section[] = [
+  {
+    key: "character",
+    label: "ПЕРСОНАЖ",
+    icon: UserRound,
+    href: "/character",
+    match: (pathname) => pathname.startsWith("/character"),
+  },
   {
     key: "vaultera",
     label: "ВПЕЧАТЛЕНИЯ",
