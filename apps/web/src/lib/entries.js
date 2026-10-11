@@ -226,7 +226,36 @@ export const thingApi = {
   },
 };
 
-export async function uploadFile(file) {
+const MAX_IMAGE_SIDE = 1600;
+const IMAGE_QUALITY = 0.8;
+
+// Уменьшает фото перед загрузкой, чтобы не забивать хранилище. При любой неудаче возвращает исходный файл.
+async function compressImage(file) {
+  if (!file.type?.startsWith('image/') || file.type === 'image/gif' || file.type === 'image/svg+xml') {
+    return file;
+  }
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', IMAGE_QUALITY));
+    if (!blob || blob.size >= file.size) return file;
+    const name = (file.name || 'image').replace(/\.[^.]+$/, '') + '.jpg';
+    return new File([blob], name, { type: 'image/jpeg' });
+  } catch {
+    return file;
+  }
+}
+
+export async function uploadFile(originalFile) {
+  const file = await compressImage(originalFile);
   const client = requireClient();
   const {
     data: { user },
