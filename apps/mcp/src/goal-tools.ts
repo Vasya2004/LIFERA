@@ -4,6 +4,7 @@ import { GOAL_AREAS, MANUAL_GOAL_STATUSES } from "./catalog.js";
 import { UNDO_HINT, assertTableOpen, dbMessage, latestChangeId } from "./helpers.js";
 import { checkNumbers, goalProgress, isOverdue } from "./goals.js";
 import { getContext, type Context } from "./session.js";
+import { resolveSkill } from "./skill-data.js";
 import { ToolError, dateSchema, guarded, localToday, ok } from "./util.js";
 
 type GoalRow = {
@@ -18,6 +19,7 @@ type GoalRow = {
   current_value: number | null;
   target_value: number | null;
   achieved_on: string | null;
+  skill_id: string | null;
 };
 type StepRow = { id: string; goal_id: string; title: string; done_on: string | null; sort_order: number };
 
@@ -28,7 +30,7 @@ async function loadGoal(ctx: Context, id: string): Promise<GoalRow> {
   return data as GoalRow;
 }
 
-async function loadSteps(ctx: Context, goalIds: string[]): Promise<StepRow[]> {
+export async function loadSteps(ctx: Context, goalIds: string[]): Promise<StepRow[]> {
   if (goalIds.length === 0) return [];
   const { data, error } = await ctx.client
     .from("goal_steps")
@@ -48,6 +50,7 @@ function present(goal: GoalRow, steps: StepRow[], today: string) {
     title: goal.title,
     description: goal.description,
     area: goal.area,
+    skill_id: goal.skill_id,
     status: goal.status,
     target_date: goal.target_date,
     overdue: isOverdue(goal, today),
@@ -125,6 +128,7 @@ export function registerGoalTools(server: McpServer): void {
         target_value: z.number().finite().optional().describe("К какому значению идём"),
         unit: z.string().trim().max(16).optional().describe("Единица: кг, ₽, страниц…"),
         steps: z.array(z.string().trim().min(1).max(200)).max(20).optional().describe("Этапы по порядку"),
+        skill: z.string().trim().min(1).max(200).optional().describe("К какому навыку относится цель: название или номер из list_skills"),
       },
     },
     (args) =>
@@ -136,6 +140,7 @@ export function registerGoalTools(server: McpServer): void {
         if ((start === null) !== (target === null)) {
           throw new ToolError("Для числовой цели нужны и start_value, и target_value");
         }
+        const skillId = args.skill ? (await resolveSkill(ctx, args.skill)).id : null;
 
         const { data, error } = await ctx.client
           .from("goals")
@@ -149,6 +154,7 @@ export function registerGoalTools(server: McpServer): void {
             start_value: start,
             current_value: start,
             target_value: target,
+            skill_id: skillId,
             source: "ai",
           })
           .select("*")
@@ -196,9 +202,10 @@ export function registerGoalTools(server: McpServer): void {
         current_value: z.number().finite().optional().describe("Где сейчас"),
         target_value: z.number().finite().optional(),
         status: z.enum(MANUAL_GOAL_STATUSES).optional(),
+        skill: z.string().trim().min(1).max(200).nullable().optional().describe("Привязать к навыку (название или номер); null отвязывает"),
       },
     },
-    ({ goal_id, ...patch }) =>
+    ({ goal_id, skill, ...patch }) =>
       guarded(async () => {
         const ctx = await getContext();
         await assertTableOpen(ctx, "goals");
@@ -207,7 +214,10 @@ export function registerGoalTools(server: McpServer): void {
         if (patch.status !== undefined && goal.status === "achieved") {
           throw new ToolError("Цель уже достигнута. Чтобы менять статус, сначала верни её в работу через reopen_goal.");
         }
-        const changes = Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== undefined));
+        const changes: Record<string, unknown> = Object.fromEntries(
+          Object.entries(patch).filter(([, value]) => value !== undefined),
+        );
+        if (skill !== undefined) changes.skill_id = skill === null ? null : (await resolveSkill(ctx, skill)).id;
         if (Object.keys(changes).length === 0) throw new ToolError("Не указано, что менять");
 
         const merged = { ...goal, ...changes } as GoalRow;

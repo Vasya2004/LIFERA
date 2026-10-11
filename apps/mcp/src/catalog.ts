@@ -1,6 +1,6 @@
 // Справочники блоков. Совпадают с миграциями 0011 и 0013 и с apps/web/src/lib/health-catalog.ts.
 
-export type ModuleKey = "journal" | "health" | "goals" | "archive" | "vaultera" | "doit" | "wealthera" | "settings";
+export type ModuleKey = "journal" | "health" | "goals" | "skills" | "archive" | "vaultera" | "doit" | "wealthera" | "settings";
 
 /** Таблица → блок. Нужна, чтобы скрывать блоки от ИИ и показывать понятные названия. */
 export const TABLE_MODULE: Record<string, ModuleKey> = {
@@ -12,6 +12,8 @@ export const TABLE_MODULE: Record<string, ModuleKey> = {
   goal_steps: "goals",
   achievements: "goals",
   archive_items: "archive",
+  skills: "skills",
+  skill_sessions: "skills",
   media_entries: "vaultera",
   travel_entries: "vaultera",
   activity_entries: "vaultera",
@@ -33,6 +35,7 @@ export const KNOWN_MODULES: readonly string[] = [
   "journal",
   "health",
   "goals",
+  "skills",
   "archive",
   "vaultera",
   "doit",

@@ -66,6 +66,12 @@ export function registerTools(server: McpServer): void {
               change_with: ["update_goal", "check_goal_step", "achieve_goal", "reopen_goal"],
               areas: GOAL_AREAS,
             },
+            skills: {
+              title: "Навыки и практика",
+              read_with: "list_skills",
+              add_with: ["add_skill", "log_practice"],
+              change_with: ["update_skill"],
+            },
             vaultera: { title: "Впечатления (кино, игры, путешествия, вещи)", read_with: "timeline" },
             doit: { title: "Привычки", read_with: "timeline" },
           },
@@ -83,7 +89,7 @@ export function registerTools(server: McpServer): void {
       inputSchema: {
         from: dateSchema.optional().describe("С какой даты, включительно (ГГГГ-ММ-ДД)"),
         to: dateSchema.optional().describe("По какую дату, включительно (ГГГГ-ММ-ДД)"),
-        module: z.enum(["journal", "health", "goals", "vaultera", "doit"]).optional().describe("Только этот блок"),
+        module: z.enum(["journal", "health", "goals", "skills", "vaultera", "doit"]).optional().describe("Только этот блок"),
         kind: z.string().max(40).optional().describe("Только этот вид записей, например meal, run, mood"),
         limit: z.number().int().min(1).max(MAX_LIST).default(50).describe("Сколько записей вернуть"),
       },
