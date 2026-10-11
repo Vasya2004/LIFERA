@@ -1,6 +1,6 @@
 import type { PostgrestError } from "@supabase/supabase-js";
 import type { Context } from "./session.js";
-import { ToolError, isModuleClosed, moduleOfTable, parseHiddenModules } from "./util.js";
+import { ToolError, effectiveHiddenModules, isModuleClosed, moduleOfTable } from "./util.js";
 
 export const MAX_LIST = 200;
 
@@ -17,7 +17,7 @@ export async function hiddenModules(ctx: Context): Promise<string[]> {
     .eq("key", "ai.hidden_modules")
     .maybeSingle();
   if (error) throw new ToolError(dbMessage(error));
-  return parseHiddenModules(data?.value);
+  return effectiveHiddenModules(data?.value);
 }
 
 export async function assertTableOpen(ctx: Context, table: string): Promise<void> {

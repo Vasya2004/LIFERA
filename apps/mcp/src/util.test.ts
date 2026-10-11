@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isModuleClosed, isValidDate, localToday, moduleOfTable, parseHiddenModules, summaryOf } from "./util.js";
+import { effectiveHiddenModules, isModuleClosed, isValidDate, localToday, moduleOfTable, parseHiddenModules, summaryOf } from "./util.js";
 
 test("isValidDate принимает только настоящие даты в формате ГГГГ-ММ-ДД", () => {
   assert.equal(isValidDate("2026-10-11"), true);
@@ -47,4 +47,17 @@ test("summaryOf выбирает понятное описание записи"
   assert.equal(summaryOf("events", {}), "events");
   assert.equal(summaryOf("events", null), "");
   assert.equal(summaryOf("events", { body: "x".repeat(200) }).length, 80);
+});
+
+test("архив закрыт от ИИ по умолчанию, пока пользователь сам не задал настройку", () => {
+  assert.deepEqual(effectiveHiddenModules(undefined), ["archive"]);
+  assert.deepEqual(effectiveHiddenModules(null), ["archive"]);
+  assert.deepEqual(effectiveHiddenModules("health"), ["archive"]); // испорченная настройка не открывает архив
+  assert.deepEqual(effectiveHiddenModules({ a: 1 }), ["archive"]);
+  assert.deepEqual(effectiveHiddenModules([]), []); // явная настройка «ничего не скрывать» открывает архив
+  assert.deepEqual(effectiveHiddenModules(["journal"]), ["journal"]);
+  assert.deepEqual(effectiveHiddenModules(["archive", "journal", "nope"]), ["archive", "journal"]);
+  assert.equal(isModuleClosed("archive", effectiveHiddenModules(undefined)), true);
+  assert.equal(isModuleClosed("archive", effectiveHiddenModules([])), false);
+  assert.equal(moduleOfTable("archive_items"), "archive");
 });

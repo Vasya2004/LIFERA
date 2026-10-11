@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ALWAYS_HIDDEN, KNOWN_MODULES, TABLE_MODULE } from "./catalog.js";
+import { ALWAYS_HIDDEN, DEFAULT_HIDDEN_MODULES, KNOWN_MODULES, TABLE_MODULE } from "./catalog.js";
 
 /** Ошибка, текст которой безопасно показать Claude и пользователю. */
 export class ToolError extends Error {}
@@ -43,6 +43,15 @@ export const dateSchema = z
 export function parseHiddenModules(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value.filter((item): item is string => typeof item === "string" && KNOWN_MODULES.includes(item));
+}
+
+/**
+ * Скрытые блоки: если настройки нет или она не список (испорчена) — значения по умолчанию,
+ * иначе ровно то, что сохранил пользователь.
+ */
+export function effectiveHiddenModules(setting: unknown): string[] {
+  if (!Array.isArray(setting)) return [...DEFAULT_HIDDEN_MODULES];
+  return parseHiddenModules(setting);
 }
 
 export function isModuleClosed(module: string, hidden: readonly string[]): boolean {

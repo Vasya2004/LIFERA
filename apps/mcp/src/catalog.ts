@@ -1,6 +1,6 @@
 // Справочники блоков. Совпадают с миграциями 0011 и 0013 и с apps/web/src/lib/health-catalog.ts.
 
-export type ModuleKey = "journal" | "health" | "goals" | "vaultera" | "doit" | "wealthera" | "settings";
+export type ModuleKey = "journal" | "health" | "goals" | "archive" | "vaultera" | "doit" | "wealthera" | "settings";
 
 /** Таблица → блок. Нужна, чтобы скрывать блоки от ИИ и показывать понятные названия. */
 export const TABLE_MODULE: Record<string, ModuleKey> = {
@@ -11,6 +11,7 @@ export const TABLE_MODULE: Record<string, ModuleKey> = {
   goals: "goals",
   goal_steps: "goals",
   achievements: "goals",
+  archive_items: "archive",
   media_entries: "vaultera",
   travel_entries: "vaultera",
   activity_entries: "vaultera",
@@ -32,11 +33,18 @@ export const KNOWN_MODULES: readonly string[] = [
   "journal",
   "health",
   "goals",
+  "archive",
   "vaultera",
   "doit",
   "wealthera",
   "settings",
 ];
+
+/**
+ * Блоки, закрытые от ИИ, пока пользователь сам не задал настройку ai.hidden_modules.
+ * Архив: личные заметки. Чтобы открыть, нужно сохранить настройку без «archive» (например, пустой список).
+ */
+export const DEFAULT_HIDDEN_MODULES: readonly string[] = ["archive"];
 
 export const MEAL_TYPES = ["breakfast", "lunch", "dinner", "snack"] as const;
 export const WORKOUT_KINDS = ["run", "walk", "strength", "cycling", "swim", "other"] as const;
