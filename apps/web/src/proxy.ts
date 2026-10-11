@@ -33,6 +33,7 @@ export async function proxy(request: NextRequest) {
     request.nextUrl.pathname.startsWith("/login") ||
     request.nextUrl.pathname.startsWith("/register");
   const isProtectedRoute =
+    request.nextUrl.pathname.startsWith("/character") ||
     request.nextUrl.pathname.startsWith("/areas") ||
     request.nextUrl.pathname.startsWith("/vaultera") ||
     request.nextUrl.pathname.startsWith("/doit") ||
@@ -51,7 +52,7 @@ export async function proxy(request: NextRequest) {
 
   if (user && isAuthRoute) {
     const url = request.nextUrl.clone();
-    url.pathname = "/areas";
+    url.pathname = "/character";
     return NextResponse.redirect(url);
   }
 

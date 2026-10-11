@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyOrder, parseOrder } from "./sidebar-order.ts";
+import { PINNED_FIRST, applyOrder, parseOrder } from "./sidebar-order.ts";
 
 const sections = [{ key: "a" }, { key: "b" }, { key: "c" }];
 const keys = (order: unknown) => applyOrder(sections, order).map((s) => s.key).join("");
@@ -21,4 +21,13 @@ test("сохранённый порядок применяется, новые �
 test("parseOrder оставляет только строки", () => {
   assert.deepEqual(parseOrder(["a", 5, null, "b"]), ["a", "b"]);
   assert.deepEqual(parseOrder("a"), []);
+});
+
+test("закреплённый «Персонаж» всегда первый: без порядка, с порядком и при порядке, где его нет", () => {
+  assert.deepEqual(PINNED_FIRST, ["character"]);
+  const all = [{ key: "a" }, { key: "b" }, { key: "character" }];
+  const order = (saved: unknown) => applyOrder(all, saved).map((s) => s.key).join(",");
+  assert.equal(order(undefined), "character,a,b");
+  assert.equal(order(["b", "a"]), "character,b,a");
+  assert.equal(order(["b", "character", "a"]), "character,b,a");
 });

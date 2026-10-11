@@ -4,11 +4,12 @@ import { useEffect, useState, useTransition } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { saveSidebarOrder } from "@/app/(app)/settings/actions";
-import { applyOrder, SIDEBAR_ORDER_KEY } from "@/lib/sidebar-order";
+import { applyOrder, PINNED_FIRST, SIDEBAR_ORDER_KEY } from "@/lib/sidebar-order";
 import { SECTIONS } from "@/components/Sidebar";
 
-const LABELS = Object.fromEntries(SECTIONS.map((section) => [section.key, section.label]));
-const DEFAULT_ORDER = SECTIONS.map((section) => section.key);
+const REORDERABLE = SECTIONS.filter((section) => !PINNED_FIRST.includes(section.key));
+const LABELS = Object.fromEntries(REORDERABLE.map((section) => [section.key, section.label]));
+const DEFAULT_ORDER = REORDERABLE.map((section) => section.key);
 
 export default function SidebarOrderSettings() {
   const [order, setOrder] = useState<string[]>(DEFAULT_ORDER);
@@ -24,7 +25,7 @@ export default function SidebarOrderSettings() {
       .maybeSingle()
       .then(({ data }) => {
         if (cancelled || !data) return;
-        setOrder(applyOrder(SECTIONS, data.value).map((section) => section.key));
+        setOrder(applyOrder(REORDERABLE, data.value).map((section) => section.key));
       });
     return () => {
       cancelled = true;
