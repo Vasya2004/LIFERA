@@ -195,15 +195,18 @@ export default function HealthPage() {
         <div className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <Section title="Сон за неделю">
-              <div className="flex h-24 items-end gap-2">
+              <div className="flex h-24 gap-2">
                 {week.map(({ day, hours }) => (
-                  <div key={day} className="flex flex-1 flex-col items-center justify-end gap-1">
-                    <div
-                      className={`w-full rounded-t ${hours != null ? 'bg-neutral-900' : 'bg-neutral-200'}`}
-                      style={{ height: `${hours != null ? Math.min(100, (hours / 10) * 100) : 4}%` }}
-                      title={hours != null ? formatHours(hours) : 'нет записи'}
-                    />
-                    <span className="text-xs text-neutral-500">{weekdayLabel(day)}</span>
+                  <div key={day} className="flex flex-1 flex-col">
+                    {/* высота области столбца задана (flex-1 внутри колонки), поэтому процент считается от неё */}
+                    <div className="flex flex-1 items-end">
+                      <div
+                        className={`w-full rounded-t ${hours != null ? 'bg-neutral-900' : 'bg-neutral-200'}`}
+                        style={{ height: `${hours != null ? Math.min(100, (hours / 10) * 100) : 4}%` }}
+                        title={hours != null ? formatHours(hours) : 'нет записи'}
+                      />
+                    </div>
+                    <span className="mt-1 text-center text-xs text-neutral-500">{weekdayLabel(day)}</span>
                   </div>
                 ))}
               </div>
