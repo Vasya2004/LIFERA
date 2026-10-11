@@ -102,7 +102,7 @@ export const SECTIONS: Section[] = [
   },
   {
     key: "wealthera",
-    label: "WEALTHERA",
+    label: "Капитал",
     icon: Wallet,
     href: "/wealthera/dashboard",
     match: (pathname) => pathname.startsWith("/wealthera"),

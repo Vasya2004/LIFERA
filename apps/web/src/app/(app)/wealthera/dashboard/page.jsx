@@ -76,7 +76,7 @@ export default function WealtheraDashboardPage() {
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-semibold">WEALTHERA</h1>
+      <h1 className="mb-6 text-2xl font-semibold">Капитал</h1>
 
       {isLoading ? (
         <p className="text-sm text-neutral-500">Загрузка…</p>
