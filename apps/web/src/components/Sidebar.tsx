@@ -6,26 +6,29 @@ import { useEffect, useRef, useState } from "react";
 import {
   Activity,
   Archive,
-  CheckSquare,
   ChevronLeft,
   ChevronsRight,
   Clapperboard,
   Gamepad2,
+  GraduationCap,
+  HeartPulse,
   Home,
   Landmark,
   LayoutDashboard,
   LayoutGrid,
+  Library,
   ListChecks,
   LogOut,
   Map,
   Package,
-  PenLine,
   Settings,
+  Target,
   TrendingUp,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { signOut } from "@/app/(app)/areas/actions";
+import { applyOrder } from "@/lib/sidebar-order";
 
 type LifeArea = {
   id: string;
@@ -57,11 +60,8 @@ const VAULTERA_ITEMS = [
   { label: "Путешествия", href: "/vaultera/travel", icon: Map },
 ];
 
-const DOIT_ITEMS = [
-  { label: "Дашборд", href: "/doit/dashboard", icon: LayoutDashboard },
-  { label: "Привычки на день", href: "/doit/daily", icon: CheckSquare },
-  { label: "Креатор-привычки", href: "/doit/creator", icon: PenLine },
-];
+// doit — теперь одна страница, отдельного подменю для неё нет.
+const DOIT_ITEMS: { label: string; href: string; icon: LucideIcon }[] = [];
 
 const WEALTHERA_ITEMS = [
   { label: "Дашборд", href: "/wealthera/dashboard", icon: LayoutDashboard },
@@ -77,10 +77,10 @@ const AREAS_SECTION: Section = {
   match: (pathname) => pathname.startsWith("/areas"),
 };
 
-const SECTIONS: Section[] = [
+export const SECTIONS: Section[] = [
   {
     key: "vaultera",
-    label: "VAULTERA",
+    label: "ВПЕЧАТЛЕНИЯ",
     icon: Archive,
     href: "/vaultera/movies",
     match: (pathname) => pathname.startsWith("/vaultera"),
@@ -98,6 +98,34 @@ const SECTIONS: Section[] = [
     icon: Wallet,
     href: "/wealthera/dashboard",
     match: (pathname) => pathname.startsWith("/wealthera"),
+  },
+  {
+    key: "health",
+    label: "ЗДОРОВЬЕ",
+    icon: HeartPulse,
+    href: "/health",
+    match: (pathname) => pathname.startsWith("/health"),
+  },
+  {
+    key: "goals",
+    label: "ЦЕЛИ",
+    icon: Target,
+    href: "/goals",
+    match: (pathname) => pathname.startsWith("/goals"),
+  },
+  {
+    key: "archive",
+    label: "АРХИВ",
+    icon: Library,
+    href: "/archive",
+    match: (pathname) => pathname.startsWith("/archive"),
+  },
+  {
+    key: "skills",
+    label: "НАВЫКИ",
+    icon: GraduationCap,
+    href: "/skills",
+    match: (pathname) => pathname.startsWith("/skills"),
   },
 ];
 
@@ -127,8 +155,15 @@ function PanelLink({
   );
 }
 
-export default function Sidebar({ lifeAreas }: { lifeAreas: LifeArea[] }) {
+export default function Sidebar({
+  lifeAreas,
+  sectionOrder,
+}: {
+  lifeAreas: LifeArea[];
+  sectionOrder?: unknown;
+}) {
   const pathname = usePathname();
+  const orderedSections = applyOrder(SECTIONS, sectionOrder);
   const activeSection = SECTIONS.find((s) => s.match(pathname)) ?? AREAS_SECTION;
   const subpageCount = getSubpageCount(activeSection.key, lifeAreas.length);
   const [panelCollapsed, setPanelCollapsed] = useState(subpageCount === 0);
@@ -142,6 +177,11 @@ export default function Sidebar({ lifeAreas }: { lifeAreas: LifeArea[] }) {
     setPanelCollapsed(subpageCount === 0);
   }, [activeSection.key, subpageCount]);
 
+  // Если в блоке нет доп. страниц, раскрывать подменю нечем — держим его закрытым всегда.
+  useEffect(() => {
+    if (subpageCount === 0) setPanelCollapsed(true);
+  }, [subpageCount]);
+
   function togglePanel() {
     setPanelCollapsed((prev) => !prev);
   }
@@ -151,22 +191,24 @@ export default function Sidebar({ lifeAreas }: { lifeAreas: LifeArea[] }) {
       {/* Иконка-полоса */}
       <aside className="flex h-full w-20 shrink-0 flex-col items-center py-3">
         <nav className="flex flex-1 flex-col items-center gap-1.5 px-2">
-          <div
-            className={`flex w-full flex-col items-center overflow-hidden transition-all duration-300 ease-in-out ${
-              panelCollapsed ? "max-h-24 opacity-100" : "max-h-0 opacity-0"
-            }`}
-          >
-            <button
-              type="button"
-              onClick={togglePanel}
-              title="Показать подменю"
-              className="flex h-14 w-16 items-center justify-center rounded-2xl text-neutral-400 transition-colors hover:bg-neutral-900 hover:text-neutral-200"
+          {subpageCount > 0 && (
+            <div
+              className={`flex w-full flex-col items-center overflow-hidden transition-all duration-300 ease-in-out ${
+                panelCollapsed ? "max-h-24 opacity-100" : "max-h-0 opacity-0"
+              }`}
             >
-              <ChevronsRight size={28} className="shrink-0" />
-            </button>
+              <button
+                type="button"
+                onClick={togglePanel}
+                title="Показать подменю"
+                className="flex h-14 w-16 items-center justify-center rounded-2xl text-neutral-400 transition-colors hover:bg-neutral-900 hover:text-neutral-200"
+              >
+                <ChevronsRight size={28} className="shrink-0" />
+              </button>
 
-            <div className="my-1 h-px w-10 shrink-0 bg-neutral-800" />
-          </div>
+              <div className="my-1 h-px w-10 shrink-0 bg-neutral-800" />
+            </div>
+          )}
 
           <Link
             href="/areas"
@@ -201,7 +243,7 @@ export default function Sidebar({ lifeAreas }: { lifeAreas: LifeArea[] }) {
             <Home size={26} className="shrink-0" />
           </Link>
 
-          {SECTIONS.map((section) => {
+          {orderedSections.map((section) => {
             const isActive = section.key === activeSection.key;
             const Icon = section.icon;
             return (
