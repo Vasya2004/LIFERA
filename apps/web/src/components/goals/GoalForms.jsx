@@ -95,7 +95,7 @@ function FormButtons({ onCancel, busy, extra }) {
 }
 
 /** Новая цель или правка существующей (передайте goal). Этапы при правке меняются на карточке цели. */
-export function GoalForm({ goal, onSaved, onCancel }) {
+export function GoalForm({ goal, skills = [], onSaved, onCancel }) {
   const editing = Boolean(goal);
   const [form, setForm] = useState({
     title: goal?.title ?? '',
@@ -107,6 +107,7 @@ export function GoalForm({ goal, onSaved, onCancel }) {
     current_value: goal?.current_value != null ? String(goal.current_value) : '',
     target_value: goal?.target_value != null ? String(goal.target_value) : '',
     unit: goal?.unit ?? '',
+    skill_id: goal?.skill_id ?? '',
   });
   const [steps, setSteps] = useState(['']);
   const set = (key) => (value) => setForm((prev) => ({ ...prev, [key]: value }));
@@ -134,6 +135,7 @@ export function GoalForm({ goal, onSaved, onCancel }) {
         // при создании «сейчас» — это и начало, и текущее значение
         current_value: editing ? (target === null ? null : current) : start,
         target_value: target,
+        skill_id: form.skill_id || null,
       };
 
       if (editing) {
@@ -202,6 +204,21 @@ export function GoalForm({ goal, onSaved, onCancel }) {
       <Field label="Описание (необязательно)">
         <input value={form.description} onChange={(e) => set('description')(e.target.value)} className={INPUT} />
       </Field>
+
+      {skills.length > 0 && (
+        <Field label="Навык (необязательно)">
+          <select value={form.skill_id} onChange={(e) => set('skill_id')(e.target.value)} className={INPUT}>
+            <option value="">Без навыка</option>
+            {skills
+              .filter((skill) => skill.status !== 'archived' || skill.id === form.skill_id)
+              .map((skill) => (
+                <option key={skill.id} value={skill.id}>
+                  {skill.title}
+                </option>
+              ))}
+          </select>
+        </Field>
+      )}
 
       {editing && goal.status !== 'achieved' && (
         <Field label="Статус">

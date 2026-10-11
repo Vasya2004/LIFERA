@@ -49,6 +49,7 @@ const GOAL_FIELDS = [
   'start_value',
   'current_value',
   'target_value',
+  'skill_id',
 ];
 const ACHIEVEMENT_FIELDS = ['title', 'description', 'area', 'achieved_on'];
 

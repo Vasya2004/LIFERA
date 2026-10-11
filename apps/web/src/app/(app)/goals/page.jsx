@@ -5,6 +5,7 @@ import { Check, Pencil, Plus, Trash2 } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
 import { AchievementForm, GoalForm } from '@/components/goals/GoalForms';
 import { clearGoalsCache, useAchievements, useGoalSteps, useGoals } from '@/hooks/useGoals';
+import { useSkills } from '@/hooks/useSkills';
 import { achievementApi, goalApi, stepApi } from '@/lib/goals';
 import { areaLabel } from '@/lib/goals-catalog';
 import { formatNumber, goalProgress, isOverdue } from '@/lib/goals-progress';
@@ -156,6 +157,7 @@ export default function GoalsPage() {
   const goalsQuery = useGoals();
   const stepsQuery = useGoalSteps();
   const achievementsQuery = useAchievements();
+  const skillsQuery = useSkills();
   const [tab, setTab] = useState('goals');
   const [filter, setFilter] = useState('active');
   const [modal, setModal] = useState(null); // 'goal' | 'achievement' | { goal }
@@ -329,6 +331,7 @@ export default function GoalsPage() {
           <GoalForm
             key={editingGoal?.id ?? 'new'}
             goal={editingGoal ?? undefined}
+            skills={skillsQuery.data ?? []}
             onCancel={() => setModal(null)}
             onSaved={() => {
               setModal(null);

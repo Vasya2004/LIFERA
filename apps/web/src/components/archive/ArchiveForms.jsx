@@ -31,7 +31,7 @@ function Field({ label, children }) {
 }
 
 /** Запись архива: новая (передайте type) или правка (передайте item). sourceOptions — записи, которые можно указать источником. */
-export function ArchiveForm({ type, item, sourceOptions = [], onSaved, onCancel }) {
+export function ArchiveForm({ type, item, sourceOptions = [], skills = [], onSaved, onCancel }) {
   const editing = Boolean(item);
   const kind = item?.type ?? type;
   const def = typeDef(kind);
@@ -46,6 +46,7 @@ export function ArchiveForm({ type, item, sourceOptions = [], onSaved, onCancel 
     url: item?.url ?? '',
     tags: formatTags(item?.tags),
     source_item_id: item?.source_item_id ?? '',
+    skill_id: item?.skill_id ?? '',
   });
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -89,6 +90,7 @@ export function ArchiveForm({ type, item, sourceOptions = [], onSaved, onCancel 
       url: def?.consumable ? form.url.trim() || null : null,
       tags: parseTags(form.tags),
       source_item_id: !def?.consumable ? form.source_item_id || null : null,
+      skill_id: form.skill_id || null,
     };
 
     setBusy(true);
@@ -192,6 +194,21 @@ export function ArchiveForm({ type, item, sourceOptions = [], onSaved, onCancel 
                 <option key={option.id} value={option.id}>
                   {option.title}
                   {option.creator ? ` · ${option.creator}` : ''}
+                </option>
+              ))}
+          </select>
+        </Field>
+      )}
+
+      {skills.length > 0 && (
+        <Field label="Навык (необязательно)">
+          <select value={form.skill_id} onChange={(e) => set('skill_id')(e.target.value)} className={INPUT}>
+            <option value="">Без навыка</option>
+            {skills
+              .filter((skill) => skill.status !== 'archived' || skill.id === form.skill_id)
+              .map((skill) => (
+                <option key={skill.id} value={skill.id}>
+                  {skill.title}
                 </option>
               ))}
           </select>

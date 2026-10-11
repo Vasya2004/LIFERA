@@ -5,6 +5,7 @@ import { Book, Lightbulb, Mic, Pencil, Plus, Search, StickyNote } from 'lucide-r
 import Modal from '@/components/ui/Modal';
 import { ArchiveForm } from '@/components/archive/ArchiveForms';
 import { clearArchiveItemsCache, useArchiveItems } from '@/hooks/useArchive';
+import { useSkills } from '@/hooks/useSkills';
 import { STATUS_ORDER, TYPES, matchesQuery, plural, statusLabel, typeDef } from '@/lib/archive-catalog';
 
 const ICONS = { book: Book, podcast: Mic, note: StickyNote, knowledge: Lightbulb };
@@ -116,6 +117,7 @@ function NoteRow({ item, source, activeTag, onPickTag, onEdit, showType }) {
 
 export default function ArchivePage() {
   const query = useArchiveItems();
+  const skillsQuery = useSkills();
   const [tab, setTab] = useState('book');
   const [statusFilter, setStatusFilter] = useState('all');
   const [search, setSearch] = useState('');
@@ -278,6 +280,7 @@ export default function ArchivePage() {
             type={modalType}
             item={editingItem ?? undefined}
             sourceOptions={sourceOptions}
+            skills={skillsQuery.data ?? []}
             onCancel={() => setModal(null)}
             onSaved={() => {
               setModal(null);
