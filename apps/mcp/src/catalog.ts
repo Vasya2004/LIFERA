@@ -1,6 +1,6 @@
 // Справочники блоков. Совпадают с миграциями 0011 и 0013 и с apps/web/src/lib/health-catalog.ts.
 
-export type ModuleKey = "journal" | "health" | "vaultera" | "doit" | "wealthera" | "settings";
+export type ModuleKey = "journal" | "health" | "goals" | "vaultera" | "doit" | "wealthera" | "settings";
 
 /** Таблица → блок. Нужна, чтобы скрывать блоки от ИИ и показывать понятные названия. */
 export const TABLE_MODULE: Record<string, ModuleKey> = {
@@ -8,6 +8,9 @@ export const TABLE_MODULE: Record<string, ModuleKey> = {
   health_metrics: "health",
   meals: "health",
   workouts: "health",
+  goals: "goals",
+  goal_steps: "goals",
+  achievements: "goals",
   media_entries: "vaultera",
   travel_entries: "vaultera",
   activity_entries: "vaultera",
@@ -28,6 +31,7 @@ export const ALWAYS_HIDDEN: ReadonlySet<string> = new Set(["wealthera", "setting
 export const KNOWN_MODULES: readonly string[] = [
   "journal",
   "health",
+  "goals",
   "vaultera",
   "doit",
   "wealthera",
@@ -51,3 +55,9 @@ export const METRIC_UNITS: Record<string, string> = {
   caffeine_mg: "мг",
   bio_age: "лет",
 };
+
+/** Сферы целей и достижений (совпадают с apps/web/src/lib/goals-catalog.ts). */
+export const GOAL_AREAS = ["health", "capital", "skills", "knowledge", "other"] as const;
+
+/** Статусы, которые можно выставить вручную; «достигнута» ставится только через achieve_goal. */
+export const MANUAL_GOAL_STATUSES = ["active", "paused", "dropped"] as const;

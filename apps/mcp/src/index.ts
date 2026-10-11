@@ -1,10 +1,12 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { registerGoalTools } from "./goal-tools.js";
 import { registerTools } from "./tools.js";
 
 // Важно: при запуске через stdio в stdout идёт только протокол. Логи пишем в stderr.
 const server = new McpServer({ name: "lifera", version: "0.1.0" });
 registerTools(server);
+registerGoalTools(server);
 
 const transport = new StdioServerTransport();
 await server.connect(transport);

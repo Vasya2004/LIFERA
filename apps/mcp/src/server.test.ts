@@ -35,19 +35,27 @@ after(async () => {
 const text = (result: unknown) =>
   ((result as { content: { type: string; text: string }[] }).content[0] as { text: string }).text;
 
-test("сервер отдаёт восемь инструментов этапа 1", async () => {
+test("сервер отдаёт все инструменты: ядро и цели", async () => {
   const { tools } = await client.listTools();
   assert.deepEqual(
     tools.map((t) => t.name).sort(),
     [
+      "achieve_goal",
+      "add_achievement",
       "add_event",
+      "add_goal",
+      "add_goal_step",
       "add_meal",
       "add_workout",
+      "check_goal_step",
       "lifera_overview",
+      "list_goals",
       "recent_ai_changes",
+      "reopen_goal",
       "set_metric",
       "timeline",
       "undo_change",
+      "update_goal",
     ],
   );
 });
@@ -58,6 +66,8 @@ test("деструктивный и читающие инструменты по
   assert.equal(byName.undo_change?.annotations?.destructiveHint, true);
   assert.equal(byName.timeline?.annotations?.readOnlyHint, true);
   assert.equal(byName.lifera_overview?.annotations?.readOnlyHint, true);
+  assert.equal(byName.list_goals?.annotations?.readOnlyHint, true);
+  assert.equal(byName.reopen_goal?.annotations?.destructiveHint, true);
 });
 
 test("без входа инструмент честно просит войти, а не падает", async () => {
@@ -84,4 +94,39 @@ test("неверные параметры отклоняются до обращ
 
   const negative = await client.callTool({ name: "set_metric", arguments: { metric: "weight", value: -1 } });
   assert.equal(negative.isError, true);
+});
+
+test("инструменты целей отклоняют неверные параметры до обращения к базе", async () => {
+  const id = "3e2ec6cd-dcc6-42ba-8593-a4903e3808d5";
+  const cases: [string, Record<string, unknown>][] = [
+    ["add_goal", { title: "" }],
+    ["add_goal", { title: "Цель", area: "money" }],
+    ["add_goal", { title: "Цель", target_date: "31.12.2026" }],
+    ["add_goal", { title: "Цель", steps: Array.from({ length: 21 }, (_, i) => `Этап ${i}`) }],
+    ["update_goal", { goal_id: "не-номер", current_value: 5 }],
+    ["update_goal", { goal_id: id, status: "achieved" }],
+    ["add_goal_step", { goal_id: id, title: "" }],
+    ["check_goal_step", { step_id: "123" }],
+    ["achieve_goal", { goal_id: id, achieved_on: "вчера" }],
+    ["reopen_goal", { goal_id: "x" }],
+    ["add_achievement", { title: "Что-то", area: "unknown" }],
+    ["list_goals", { status: "всё" }],
+  ];
+  for (const [name, args] of cases) {
+    const result = await client.callTool({ name, arguments: args });
+    assert.equal(result.isError, true, `${name} ${JSON.stringify(args)} должен быть отклонён`);
+    assert.doesNotMatch(text(result), /npm run login/, `${name}: отказ должен быть до обращения к базе`);
+  }
+});
+
+test("корректные вызовы целей без входа просят войти", async () => {
+  for (const [name, args] of [
+    ["list_goals", {}],
+    ["add_goal", { title: "Вес 72 кг", area: "health", start_value: 78, target_value: 72, unit: "кг" }],
+    ["add_achievement", { title: "Пробежал 10 км", area: "health" }],
+  ] as [string, Record<string, unknown>][]) {
+    const result = await client.callTool({ name, arguments: args });
+    assert.equal(result.isError, true, name);
+    assert.match(text(result), /npm run login/, name);
+  }
 });

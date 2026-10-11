@@ -41,9 +41,11 @@ Claude Desktop, файл `claude_desktop_config.json`, раздел `mcpServers`
 
 Claude Code: то же самое через `claude mcp add lifera -e LIFERA_SUPABASE_URL=... -e LIFERA_SUPABASE_ANON_KEY=... -- node /полный/путь/к/LIFERA/apps/mcp/dist/index.js`.
 
-## Что умеет (этап 1)
+## Что умеет
 
-`lifera_overview`, `timeline`, `add_event`, `add_meal`, `add_workout`, `set_metric`, `recent_ai_changes`, `undo_change`.
+Ядро: `lifera_overview`, `timeline`, `add_event`, `add_meal`, `add_workout`, `set_metric`, `recent_ai_changes`, `undo_change`.
+
+Цели и достижения: `list_goals`, `add_goal`, `update_goal`, `add_goal_step`, `check_goal_step`, `achieve_goal`, `reopen_goal`, `add_achievement`. Цель достигается одним действием (создаёт достижение); вернуть её в работу можно через `reopen_goal`. Примеры фраз: «добавь цель вес 72 кг, сейчас 78», «обнови вес до 75», «я выполнил цель про английский».
 
 Все записи ИИ помечены (`source = 'ai'`, в истории `actor = 'ai'`) и отменяются через `undo_change`. Деньги (WEALTHERA) и настройки для ИИ закрыты. Блок можно скрыть от ИИ настройкой `ai.hidden_modules` в таблице `user_settings`, например `["journal"]`.
 

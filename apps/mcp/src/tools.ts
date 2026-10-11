@@ -1,8 +1,8 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { PostgrestError } from "@supabase/supabase-js";
 import { z } from "zod";
-import { ALWAYS_HIDDEN, MEAL_TYPES, METRIC_UNITS, WORKOUT_KINDS } from "./catalog.js";
-import { getContext, type Context } from "./session.js";
+import { ALWAYS_HIDDEN, GOAL_AREAS, MEAL_TYPES, METRIC_UNITS, WORKOUT_KINDS } from "./catalog.js";
+import { MAX_LIST, UNDO_HINT, assertTableOpen, dbMessage, hiddenModules, latestChangeId } from "./helpers.js";
+import { getContext } from "./session.js";
 import {
   ToolError,
   dateSchema,
@@ -11,50 +11,8 @@ import {
   localToday,
   moduleOfTable,
   ok,
-  parseHiddenModules,
   summaryOf,
 } from "./util.js";
-
-const MAX_LIST = 200;
-
-function dbMessage(error: PostgrestError): string {
-  if (error.code === "23514") return `Значение не прошло проверку базы данных: ${error.message}`;
-  if (error.code === "23505") return "Такая запись уже есть";
-  return `Ошибка базы данных: ${error.message}`;
-}
-
-async function hiddenModules(ctx: Context): Promise<string[]> {
-  const { data, error } = await ctx.client
-    .from("user_settings")
-    .select("value")
-    .eq("key", "ai.hidden_modules")
-    .maybeSingle();
-  if (error) throw new ToolError(dbMessage(error));
-  return parseHiddenModules(data?.value);
-}
-
-async function assertTableOpen(ctx: Context, table: string): Promise<void> {
-  const module = moduleOfTable(table);
-  if (!module) throw new ToolError(`Таблица ${table} не поддерживается`);
-  if (isModuleClosed(module, await hiddenModules(ctx))) {
-    throw new ToolError(`Блок «${module}» закрыт от ИИ`);
-  }
-}
-
-/** Номер последнего изменения записи: по нему её можно сразу отменить. */
-async function latestChangeId(ctx: Context, table: string, rowId: string): Promise<number | null> {
-  const { data } = await ctx.client
-    .from("change_log")
-    .select("id")
-    .eq("table_name", table)
-    .eq("row_id", rowId)
-    .order("id", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  return data?.id ?? null;
-}
-
-const UNDO_HINT = "Если это ошибка, изменение можно отменить через undo_change с этим номером.";
 
 export function registerTools(server: McpServer): void {
   server.registerTool(
@@ -101,6 +59,13 @@ export function registerTools(server: McpServer): void {
               workout_kinds: WORKOUT_KINDS,
               metrics: METRIC_UNITS,
             },
+            goals: {
+              title: "Цели и достижения",
+              read_with: "list_goals",
+              add_with: ["add_goal", "add_goal_step", "add_achievement"],
+              change_with: ["update_goal", "check_goal_step", "achieve_goal", "reopen_goal"],
+              areas: GOAL_AREAS,
+            },
             vaultera: { title: "Впечатления (кино, игры, путешествия, вещи)", read_with: "timeline" },
             doit: { title: "Привычки", read_with: "timeline" },
           },
@@ -118,7 +83,7 @@ export function registerTools(server: McpServer): void {
       inputSchema: {
         from: dateSchema.optional().describe("С какой даты, включительно (ГГГГ-ММ-ДД)"),
         to: dateSchema.optional().describe("По какую дату, включительно (ГГГГ-ММ-ДД)"),
-        module: z.enum(["journal", "health", "vaultera", "doit"]).optional().describe("Только этот блок"),
+        module: z.enum(["journal", "health", "goals", "vaultera", "doit"]).optional().describe("Только этот блок"),
         kind: z.string().max(40).optional().describe("Только этот вид записей, например meal, run, mood"),
         limit: z.number().int().min(1).max(MAX_LIST).default(50).describe("Сколько записей вернуть"),
       },
