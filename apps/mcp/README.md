@@ -67,6 +67,16 @@ npm run import:health -- ~/Downloads/export.zip --since 2025-01-01 --apply   # �
 
 Откатить импорт: `delete from health_metrics where source = 'apple_health'` и то же для `workouts`.
 
+## Резервная копия всех данных
+
+```bash
+npm run export                     # в ~/LIFERA-backups/ГГГГ-ММ-ДД-ЧЧММ/
+npm run export -- --with-media     # плюс скачать загруженные в хранилище файлы
+npm run export -- --out ~/Library/Mobile\ Documents/com~apple~CloudDocs/LIFERA-backups   # в iCloud Drive
+```
+
+Читает базу под вашим входом (ничего не меняет), пишет по файлу JSON на таблицу, `manifest.json` (число строк, контрольные суммы, сверка с базой) и `media-urls.json`. Права на файлы только у вас (папка 700, файлы 600). Копию нельзя класть внутрь git-репозитория: команда откажется. На бесплатном тарифе Supabase своих копий нет, поэтому запускайте раз в неделю. Тест следит, чтобы новая таблица из миграций не потерялась из списка экспорта (`EXTRA_TABLES` в `src/export.ts` или `TABLE_MODULE` в `src/catalog.ts`).
+
 ## Проверка
 
 ```bash

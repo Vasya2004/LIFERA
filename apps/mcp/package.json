@@ -9,6 +9,7 @@
     "start": "node dist/index.js",
     "login": "node dist/login.js",
     "import:health": "node dist/import-health.js",
+    "export": "node dist/export.js",
     "test": "node --test dist/"
   },
   "engines": {
