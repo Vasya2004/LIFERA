@@ -90,3 +90,12 @@ export async function getContext(): Promise<Context> {
   cached = { client, userId: session.user_id };
   return cached;
 }
+
+/** Клиент для служебных команд (импорт): тот же вход, но без пометки «сделано ИИ». */
+export async function getUserContext(): Promise<Context> {
+  const session = await ensureSession();
+  const client = createClient(supabaseUrl(), supabaseAnonKey(), {
+    accessToken: async () => (await ensureSession()).access_token,
+  });
+  return { client, userId: session.user_id };
+}
