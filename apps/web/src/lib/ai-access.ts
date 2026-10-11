@@ -19,7 +19,7 @@ export const TOGGLEABLE_MODULES: readonly { key: string; label: string }[] = [
 
 /** Блоки, закрытые всегда и не переключаемые. */
 export const LOCKED_MODULES: readonly { key: string; label: string }[] = [
-  { key: "wealthera", label: "Деньги (WEALTHERA)" },
+  { key: "wealthera", label: "Капитал (деньги)" },
   { key: "settings", label: "Настройки" },
 ];
 
