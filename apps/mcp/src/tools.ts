@@ -415,7 +415,10 @@ export function registerTools(server: McpServer): void {
         }
 
         const { data, error: undoError } = await ctx.client.rpc("lifera_undo_change", { p_change_id: change_id });
-        if (undoError) throw new ToolError(`Не удалось отменить: ${undoError.message}`);
+        if (undoError) {
+          const reason = undoError.message;
+          throw new ToolError(reason.startsWith("Не удалось отменить") ? reason : `Не удалось отменить: ${reason}`);
+        }
         return ok({ undone: data, confirmed: true });
       }),
   );
