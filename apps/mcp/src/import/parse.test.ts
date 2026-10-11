@@ -118,6 +118,17 @@ test("команда в режиме пробного прогона ничег�
   assert.match(result.stdout, /Тренировки: 1/);
 });
 
+test("порог коротких тренировок читается из параметра, неверное значение даёт подсказку", () => {
+  const cli = path.join(import.meta.dirname, "..", "import-health.js");
+  const env = { PATH: process.env.PATH ?? "", HOME: dir };
+  const strict = spawnSync(process.execPath, [cli, xmlPath, "--min-workout-minutes", "45"], { encoding: "utf8", env });
+  assert.equal(strict.status, 0, strict.stderr);
+  assert.match(strict.stdout, /Пропущено коротких тренировок: 1/);
+  const bad = spawnSync(process.execPath, [cli, xmlPath, "--min-workout-minutes", "abc"], { encoding: "utf8", env });
+  assert.notEqual(bad.status, 0);
+  assert.match(bad.stderr, /min-workout-minutes/);
+});
+
 test("команда без пути и с неверной датой показывает подсказку", () => {
   const cli = path.join(import.meta.dirname, "..", "import-health.js");
   const noPath = spawnSync(process.execPath, [cli], { encoding: "utf8", env: { PATH: process.env.PATH ?? "", HOME: dir } });

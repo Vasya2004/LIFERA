@@ -170,3 +170,22 @@ test("тренировка: силовая, неизвестный вид пол
   assert.deepEqual(workouts.map((w) => [w.kind, w.title]), [["strength", null], ["other", "Yoga"], ["other", "High Intensity Interval Training"]]);
   assert.equal(summary.skippedInvalid, 1);
 });
+
+test("короткие тренировки пропускаются по порогу и считаются отдельно", () => {
+  const make = (min?: number) => {
+    const a = min === undefined ? new HealthAggregator() : new HealthAggregator(null, min);
+    const w = (start: string, minutes: string) =>
+      a.addWorkout({ workoutActivityType: "HKWorkoutActivityTypeRunning", duration: minutes, durationUnit: "min", startDate: start }, []);
+    w("2026-10-10 08:00:00 +0300", "0.4");
+    w("2026-10-10 09:00:00 +0300", "2.9");
+    w("2026-10-10 10:00:00 +0300", "3");
+    w("2026-10-10 11:00:00 +0300", "45");
+    return a.result();
+  };
+  const byDefault = make();
+  assert.deepEqual(byDefault.workouts.map((w) => w.duration_min), [3, 45]);
+  assert.equal(byDefault.summary.skippedShortWorkouts, 2);
+  assert.equal(byDefault.summary.skippedInvalid, 0);
+  assert.equal(make(0).workouts.length, 4);
+  assert.equal(make(10).workouts.length, 1);
+});

@@ -23,6 +23,7 @@ export type Summary = {
   workoutsSeen: number;
   skippedInvalid: number;
   skippedBeforeSince: number;
+  skippedShortWorkouts: number;
   metricDays: Record<string, { days: number; first: string; last: string }>;
 };
 
@@ -181,8 +182,13 @@ export class HealthAggregator {
   private workoutsSeen = 0;
   private invalid = 0;
   private beforeSince = 0;
+  private shortWorkouts = 0;
 
-  constructor(private readonly since: string | null = null) {}
+  /** Тренировки короче minWorkoutMinutes (случайные запуски на часах) не загружаются. */
+  constructor(
+    private readonly since: string | null = null,
+    private readonly minWorkoutMinutes = 3,
+  ) {}
 
   private day(day: string): DayAcc {
     let acc = this.days.get(day);
@@ -312,6 +318,10 @@ export class HealthAggregator {
       this.invalid += 1;
       return;
     }
+    if (minutes < this.minWorkoutMinutes) {
+      this.shortWorkouts += 1;
+      return;
+    }
 
     const stat = (name: string) => stats.find((s) => s.type === `${T}${name}`);
     const distanceStat = ["DistanceWalkingRunning", "DistanceCycling", "DistanceSwimming"]
@@ -403,6 +413,7 @@ export class HealthAggregator {
         workoutsSeen: this.workoutsSeen,
         skippedInvalid: this.invalid,
         skippedBeforeSince: this.beforeSince,
+        skippedShortWorkouts: this.shortWorkouts,
         metricDays,
       },
     };
