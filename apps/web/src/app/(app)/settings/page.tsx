@@ -1,5 +1,6 @@
 "use client";
 
+import AiAccessSettings from "@/components/AiAccessSettings";
 import SidebarOrderSettings from "@/components/SidebarOrderSettings";
 import { useVaulteraTheme } from "@/hooks/useVaulteraTheme";
 
@@ -47,6 +48,7 @@ export default function SettingsPage() {
         </div>
       </section>
 
+      <AiAccessSettings />
       <SidebarOrderSettings />
     </div>
   );
