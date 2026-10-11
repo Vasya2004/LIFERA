@@ -49,6 +49,8 @@ test("сервер отдаёт все инструменты: ядро, цел�
       "add_skill",
       "add_workout",
       "check_goal_step",
+      "find_entries",
+      "health_summary",
       "lifera_overview",
       "list_goals",
       "list_skills",
@@ -58,6 +60,7 @@ test("сервер отдаёт все инструменты: ядро, цел�
       "set_metric",
       "timeline",
       "undo_change",
+      "update_entry",
       "update_goal",
       "update_skill",
     ],
@@ -72,6 +75,9 @@ test("деструктивный и читающие инструменты по
   assert.equal(byName.lifera_overview?.annotations?.readOnlyHint, true);
   assert.equal(byName.list_goals?.annotations?.readOnlyHint, true);
   assert.equal(byName.list_skills?.annotations?.readOnlyHint, true);
+  assert.equal(byName.health_summary?.annotations?.readOnlyHint, true);
+  assert.equal(byName.find_entries?.annotations?.readOnlyHint, true);
+  assert.equal(byName.update_entry?.annotations?.destructiveHint, true);
   assert.equal(byName.reopen_goal?.annotations?.destructiveHint, true);
 });
 
@@ -170,6 +176,38 @@ test("корректные вызовы навыков без входа про�
     ["update_skill", { skill: "Гитара", level: 3 }],
     ["log_practice", { skill: "Гитара", minutes: 30, note: "аккорды" }],
     ["update_goal", { goal_id: "3e2ec6cd-dcc6-42ba-8593-a4903e3808d5", skill: null }],
+  ] as [string, Record<string, unknown>][]) {
+    const result = await client.callTool({ name, arguments: args });
+    assert.equal(result.isError, true, name);
+    assert.match(text(result), /npm run login/, name);
+  }
+});
+
+test("health_summary, find_entries и update_entry отклоняют неверные параметры до обращения к базе", async () => {
+  const id = "3e2ec6cd-dcc6-42ba-8593-a4903e3808d5";
+  const cases: [string, Record<string, unknown>][] = [
+    ["health_summary", { days: 0 }],
+    ["health_summary", { days: 91 }],
+    ["find_entries", { query: "" }],
+    ["find_entries", { query: "кофе", module: "wealthera" }],
+    ["find_entries", { query: "кофе", from: "вчера" }],
+    ["update_entry", { table: "wealthera_accounts", id, fields: { balance: 1 } }],
+    ["update_entry", { table: "meals", id: "не-uuid", fields: { kcal: 1 } }],
+    ["update_entry", { table: "meals", id }],
+  ];
+  for (const [name, args] of cases) {
+    const result = await client.callTool({ name, arguments: args });
+    assert.equal(result.isError, true, `${name} ${JSON.stringify(args)} должен быть отклонён`);
+    assert.doesNotMatch(text(result), /npm run login/, `${name}: отказ должен быть до обращения к базе`);
+  }
+});
+
+test("корректные вызовы новых инструментов без входа просят войти", async () => {
+  const id = "3e2ec6cd-dcc6-42ba-8593-a4903e3808d5";
+  for (const [name, args] of [
+    ["health_summary", {}],
+    ["find_entries", { query: "кофе" }],
+    ["update_entry", { table: "meals", id, fields: { kcal: 450 } }],
   ] as [string, Record<string, unknown>][]) {
     const result = await client.callTool({ name, arguments: args });
     assert.equal(result.isError, true, name);
