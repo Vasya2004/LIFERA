@@ -1,6 +1,6 @@
 import Foundation
 
-// Модели повторяют схему supabase/migrations/0001_lifera2_foundation.sql
+// Модели повторяют схему supabase/migrations/0001_lifera2_foundation.sql (имя файла миграции историческое)
 
 struct LifeArea: Codable, Identifiable, Hashable {
     let id: UUID

@@ -15,7 +15,7 @@ RLS-политики — общие (`supabase/migrations`), UI пока мин�
    ```bash
    xcodegen generate
    ```
-3. Открой `Lifera2.xcodeproj` в Xcode и запусти на симуляторе.
+3. Открой `Lifera.xcodeproj` в Xcode и запусти на симуляторе.
 
 При первой сборке Xcode подтянет Swift-пакет `supabase-swift` через SPM —
 нужен интернет.
