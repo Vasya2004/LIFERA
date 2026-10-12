@@ -38,11 +38,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       style={{ "--nav-accent": "#1f5bff" } as React.CSSProperties}
     >
       <div className="hidden h-full md:flex">
-        <Sidebar lifeAreas={lifeAreas ?? []} sectionOrder={orderSetting?.value} userName={userName} aiOpenBlocks={aiOpenBlocks} />
+        <Sidebar sectionOrder={orderSetting?.value} userName={userName} aiOpenBlocks={aiOpenBlocks} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2.5">
         <div className="hidden md:block">
-          <TopBar userName={userName} userEmail={user?.email ?? null} />
+          <TopBar userName={userName} userEmail={user?.email ?? null} lifeAreas={lifeAreas ?? []} />
         </div>
         <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-white pb-[calc(4rem+env(safe-area-inset-bottom))] md:rounded-[1.75rem] md:pb-0">
           {children}

@@ -3,14 +3,11 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
 import {
   ArrowUpRight,
-  ChevronDown,
   GraduationCap,
   HeartPulse,
   Home,
-  LayoutDashboard,
   LayoutGrid,
   Library,
   ListChecks,
@@ -28,14 +25,8 @@ import { signOut } from "@/app/(app)/areas/actions";
 import { useSidebarCollapsed } from "@/hooks/useSidebarCollapsed";
 import { toISODate } from "@/lib/doit-dates";
 import { dateText, greeting } from "@/lib/habitly";
-import { VAULTERA_ITEMS, WEALTHERA_ITEMS, type SubItem } from "@/lib/nav-items";
 import { applyOrder } from "@/lib/sidebar-order";
 import { groupSections } from "@/lib/sidebar-groups";
-
-type LifeArea = {
-  id: string;
-  name: string;
-};
 
 type Section = {
   key: string;
@@ -124,18 +115,12 @@ function NavItem({
   icon: Icon,
   active,
   collapsed,
-  expandable,
-  open,
-  onToggle,
 }: {
   href: string;
   label: string;
   icon: LucideIcon;
   active: boolean;
   collapsed: boolean;
-  expandable?: boolean;
-  open?: boolean;
-  onToggle?: () => void;
 }) {
   if (collapsed) {
     return (
@@ -151,57 +136,22 @@ function NavItem({
     );
   }
   return (
-    <div className={`flex items-center rounded-2xl transition-colors ${active ? ACTIVE : IDLE}`}>
-      <Link href={href} aria-current={active ? "page" : undefined} className="flex min-w-0 flex-1 items-center gap-3 px-3.5 py-2 text-[13px] font-medium">
-        <Icon size={17} className="shrink-0" />
-        <span className="truncate">{label}</span>
-      </Link>
-      {expandable && (
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-label={open ? `Свернуть: ${label}` : `Развернуть: ${label}`}
-          aria-expanded={open}
-          className="mr-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-full opacity-70 transition-opacity hover:opacity-100"
-        >
-          <ChevronDown size={15} className={`transition-transform duration-200 ${open ? "" : "-rotate-90"}`} />
-        </button>
-      )}
-    </div>
-  );
-}
-
-function SubList({ items, pathname }: { items: SubItem[]; pathname: string }) {
-  return (
-    <div className="mb-1 ml-3 mt-1 flex flex-col gap-0.5">
-      {items.map((item) => {
-        const active = pathname === item.href;
-        const Icon = item.icon;
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={active ? "page" : undefined}
-            className={`flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs transition-colors ${
-              active ? "bg-neutral-100 font-medium text-neutral-950" : "text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950"
-            }`}
-          >
-            <Icon size={14} className="shrink-0" />
-            <span className="truncate">{item.label}</span>
-          </Link>
-        );
-      })}
-    </div>
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={`flex items-center gap-3 rounded-2xl px-3.5 py-2 text-[13px] font-medium transition-colors ${active ? ACTIVE : IDLE}`}
+    >
+      <Icon size={17} className="shrink-0" />
+      <span className="truncate">{label}</span>
+    </Link>
   );
 }
 
 export default function Sidebar({
-  lifeAreas,
   sectionOrder,
   userName,
   aiOpenBlocks,
 }: {
-  lifeAreas: LifeArea[];
   sectionOrder?: unknown;
   userName?: string | null;
   /** Сколько блоков сейчас открыто для ИИ (из «Настройки → Доступ ИИ»); null — неизвестно. */
@@ -209,24 +159,8 @@ export default function Sidebar({
 }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useSidebarCollapsed();
-  // Ручное раскрытие подпунктов; пока не трогали — раскрыт тот раздел, где мы сейчас
-  const [manual, setManual] = useState<Record<string, boolean>>({});
-
   const groups = groupSections(applyOrder(SECTIONS, sectionOrder));
-  const areaItems: SubItem[] = lifeAreas.map((area) => ({ label: area.name, href: `/areas/${area.id}`, icon: LayoutGrid }));
-  const children: Record<string, SubItem[]> = {
-    vaultera: VAULTERA_ITEMS,
-    wealthera: WEALTHERA_ITEMS,
-    areas: [{ label: "Обзор областей", href: "/areas", icon: LayoutDashboard }, ...areaItems],
-  };
   const onAreas = pathname.startsWith("/areas");
-
-  function isOpen(key: string, active: boolean) {
-    return manual[key] ?? active;
-  }
-  function toggle(key: string, active: boolean) {
-    setManual((current) => ({ ...current, [key]: !(current[key] ?? active) }));
-  }
 
   return (
     <aside
@@ -273,40 +207,18 @@ export default function Sidebar({
             )}
             <div className={collapsed ? "flex flex-col items-center gap-1" : "flex flex-col gap-0.5"}>
               {index === 0 && <NavItem href="/dashboard" label="Главная" icon={Home} active={pathname === "/dashboard"} collapsed={collapsed} />}
-              {group.items.map((section) => {
-                const active = section.match(pathname);
-                const sub = children[section.key];
-                const open = sub ? isOpen(section.key, active) : false;
-                return (
-                  <div key={section.key}>
-                    <NavItem
-                      href={section.href}
-                      label={section.label}
-                      icon={section.icon}
-                      active={active}
-                      collapsed={collapsed}
-                      expandable={Boolean(sub)}
-                      open={open}
-                      onToggle={() => toggle(section.key, active)}
-                    />
-                    {!collapsed && sub && open && <SubList items={sub} pathname={pathname} />}
-                  </div>
-                );
-              })}
+              {group.items.map((section) => (
+                <NavItem
+                  key={section.key}
+                  href={section.href}
+                  label={section.label}
+                  icon={section.icon}
+                  active={section.match(pathname)}
+                  collapsed={collapsed}
+                />
+              ))}
               {index === groups.length - 1 && (
-                <div>
-                  <NavItem
-                    href="/areas"
-                    label="Области жизни"
-                    icon={LayoutGrid}
-                    active={onAreas}
-                    collapsed={collapsed}
-                    expandable={lifeAreas.length > 0}
-                    open={isOpen("areas", onAreas)}
-                    onToggle={() => toggle("areas", onAreas)}
-                  />
-                  {!collapsed && lifeAreas.length > 0 && isOpen("areas", onAreas) && <SubList items={children.areas} pathname={pathname} />}
-                </div>
+                <NavItem href="/areas" label="Области жизни" icon={LayoutGrid} active={onAreas} collapsed={collapsed} />
               )}
             </div>
           </div>

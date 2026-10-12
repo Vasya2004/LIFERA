@@ -3,19 +3,27 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Settings } from "lucide-react";
-import { tabsForPath } from "@/lib/nav-items";
+import { isTabActive, tabsForPath, type LifeAreaLink } from "@/lib/nav-items";
 
 /** Верхняя панель страницы (только на компьютере): вкладки раздела таблетками, настройки и профиль. */
-export default function TopBar({ userName, userEmail }: { userName?: string | null; userEmail?: string | null }) {
+export default function TopBar({
+  userName,
+  userEmail,
+  lifeAreas,
+}: {
+  userName?: string | null;
+  userEmail?: string | null;
+  lifeAreas?: LifeAreaLink[];
+}) {
   const pathname = usePathname();
-  const tabs = tabsForPath(pathname);
+  const tabs = tabsForPath(pathname, lifeAreas);
   const initial = (userName?.trim().charAt(0) || "?").toUpperCase();
 
   return (
     <header className="flex items-center gap-2">
       <nav aria-label="Страницы раздела" className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
         {tabs.map((tab) => {
-          const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
+          const active = isTabActive(pathname, tab.href);
           return (
             <Link
               key={tab.href}

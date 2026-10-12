@@ -1,5 +1,6 @@
 import {
   Activity,
+  LayoutGrid,
   Clapperboard,
   Gamepad2,
   Landmark,
@@ -26,9 +27,26 @@ export const WEALTHERA_ITEMS: SubItem[] = [
   { label: "Портфель", href: "/wealthera/portfolio", icon: TrendingUp },
 ];
 
-/** Вкладки раздела для верхней панели: только у разделов, где есть подстраницы. */
-export function tabsForPath(pathname: string): SubItem[] {
+export type LifeAreaLink = { id: string; name: string };
+
+/**
+ * Вкладки раздела для верхней панели: только у разделов, где есть подстраницы.
+ * Подразделы живут только здесь, в боковом меню их нет.
+ */
+export function tabsForPath(pathname: string, areas: readonly LifeAreaLink[] = []): SubItem[] {
   if (pathname.startsWith("/vaultera")) return VAULTERA_ITEMS;
   if (pathname.startsWith("/wealthera")) return WEALTHERA_ITEMS;
+  if (pathname === "/areas" || pathname.startsWith("/areas/")) {
+    return [
+      { label: "Обзор", href: "/areas", icon: LayoutDashboard },
+      ...areas.map((area) => ({ label: area.name, href: `/areas/${area.id}`, icon: LayoutGrid })),
+    ];
+  }
   return [];
+}
+
+/** Активна ли вкладка: «Обзор областей» (/areas) совпадает только точно, иначе она горела бы на странице любой области. */
+export function isTabActive(pathname: string, href: string): boolean {
+  if (pathname === href) return true;
+  return href !== "/areas" && pathname.startsWith(`${href}/`);
 }
