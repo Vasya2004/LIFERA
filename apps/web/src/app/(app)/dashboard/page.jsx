@@ -106,7 +106,7 @@ export default function HomePage() {
 
   return (
     <div className="home-root" data-theme={theme}>
-      <div className="home-content mx-auto w-full max-w-6xl px-5 pb-10 pt-6 sm:px-8 lg:px-10">
+      <div className="home-content mx-auto w-full max-w-[120rem] px-5 pb-10 pt-6 sm:px-8 lg:px-10 2xl:px-12">
         <header className="mb-6 flex items-center justify-between gap-4">
           <div className="min-w-0">
             <h1 className="break-words text-[28px] font-medium leading-tight tracking-tight sm:text-[32px]">
