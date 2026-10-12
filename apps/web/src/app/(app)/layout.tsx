@@ -38,7 +38,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       style={{ "--nav-accent": "#1f5bff" } as React.CSSProperties}
     >
       <div className="hidden h-full md:flex">
-        <Sidebar sectionOrder={orderSetting?.value} userName={userName} aiOpenBlocks={aiOpenBlocks} />
+        <Sidebar sectionOrder={orderSetting?.value} aiOpenBlocks={aiOpenBlocks} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2.5">
         <div className="hidden md:block">

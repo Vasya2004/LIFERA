@@ -23,8 +23,6 @@ import {
 } from "lucide-react";
 import { signOut } from "@/app/(app)/areas/actions";
 import { useSidebarCollapsed } from "@/hooks/useSidebarCollapsed";
-import { toISODate } from "@/lib/doit-dates";
-import { dateText, greeting } from "@/lib/habitly";
 import { applyOrder } from "@/lib/sidebar-order";
 import { groupSections } from "@/lib/sidebar-groups";
 
@@ -149,11 +147,9 @@ function NavItem({
 
 export default function Sidebar({
   sectionOrder,
-  userName,
   aiOpenBlocks,
 }: {
   sectionOrder?: unknown;
-  userName?: string | null;
   /** Сколько блоков сейчас открыто для ИИ (из «Настройки → Доступ ИИ»); null — неизвестно. */
   aiOpenBlocks?: number | null;
 }) {
@@ -185,26 +181,11 @@ export default function Sidebar({
         </button>
       </div>
 
-      {!collapsed && (
-        <div className="px-5 pb-1 pt-3">
-          <p className="text-[21px] font-medium leading-tight tracking-tight" suppressHydrationWarning>
-            {greeting(new Date().getHours(), userName)}
-          </p>
-          <p className="mt-1.5 text-xs text-neutral-400" suppressHydrationWarning>
-            {dateText(toISODate(new Date()))}
-          </p>
-        </div>
-      )}
-
       {/* Разделы по группам */}
       <nav className={`min-h-0 flex-1 overflow-y-auto pb-3 pt-2 ${collapsed ? "flex flex-col items-center gap-1 px-2" : "px-3"}`}>
         {groups.map((group, index) => (
-          <div key={group.title} className={collapsed ? "flex flex-col items-center gap-1" : "mb-2"}>
-            {collapsed ? (
-              index > 0 && <div className="my-1 h-px w-8 bg-neutral-200" />
-            ) : (
-              <p className="mb-0.5 mt-1.5 px-3.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-400">{group.title}</p>
-            )}
+          <div key={group.title} className={collapsed ? "flex flex-col items-center gap-1" : "mb-1"}>
+            {index > 0 && <div className={collapsed ? "my-1 h-px w-8 bg-neutral-200" : "mx-3.5 mb-2 mt-1 h-px bg-neutral-200"} />}
             <div className={collapsed ? "flex flex-col items-center gap-1" : "flex flex-col gap-0.5"}>
               {index === 0 && <NavItem href="/dashboard" label="Главная" icon={Home} active={pathname === "/dashboard"} collapsed={collapsed} />}
               {group.items.map((section) => (
