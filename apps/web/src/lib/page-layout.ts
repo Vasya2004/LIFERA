@@ -21,11 +21,6 @@ export function pageWidthFor(pathname: string): PageWidth {
   return "default";
 }
 
-/** Страницы, которые сами управляют своим контейнером (например, «Привычки» с собственной вёрсткой). */
-export function managesOwnFrame(pathname: string): boolean {
-  return inSection(pathname, "/doit");
-}
-
 /**
  * Отступы контейнера: по бокам 20 / 32 / 40 px, сверху 24, снизу 40.
  * Вкладки раздела (если есть) стоят над контейнером и имеют свой отступ.

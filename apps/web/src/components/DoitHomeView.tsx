@@ -22,6 +22,8 @@ import {
   xpFromCompletions,
 } from "@/lib/habitly";
 import type { DailyHabit, DailyHabitLog } from "@/lib/doit/database.types";
+import PageHeader from "@/components/ui/PageHeader";
+import { BUTTON, BUTTON_SIZE } from "@/components/ui/styles";
 import ProgressRing from "@/components/doit/ProgressRing";
 import WeekStrip from "@/components/doit/WeekStrip";
 import HabitCard from "@/components/doit/HabitCard";
@@ -219,18 +221,17 @@ export default function DoitHomeView({
 
   return (
     <div className="hb-root">
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-5 pb-10 pt-6 sm:px-8">
+      <div>
         {celebrate && <Confetti seed={logs.length} />}
 
-        <header className="flex items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <h1 className="text-[34px] font-bold leading-[1.1]" suppressHydrationWarning>
-              {greeting(new Date().getHours(), userName)}
-            </h1>
-            <p className="mt-0.5 text-sm font-medium" style={{ color: "var(--hb-secondary)" }}>
-              {dateText(selected)}
-            </p>
-          </div>
+        <PageHeader
+          title={<span suppressHydrationWarning>{greeting(new Date().getHours(), userName)}</span>}
+          subtitle={dateText(selected)}
+        >
+          <button type="button" onClick={() => setShowForm(true)} className={`${BUTTON.primary} ${BUTTON_SIZE.md}`}>
+            <Plus size={16} />
+            <span className="hidden sm:inline">Добавить привычку</span>
+          </button>
           <div className="relative shrink-0">
             <button
               type="button"
@@ -243,16 +244,6 @@ export default function DoitHomeView({
             </button>
             {menuOpen && (
               <div className="absolute right-0 top-12 z-20 w-56 overflow-hidden rounded-2xl border border-neutral-200 bg-white py-1 shadow-xl">
-                <button
-                  type="button"
-                  className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm hover:bg-neutral-100"
-                  onClick={() => {
-                    setShowForm(true);
-                    setMenuOpen(false);
-                  }}
-                >
-                  <Plus size={15} /> Добавить привычку
-                </button>
                 <button
                   type="button"
                   className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm hover:bg-neutral-100"
@@ -276,8 +267,10 @@ export default function DoitHomeView({
               </div>
             )}
           </div>
-        </header>
+        </PageHeader>
 
+        <div className="grid gap-6 lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start">
+          <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
         <WeekStrip days={days} today={today} selected={selected} onSelect={setSelected} />
 
         <section className="hb-card flex items-center gap-4 p-4">
@@ -371,7 +364,10 @@ export default function DoitHomeView({
           </section>
         )}
 
-        <section className="flex flex-col gap-2">
+          </aside>
+
+          <div className="flex min-w-0 flex-col gap-4">
+        <section className="flex flex-col gap-3">
           <div className="flex items-center gap-2 px-1 text-sm font-medium">
             <span>Привычки</span>
             <span className="flex-1" />
@@ -382,6 +378,7 @@ export default function DoitHomeView({
               Пока нет привычек на этот день. Добавьте первую.
             </p>
           )}
+          <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(19rem,1fr))]">
           {scheduled.map((habit) => {
             const done = doneOnSelected.has(habit.id);
             return (
@@ -398,6 +395,7 @@ export default function DoitHomeView({
               />
             );
           })}
+          </div>
         </section>
 
         {showForm ? (
@@ -470,6 +468,8 @@ export default function DoitHomeView({
             <Plus size={15} /> Добавить привычку
           </button>
         )}
+          </div>
+        </div>
       </div>
 
       {showAchievements && (

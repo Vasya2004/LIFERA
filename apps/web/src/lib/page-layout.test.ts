@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PAGE_MAX_WIDTH, managesOwnFrame, pageWidthFor } from "./page-layout";
+import { PAGE_MAX_WIDTH, pageWidthFor } from "./page-layout";
 
 describe("ширина страницы", () => {
   it("узкая для настроек, областей и персонажа", () => {
@@ -11,7 +11,7 @@ describe("ширина страницы", () => {
   });
 
   it("обычная для остальных", () => {
-    for (const path of ["/dashboard", "/health", "/goals", "/achievements", "/skills", "/archive", "/wealthera/accounts"]) {
+    for (const path of ["/dashboard", "/doit/dashboard", "/health", "/goals", "/achievements", "/skills", "/archive", "/wealthera/accounts"]) {
       expect(pageWidthFor(path)).toBe("default");
     }
   });
@@ -23,10 +23,5 @@ describe("ширина страницы", () => {
 
   it("у каждой ширины есть класс", () => {
     expect(Object.keys(PAGE_MAX_WIDTH).sort()).toEqual(["default", "narrow", "wide"]);
-  });
-
-  it("«Привычки» сами управляют контейнером", () => {
-    expect(managesOwnFrame("/doit/dashboard")).toBe(true);
-    expect(managesOwnFrame("/health")).toBe(false);
   });
 });
