@@ -3,7 +3,6 @@ import MobileNav from "@/components/MobileNav";
 import QuickAdd from "@/components/QuickAdd";
 import Sidebar from "@/components/Sidebar";
 import TopBar from "@/components/TopBar";
-import { AI_HIDDEN_KEY, TOGGLEABLE_MODULES, closedModules } from "@/lib/ai-access";
 import { characterName } from "@/lib/character";
 import { SIDEBAR_ORDER_KEY } from "@/lib/sidebar-order";
 
@@ -14,13 +13,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     .select("id, name")
     .order("sort_order", { ascending: true })
     .order("created_at", { ascending: true });
-  const { data: settings } = await supabase
+  const { data: orderSetting } = await supabase
     .from("user_settings")
-    .select("key, value")
-    .in("key", [SIDEBAR_ORDER_KEY, AI_HIDDEN_KEY]);
-  const orderSetting = settings?.find((row) => row.key === SIDEBAR_ORDER_KEY);
-  const aiSetting = settings?.find((row) => row.key === AI_HIDDEN_KEY);
-  const aiOpenBlocks = TOGGLEABLE_MODULES.length - closedModules(aiSetting?.value).length;
+    .select("value")
+    .eq("key", SIDEBAR_ORDER_KEY)
+    .maybeSingle();
 
   const {
     data: { user },
@@ -38,7 +35,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       style={{ "--nav-accent": "#1f5bff" } as React.CSSProperties}
     >
       <div className="hidden h-full md:flex">
-        <Sidebar sectionOrder={orderSetting?.value} aiOpenBlocks={aiOpenBlocks} />
+        <Sidebar sectionOrder={orderSetting?.value} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2.5">
         <div className="hidden md:block">

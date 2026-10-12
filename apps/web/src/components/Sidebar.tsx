@@ -4,7 +4,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
-  ArrowUpRight,
   GraduationCap,
   HeartPulse,
   Home,
@@ -13,7 +12,6 @@ import {
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
-  Settings,
   Sparkles,
   Target,
   UserRound,
@@ -93,15 +91,6 @@ export const SECTIONS: Section[] = [
   },
 ];
 
-/** «1 блок», «2 блока», «5 блоков» */
-function blocksWord(n: number): string {
-  const tail = n % 100;
-  if (tail >= 11 && tail <= 14) return "блоков";
-  if (n % 10 === 1) return "блок";
-  if (n % 10 >= 2 && n % 10 <= 4) return "блока";
-  return "блоков";
-}
-
 const ACTIVE = "bg-neutral-950 text-white";
 const IDLE = "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950";
 
@@ -144,14 +133,7 @@ function NavItem({
   );
 }
 
-export default function Sidebar({
-  sectionOrder,
-  aiOpenBlocks,
-}: {
-  sectionOrder?: unknown;
-  /** Сколько блоков сейчас открыто для ИИ (из «Настройки → Доступ ИИ»); null — неизвестно. */
-  aiOpenBlocks?: number | null;
-}) {
+export default function Sidebar({ sectionOrder }: { sectionOrder?: unknown }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useSidebarCollapsed();
   const groups = groupSections(applyOrder(SECTIONS, sectionOrder));
@@ -182,8 +164,7 @@ export default function Sidebar({
       {/* Разделы по группам */}
       <nav className={`min-h-0 flex-1 overflow-y-auto pb-3 pt-2 ${collapsed ? "flex flex-col items-center gap-1 px-2" : "px-3"}`}>
         {groups.map((group, index) => (
-          <div key={group.title} className={collapsed ? "flex flex-col items-center gap-1" : "mb-1"}>
-            {index > 0 && <div className={collapsed ? "my-1 h-px w-8 bg-neutral-200" : "mx-3.5 mb-2 mt-1 h-px bg-neutral-200"} />}
+          <div key={group.title} className={collapsed ? "flex flex-col items-center gap-1" : "flex flex-col gap-0.5"}>
             <div className={collapsed ? "flex flex-col items-center gap-1" : "flex flex-col gap-0.5"}>
               {index === 0 && <NavItem href="/dashboard" label="Главная" icon={Home} active={pathname === "/dashboard"} collapsed={collapsed} />}
               {group.items.map((section) => (
@@ -201,54 +182,20 @@ export default function Sidebar({
         ))}
       </nav>
 
-      {/* Низ: карточка «Доступ ИИ», настройки и выход */}
-      <div className={`pb-3 ${collapsed ? "flex flex-col items-center gap-1.5 px-2" : "px-3"}`}>
-        {collapsed ? (
-          <>
-            <Link
-              href="/settings"
-              title={aiOpenBlocks != null ? `Настройки · ИИ: ${aiOpenBlocks} ${blocksWord(aiOpenBlocks)}` : "Настройки"}
-              aria-label="Настройки"
-              className={`flex h-11 w-11 items-center justify-center rounded-2xl transition-colors ${pathname.startsWith("/settings") ? ACTIVE : IDLE}`}
-            >
-              <Settings size={19} />
-            </Link>
-            <form action={signOut}>
-              <button type="submit" title="Выйти" aria-label="Выйти" className={`flex h-11 w-11 items-center justify-center rounded-2xl transition-colors ${IDLE}`}>
-                <LogOut size={19} />
-              </button>
-            </form>
-          </>
-        ) : (
-          <>
-            {aiOpenBlocks != null && (
-              <Link
-                href="/settings"
-                className="mb-1.5 flex items-center gap-2 rounded-[1.25rem] p-3 text-white transition-opacity hover:opacity-95"
-                style={{ background: "var(--nav-accent, #1f5bff)" }}
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium leading-tight">Доступ ИИ</span>
-                  <span className="mt-0.5 block text-xs text-white/80">
-                    Открыто {aiOpenBlocks} {blocksWord(aiOpenBlocks)}
-                  </span>
-                </span>
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-950" aria-hidden="true">
-                  <ArrowUpRight size={15} />
-                </span>
-              </Link>
-            )}
-            <form action={signOut}>
-              <button
-                type="submit"
-                className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-2 text-[13px] font-medium transition-colors ${IDLE}`}
-              >
-                <LogOut size={17} className="shrink-0" />
-                Выйти
-              </button>
-            </form>
-          </>
-        )}
+      {/* Низ: выход */}
+      <div className={`pb-3 ${collapsed ? "flex flex-col items-center px-2" : "px-3"}`}>
+        <form action={signOut}>
+          {collapsed ? (
+            <button type="submit" title="Выйти" aria-label="Выйти" className={`flex h-11 w-11 items-center justify-center rounded-2xl transition-colors ${IDLE}`}>
+              <LogOut size={19} />
+            </button>
+          ) : (
+            <button type="submit" className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-2 text-[13px] font-medium transition-colors ${IDLE}`}>
+              <LogOut size={17} className="shrink-0" />
+              Выйти
+            </button>
+          )}
+        </form>
       </div>
     </aside>
   );
