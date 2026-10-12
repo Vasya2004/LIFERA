@@ -63,7 +63,7 @@ export default function HabitCard({
           "--hb-start": color.start,
           "--hb-end": color.end,
           background: done
-            ? `linear-gradient(90deg, ${color.start}38, ${color.end}38), rgba(255,255,255,0.11)`
+            ? `linear-gradient(90deg, ${color.start}38, ${color.end}38), var(--hb-card)`
             : undefined,
         } as React.CSSProperties
       }
@@ -102,7 +102,7 @@ export default function HabitCard({
           type="button"
           onClick={onDelete}
           aria-label={`Удалить: ${title}`}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full opacity-0 transition-opacity hover:bg-white/10 focus:opacity-100 group-hover:opacity-70"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full opacity-0 transition-opacity hover:bg-black/5 focus:opacity-100 group-hover:opacity-70"
         >
           <Trash2 size={14} />
         </button>

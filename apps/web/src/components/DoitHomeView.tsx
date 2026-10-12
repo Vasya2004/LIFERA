@@ -237,15 +237,15 @@ export default function DoitHomeView({
               onClick={() => setMenuOpen((v) => !v)}
               aria-label="Действия"
               aria-expanded={menuOpen}
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-white/10 transition-transform active:scale-95"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--hb-line)] bg-[var(--hb-soft)] transition-transform active:scale-95"
             >
               <MoreHorizontal size={18} strokeWidth={3} />
             </button>
             {menuOpen && (
-              <div className="absolute right-0 top-12 z-20 w-56 overflow-hidden rounded-2xl border border-white/15 bg-[#1b1b34] py-1 shadow-xl">
+              <div className="absolute right-0 top-12 z-20 w-56 overflow-hidden rounded-2xl border border-neutral-200 bg-white py-1 shadow-xl">
                 <button
                   type="button"
-                  className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm hover:bg-white/10"
+                  className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm hover:bg-neutral-100"
                   onClick={() => {
                     setShowForm(true);
                     setMenuOpen(false);
@@ -255,7 +255,7 @@ export default function DoitHomeView({
                 </button>
                 <button
                   type="button"
-                  className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm hover:bg-white/10"
+                  className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm hover:bg-neutral-100"
                   onClick={() => {
                     setShowStats((v) => !v);
                     setMenuOpen(false);
@@ -265,7 +265,7 @@ export default function DoitHomeView({
                 </button>
                 <button
                   type="button"
-                  className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm hover:bg-white/10"
+                  className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm hover:bg-neutral-100"
                   onClick={() => {
                     setShowAchievements(true);
                     setMenuOpen(false);
@@ -316,7 +316,7 @@ export default function DoitHomeView({
                 {level.ceilingXP === null ? `${level.currentXP} XP` : `${level.currentXP} из ${level.ceilingXP} XP`}
               </span>
             </span>
-            <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-white/10">
+            <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-[var(--hb-soft)]">
               <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${Math.round(level.progress * 100)}%`, background: BRAND_GRADIENT }} />
             </span>
           </span>
@@ -361,7 +361,7 @@ export default function DoitHomeView({
                     <div
                       className="h-9 w-full rounded-lg"
                       title={`${done}/${planned}`}
-                      style={{ background: ratio === 0 ? "rgba(255,255,255,0.08)" : `color-mix(in srgb, ${BRAND.start} ${Math.round(ratio * 100)}%, rgba(255,255,255,0.08))` }}
+                      style={{ background: ratio === 0 ? "var(--hb-soft)" : `color-mix(in srgb, ${BRAND.start} ${Math.round(ratio * 100)}%, var(--hb-soft))` }}
                     />
                     <span className="text-[10px]" style={{ color: "var(--hb-secondary)" }}>{WEEKDAY_LABELS[weekday]}</span>
                   </div>
@@ -409,14 +409,14 @@ export default function DoitHomeView({
                 onChange={(e) => setIcon(e.target.value.slice(0, 2))}
                 placeholder="🙂"
                 aria-label="Эмодзи"
-                className="w-14 rounded-xl border border-white/20 bg-transparent px-2 py-2 text-center text-lg outline-none focus:border-white/50"
+                className="w-14 rounded-xl border border-[var(--hb-line)] bg-transparent px-2 py-2 text-center text-lg outline-none focus:border-neutral-900"
               />
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Название привычки"
                 aria-label="Название привычки"
-                className="min-w-0 flex-1 rounded-xl border border-white/20 bg-transparent px-3 py-2 text-sm outline-none placeholder:text-white/40 focus:border-white/50"
+                className="min-w-0 flex-1 rounded-xl border border-[var(--hb-line)] bg-transparent px-3 py-2 text-sm outline-none placeholder:text-neutral-400 focus:border-neutral-900"
               />
             </div>
             <div className="grid grid-cols-6 gap-2" role="radiogroup" aria-label="Цвет привычки">
@@ -464,7 +464,7 @@ export default function DoitHomeView({
           <button
             type="button"
             onClick={() => setShowForm(true)}
-            className="flex items-center justify-center gap-1.5 rounded-[26px] border border-dashed border-white/25 py-3.5 text-sm transition-colors hover:border-white/50"
+            className="flex items-center justify-center gap-1.5 rounded-[26px] border border-dashed border-[var(--hb-line)] py-3.5 text-sm transition-colors hover:border-neutral-400"
             style={{ color: "var(--hb-secondary)" }}
           >
             <Plus size={15} /> Добавить привычку
@@ -473,11 +473,11 @@ export default function DoitHomeView({
       </div>
 
       {showAchievements && (
-        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Достижения" onClick={() => setShowAchievements(false)}>
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Достижения" onClick={() => setShowAchievements(false)}>
           <div className="hb-root max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[28px] p-5 sm:rounded-[28px]" onClick={(e) => e.stopPropagation()}>
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-2xl font-bold">Достижения</h2>
-              <button type="button" onClick={() => setShowAchievements(false)} aria-label="Закрыть" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10">
+              <button type="button" onClick={() => setShowAchievements(false)} aria-label="Закрыть" className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--hb-soft)]">
                 <X size={16} />
               </button>
             </div>
@@ -486,7 +486,7 @@ export default function DoitHomeView({
                 const has = earned.has(a.kind);
                 return (
                   <li key={a.kind} className="hb-card flex items-center gap-3 p-3" style={{ opacity: has ? 1 : 0.5 }}>
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl" style={{ background: has ? BRAND_GRADIENT : "rgba(255,255,255,0.1)" }}>
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl" style={{ background: has ? BRAND_GRADIENT : "var(--hb-soft)" }}>
                       {has ? a.icon : "🔒"}
                     </span>
                     <span className="min-w-0 flex-1">
@@ -502,7 +502,7 @@ export default function DoitHomeView({
       )}
 
       {currentUnlock && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6" role="dialog" aria-modal="true" aria-label="Новое достижение">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6" role="dialog" aria-modal="true" aria-label="Новое достижение">
           <div className="hb-root w-full max-w-sm rounded-[28px] p-6 text-center">
             <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full text-5xl" style={{ background: BRAND_GRADIENT }}>
               {currentUnlock.icon}

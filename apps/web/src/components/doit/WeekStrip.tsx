@@ -51,7 +51,7 @@ export default function WeekStrip({
             <span className="text-xs font-semibold" style={{ color: isSelected ? "#fff" : "var(--hb-secondary)" }}>
               {LABELS[date.getUTCDay()]}
             </span>
-            <span className="text-base font-bold" style={{ color: "#fff", opacity: isSelected ? 1 : isFuture ? 0.3 : 1 }}>
+            <span className="text-base font-bold" style={{ color: isSelected ? "#fff" : "inherit", opacity: isSelected ? 1 : isFuture ? 0.3 : 1 }}>
               {date.getUTCDate()}
             </span>
           </button>

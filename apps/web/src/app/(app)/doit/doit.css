@@ -47,20 +47,26 @@
 
 /* ---------- Дизайн Habitly: тёмный экран «Привычки» ---------- */
 
+/* Светлая тема, как во всём LIFERA. Цвета интерфейса экрана — через переменные ниже. */
 .hb-root {
-  background: linear-gradient(180deg, #0b0b12, #14142b);
-  color: #fff;
+  background: #fff;
+  color: #171717;
+  --hb-card: #f5f5f7;
+  --hb-card-stroke: linear-gradient(135deg, rgba(0, 0, 0, 0.09), rgba(0, 0, 0, 0.02));
+  --hb-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --hb-soft: rgba(0, 0, 0, 0.06);
+  --hb-line: rgba(0, 0, 0, 0.16);
   min-height: 100%;
   flex: 1 1 auto;
   font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --hb-secondary: rgba(255, 255, 255, 0.6);
+  --hb-secondary: rgba(23, 23, 23, 0.55);
 }
 
 .hb-card {
   position: relative;
-  background: rgba(255, 255, 255, 0.11);
+  background: var(--hb-card);
   border-radius: 26px;
-  box-shadow: 0 10px 18px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--hb-shadow);
 }
 .hb-card::before {
   content: "";
@@ -68,7 +74,7 @@
   inset: 0;
   border-radius: inherit;
   padding: 1px;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.02));
+  background: var(--hb-card-stroke);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
