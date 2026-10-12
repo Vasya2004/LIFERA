@@ -109,7 +109,7 @@ export default function DashboardView({
             href="/daily"
             className="text-xs text-accent hover:underline mt-2 inline-block"
           >
-            Открыть привычки →
+            Открыть привычки
           </Link>
         </Card>
         <Card className="p-4">
@@ -121,7 +121,7 @@ export default function DashboardView({
             href="/creator"
             className="text-xs text-accent hover:underline mt-2 inline-block"
           >
-            Открыть креатор-привычки →
+            Открыть креатор-привычки
           </Link>
         </Card>
       </div>
