@@ -164,9 +164,10 @@ export default function Sidebar({ sectionOrder, userName }: { sectionOrder?: unk
       aria-label="Основная навигация"
     >
       {/* Шапка: знак и кнопка сворачивания */}
-      <div className={`flex items-center pt-4 ${collapsed ? "flex-col gap-2 px-2" : "justify-between px-5"}`}>
-        <Link href="/areas" title="LIFERA" aria-label="LIFERA">
-          <Image src="/brand/lifera-mark.svg" alt="LIFERA" width={30} height={30} className="h-[30px] w-auto shrink-0" />
+      <div className={`flex items-center pb-3 pt-4 ${collapsed ? "flex-col gap-2 px-2" : "justify-between px-5"}`}>
+        <Link href="/areas" title="LIFERA" aria-label="LIFERA" className="flex items-center gap-2.5">
+          <Image src="/brand/lifera-mark.svg" alt="" width={30} height={30} className="h-[30px] w-auto shrink-0" />
+          {!collapsed && <span className="text-[15px] font-semibold tracking-[0.2em]">LIFERA</span>}
         </Link>
         <button
           type="button"
