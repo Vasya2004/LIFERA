@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyOrder, parseOrder } from "./sidebar-order";
+import { PINNED_FIRST, applyOrder, parseOrder } from "./sidebar-order";
 
 describe("sidebar order", () => {
   it("ignores malformed values", () => {
@@ -14,5 +14,14 @@ describe("sidebar order", () => {
       { key: "health" },
       { key: "skills" },
     ]);
+  });
+
+  it("keeps the pinned character section first", () => {
+    expect(PINNED_FIRST).toEqual(["character"]);
+    const all = [{ key: "a" }, { key: "b" }, { key: "character" }];
+    const order = (saved: unknown) => applyOrder(all, saved).map((s) => s.key).join(",");
+    expect(order(undefined)).toBe("character,a,b");
+    expect(order(["b", "a"])).toBe("character,b,a");
+    expect(order(["b", "character", "a"])).toBe("character,b,a");
   });
 });

@@ -1,6 +1,7 @@
 const AUTH_ROUTES = ["/login", "/register"] as const;
 
 const PROTECTED_ROUTES = [
+  "/character",
   "/dashboard",
   "/areas",
   "/vaultera",
@@ -27,6 +28,6 @@ export function isProtectedRoute(pathname: string) {
 
 export function redirectPath(pathname: string, isAuthenticated: boolean) {
   if (!isAuthenticated && isProtectedRoute(pathname)) return "/login";
-  if (isAuthenticated && isAuthRoute(pathname)) return "/dashboard";
+  if (isAuthenticated && isAuthRoute(pathname)) return "/character";
   return null;
 }
