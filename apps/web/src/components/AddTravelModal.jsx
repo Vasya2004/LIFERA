@@ -19,12 +19,15 @@ export default function AddTravelModal({ open, onClose, onSaved, editEntry }) {
 
   useEffect(() => {
     if (!open) return;
-    setError(null);
-    if (editEntry) {
-      setForm({ ...editEntry });
-    } else {
-      setForm({ travel_date: format(new Date(), 'yyyy-MM-dd'), photos: [] });
-    }
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setError(null);
+      setForm(editEntry
+        ? { ...editEntry }
+        : { travel_date: format(new Date(), 'yyyy-MM-dd'), photos: [] });
+    });
+    return () => { cancelled = true; };
   }, [open, editEntry]);
 
   function set(key, val) {

@@ -173,7 +173,8 @@ export function AuthShaderBackground() {
     scene.add(mesh);
 
     const targetMouse = new THREE.Vector2(0.5, 0.5);
-    const clock = new THREE.Clock();
+    const timer = new THREE.Timer();
+    timer.connect(document);
     let frameId = 0;
 
     function setSize() {
@@ -189,11 +190,12 @@ export function AuthShaderBackground() {
       targetMouse.y = 1 - event.clientY / window.innerHeight;
     }
 
-    function animate() {
+    function animate(timestamp = performance.now()) {
       frameId = window.requestAnimationFrame(animate);
+      timer.update(timestamp);
 
       if (!reducedMotion) {
-        material.uniforms.u_time.value = clock.getElapsedTime();
+        material.uniforms.u_time.value = timer.getElapsed();
       }
 
       material.uniforms.u_mouse.value.lerp(targetMouse, 0.06);
@@ -209,6 +211,7 @@ export function AuthShaderBackground() {
       window.cancelAnimationFrame(frameId);
       window.removeEventListener("resize", setSize);
       window.removeEventListener("mousemove", onMouseMove);
+      timer.dispose();
       renderer.dispose();
       material.dispose();
       mesh.geometry.dispose();
