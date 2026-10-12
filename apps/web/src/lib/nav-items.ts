@@ -1,0 +1,34 @@
+import {
+  Activity,
+  Clapperboard,
+  Gamepad2,
+  Landmark,
+  LayoutDashboard,
+  Map,
+  Package,
+  TrendingUp,
+  type LucideIcon,
+} from "lucide-react";
+
+export type SubItem = { label: string; href: string; icon: LucideIcon };
+
+export const VAULTERA_ITEMS: SubItem[] = [
+  { label: "Кино", href: "/vaultera/movies", icon: Clapperboard },
+  { label: "Игры", href: "/vaultera/games", icon: Gamepad2 },
+  { label: "Активности", href: "/vaultera/activities", icon: Activity },
+  { label: "Вещи", href: "/vaultera/things", icon: Package },
+  { label: "Путешествия", href: "/vaultera/travel", icon: Map },
+];
+
+export const WEALTHERA_ITEMS: SubItem[] = [
+  { label: "Дашборд", href: "/wealthera/dashboard", icon: LayoutDashboard },
+  { label: "Счета", href: "/wealthera/accounts", icon: Landmark },
+  { label: "Портфель", href: "/wealthera/portfolio", icon: TrendingUp },
+];
+
+/** Вкладки раздела для верхней панели: только у разделов, где есть подстраницы. */
+export function tabsForPath(pathname: string): SubItem[] {
+  if (pathname.startsWith("/vaultera")) return VAULTERA_ITEMS;
+  if (pathname.startsWith("/wealthera")) return WEALTHERA_ITEMS;
+  return [];
+}
