@@ -3,10 +3,11 @@
 import { useState } from 'react';
 import { Check, Pencil, Plus, Trash2 } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
-import { AchievementForm, GoalForm } from '@/components/goals/GoalForms';
-import { clearGoalsCache, useAchievements, useGoalSteps, useGoals } from '@/hooks/useGoals';
+import { BUTTON, BUTTON_SIZE, pillClass } from '@/components/ui/styles';
+import { GoalForm } from '@/components/goals/GoalForms';
+import { clearGoalsCache, useGoalSteps, useGoals } from '@/hooks/useGoals';
 import { useSkills } from '@/hooks/useSkills';
-import { achievementApi, goalApi, stepApi } from '@/lib/goals';
+import { goalApi, stepApi } from '@/lib/goals';
 import { areaLabel } from '@/lib/goals-catalog';
 import { formatNumber, goalProgress, isOverdue } from '@/lib/goals-progress';
 import { todayISO } from '@/lib/doit-dates';
@@ -156,25 +157,21 @@ function GoalCard({ goal, steps, today, onEdit, onAchieve, onChangeSteps }) {
 export default function GoalsPage() {
   const goalsQuery = useGoals();
   const stepsQuery = useGoalSteps();
-  const achievementsQuery = useAchievements();
   const skillsQuery = useSkills();
-  const [tab, setTab] = useState('goals');
   const [filter, setFilter] = useState('active');
-  const [modal, setModal] = useState(null); // 'goal' | 'achievement' | { goal }
+  const [modal, setModal] = useState(null); // 'goal' | { goal }
   const [error, setError] = useState(null);
 
   const today = todayISO();
   const goals = goalsQuery.data ?? [];
   const steps = stepsQuery.data ?? [];
-  const achievements = achievementsQuery.data ?? [];
-  const isLoading = goalsQuery.isLoading || stepsQuery.isLoading || achievementsQuery.isLoading;
-  const hasError = goalsQuery.isError || stepsQuery.isError || achievementsQuery.isError;
+  const isLoading = goalsQuery.isLoading || stepsQuery.isLoading;
+  const hasError = goalsQuery.isError || stepsQuery.isError;
 
   function reload() {
     clearGoalsCache();
     goalsQuery.refetch();
     stepsQuery.refetch();
-    achievementsQuery.refetch();
   }
 
   function guard(work) {
@@ -200,40 +197,17 @@ export default function GoalsPage() {
   );
   const visibleGoals = goals.filter(inFilter);
 
-  const years = [...new Set(achievements.map((a) => a.achieved_on.slice(0, 4)))];
 
   const editingGoal = modal && typeof modal === 'object' ? modal.goal : null;
-  const modalTitle = editingGoal ? 'Изменить цель' : modal === 'achievement' ? 'Своё достижение' : 'Новая цель';
+  const modalTitle = editingGoal ? 'Изменить цель' : 'Новая цель';
 
   return (
     <div>
-      <div className="mb-8 flex items-end justify-between gap-4">
-        <div><p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-neutral-400">Направление и прогресс</p><h1 className="text-3xl font-semibold tracking-[-0.035em]">Цели</h1></div>
-        <button
-          type="button"
-          onClick={() => setModal(tab === 'goals' ? 'goal' : 'achievement')}
-          className="flex items-center gap-2 rounded-2xl bg-neutral-950 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-neutral-800"
-        >
-          <Plus size={16} /> {tab === 'goals' ? 'Добавить цель' : 'Своё достижение'}
+      <div className="mb-6 flex items-center justify-between gap-4">
+        <h1 className="text-[28px] font-medium leading-tight tracking-tight sm:text-[32px]">Цели</h1>
+        <button type="button" onClick={() => setModal('goal')} className={`${BUTTON.primary} ${BUTTON_SIZE.md}`}>
+          <Plus size={16} /> Добавить цель
         </button>
-      </div>
-
-      <div className="mb-5 flex w-fit gap-1 rounded-2xl border border-neutral-200 bg-neutral-50 p-1.5">
-        {[
-          ['goals', 'Цели'],
-          ['achievements', 'Достижения'],
-        ].map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setTab(key)}
-            className={`rounded-xl px-3.5 py-2 text-sm font-medium transition ${
-              tab === key ? 'bg-neutral-950 text-white shadow-sm' : 'text-neutral-500 hover:bg-white hover:text-neutral-900'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
       </div>
 
       {(hasError || error) && (
@@ -244,17 +218,16 @@ export default function GoalsPage() {
 
       {isLoading ? (
         <p className="text-sm text-neutral-500">Загрузка…</p>
-      ) : tab === 'goals' ? (
+      ) : (
         <>
-          <div className="mb-3 flex flex-wrap gap-1.5">
+          <div className="mb-5 flex flex-wrap gap-1.5">
             {FILTERS.map(([key, label]) => (
               <button
                 key={key}
                 type="button"
                 onClick={() => setFilter(key)}
-                className={`rounded-md px-2.5 py-1 text-xs ${
-                  filter === key ? 'bg-neutral-900 text-white' : 'text-neutral-500 hover:bg-neutral-100'
-                }`}
+                aria-pressed={filter === key}
+                className={`rounded-full px-4 py-2 text-[13px] font-medium transition-colors ${pillClass(filter === key)}`}
               >
                 {label} {counts[key]}
               </button>
@@ -280,54 +253,10 @@ export default function GoalsPage() {
             </ul>
           )}
         </>
-      ) : achievements.length === 0 ? (
-        <p className="text-sm text-neutral-500">Достижений пока нет. Отметьте цель достигнутой или добавьте своё.</p>
-      ) : (
-        <div className="space-y-5">
-          {years.map((year) => (
-            <section key={year}>
-              <h2 className="mb-2 text-sm font-semibold">{year}</h2>
-              <ul className="divide-y rounded-xl border">
-                {achievements
-                  .filter((a) => a.achieved_on.startsWith(year))
-                  .map((a) => (
-                    <li key={a.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
-                      <span className="min-w-0">
-                        {a.title}
-                        {a.goal_id && <span className="ml-1.5 text-xs text-neutral-400">(из цели)</span>}
-                      </span>
-                      <span className="flex shrink-0 items-center gap-3">
-                        <AreaChip area={a.area} />
-                        <span className="text-xs text-neutral-500">{formatDay(a.achieved_on)}</span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (window.confirm('Удалить достижение?')) guard(() => achievementApi.remove(a.id));
-                          }}
-                          className="text-neutral-300 hover:text-red-600"
-                          aria-label="Удалить достижение"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </span>
-                    </li>
-                  ))}
-              </ul>
-            </section>
-          ))}
-        </div>
       )}
 
       <Modal open={modal != null} onClose={() => setModal(null)} title={modal ? modalTitle : ''}>
-        {modal === 'achievement' ? (
-          <AchievementForm
-            onCancel={() => setModal(null)}
-            onSaved={() => {
-              setModal(null);
-              reload();
-            }}
-          />
-        ) : modal ? (
+        {modal ? (
           <GoalForm
             key={editingGoal?.id ?? 'new'}
             goal={editingGoal ?? undefined}

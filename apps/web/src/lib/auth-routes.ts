@@ -9,6 +9,7 @@ const PROTECTED_ROUTES = [
   "/wealthera",
   "/health",
   "/goals",
+  "/achievements",
   "/archive",
   "/skills",
   "/settings",

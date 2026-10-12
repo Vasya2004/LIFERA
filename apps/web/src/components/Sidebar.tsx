@@ -14,6 +14,7 @@ import {
   PanelLeftOpen,
   Settings,
   Sparkles,
+  Trophy,
   Target,
   UserRound,
   Wallet,
@@ -75,6 +76,13 @@ export const SECTIONS: Section[] = [
     icon: Target,
     href: "/goals",
     match: (pathname) => pathname.startsWith("/goals"),
+  },
+  {
+    key: "achievements",
+    label: "Достижения",
+    icon: Trophy,
+    href: "/achievements",
+    match: (pathname) => pathname.startsWith("/achievements"),
   },
   {
     key: "archive",

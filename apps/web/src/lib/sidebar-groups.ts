@@ -5,7 +5,7 @@ export type SidebarGroup<T> = { title: string; items: T[] };
 
 const GROUPS: readonly { title: string; keys: readonly string[] }[] = [
   { title: "Сегодня", keys: ["character", "doit"] },
-  { title: "Тело и ум", keys: ["health", "goals", "skills"] },
+  { title: "Тело и ум", keys: ["health", "goals", "achievements", "skills"] },
   { title: "Жизнь", keys: ["archive", "vaultera", "wealthera"] },
 ];
 
