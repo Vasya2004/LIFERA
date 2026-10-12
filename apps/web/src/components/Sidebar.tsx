@@ -144,10 +144,10 @@ function PanelLink({
   return (
     <Link
       href={href}
-      className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors ${
+      className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all ${
         active
-          ? "bg-neutral-800 text-white"
-          : "text-neutral-400 hover:bg-neutral-800/60 hover:text-neutral-200"
+          ? "bg-white text-neutral-950 shadow-sm"
+          : "text-neutral-400 hover:bg-white/[0.07] hover:text-white"
       }`}
     >
       <Icon size={16} className="shrink-0" />
@@ -177,10 +177,10 @@ export default function Sidebar({
   }
 
   return (
-    <div className="flex h-full shrink-0 overflow-hidden rounded-3xl bg-black shadow-lg">
+    <div className="flex h-full shrink-0 overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#111318] shadow-[0_18px_55px_rgba(17,19,24,0.22)]">
       {/* Иконка-полоса */}
-      <aside className="flex h-full w-20 shrink-0 flex-col items-center py-3">
-        <nav className="flex flex-1 flex-col items-center gap-1.5 px-2">
+      <aside className="flex h-full w-[4.5rem] shrink-0 flex-col items-center py-3">
+        <nav className="flex flex-1 flex-col items-center gap-1 px-2">
           {subpageCount > 0 && (
             <div
               className={`flex w-full flex-col items-center overflow-hidden transition-all duration-300 ease-in-out ${
@@ -191,22 +191,22 @@ export default function Sidebar({
                 type="button"
                 onClick={togglePanel}
                 title="Показать подменю"
-                className="flex h-14 w-16 items-center justify-center rounded-2xl text-neutral-400 transition-colors hover:bg-neutral-900 hover:text-neutral-200"
+                className="flex h-12 w-14 items-center justify-center rounded-2xl text-neutral-500 transition-colors hover:bg-white/[0.07] hover:text-white"
               >
                 <ChevronsRight size={28} className="shrink-0" />
               </button>
 
-              <div className="my-1 h-px w-10 shrink-0 bg-neutral-800" />
+              <div className="my-1.5 h-px w-8 shrink-0 bg-white/10" />
             </div>
           )}
 
           <Link
             href="/areas"
             title="Области"
-            className={`flex h-14 w-16 items-center justify-center rounded-2xl transition-colors ${
+            className={`flex h-12 w-14 items-center justify-center rounded-2xl transition-all ${
               activeSection.key === "areas" && pathname !== "/areas"
                 ? "bg-white text-black"
-                : "text-neutral-400 hover:bg-neutral-900 hover:text-neutral-200"
+                : "text-neutral-500 hover:bg-white/[0.07] hover:text-white"
             }`}
           >
             <Image
@@ -225,10 +225,10 @@ export default function Sidebar({
           <Link
             href="/dashboard"
             title="Главный дашборд"
-            className={`flex h-14 w-16 items-center justify-center rounded-2xl transition-colors ${
+            className={`flex h-12 w-14 items-center justify-center rounded-2xl transition-all ${
               pathname === "/dashboard"
                 ? "bg-white text-black"
-                : "text-neutral-400 hover:bg-neutral-900 hover:text-neutral-200"
+                : "text-neutral-500 hover:bg-white/[0.07] hover:text-white"
             }`}
           >
             <Home size={26} className="shrink-0" />
@@ -242,10 +242,10 @@ export default function Sidebar({
                 key={section.key}
                 href={section.href}
                 title={section.label}
-                className={`flex h-14 w-16 items-center justify-center rounded-2xl transition-colors ${
+                className={`flex h-12 w-14 items-center justify-center rounded-2xl transition-all ${
                   isActive
                     ? "bg-white text-black"
-                    : "text-neutral-400 hover:bg-neutral-900 hover:text-neutral-200"
+                    : "text-neutral-500 hover:bg-white/[0.07] hover:text-white"
                 }`}
               >
                 <Icon size={26} className="shrink-0" />
@@ -257,10 +257,10 @@ export default function Sidebar({
         <Link
           href="/settings"
           title="Настройки"
-          className={`flex h-14 w-16 items-center justify-center rounded-2xl transition-colors ${
+          className={`flex h-12 w-14 items-center justify-center rounded-2xl transition-all ${
             pathname.startsWith("/settings")
               ? "bg-white text-black"
-              : "text-neutral-400 hover:bg-neutral-900 hover:text-neutral-200"
+              : "text-neutral-500 hover:bg-white/[0.07] hover:text-white"
           }`}
         >
           <Settings size={26} className="shrink-0" />
@@ -270,7 +270,7 @@ export default function Sidebar({
           <button
             type="submit"
             title="Выйти"
-            className="flex h-14 w-16 items-center justify-center rounded-2xl text-neutral-400 transition-colors hover:bg-neutral-900 hover:text-neutral-200"
+            className="flex h-12 w-14 items-center justify-center rounded-2xl text-neutral-500 transition-colors hover:bg-white/[0.07] hover:text-white"
           >
             <LogOut size={26} className="shrink-0" />
           </button>
@@ -280,12 +280,12 @@ export default function Sidebar({
       {/* Панель-остров с подразделами активного блока */}
       <aside
         className={`flex h-full shrink-0 flex-col overflow-hidden border-neutral-900 bg-neutral-950 text-neutral-100 transition-all duration-300 ease-in-out ${
-          panelCollapsed ? "w-0 border-l-0 opacity-0" : "w-64 border-l opacity-100"
+          panelCollapsed ? "w-0 border-l-0 opacity-0" : "w-64 border-l border-white/10 opacity-100"
         }`}
       >
         <div className="flex h-full w-64 shrink-0 flex-col">
-          <div className="flex items-center justify-between px-4 py-4">
-            <span className="text-sm font-semibold tracking-wide">{activeSection.label}</span>
+          <div className="flex items-center justify-between px-4 pb-3 pt-5">
+            <span className="text-xs font-semibold uppercase tracking-[0.16em] text-neutral-300">{activeSection.label}</span>
             <button
               type="button"
               onClick={togglePanel}

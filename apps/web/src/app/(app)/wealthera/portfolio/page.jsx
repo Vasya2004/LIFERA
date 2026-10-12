@@ -192,8 +192,8 @@ export default function WealtheraPortfolioPage() {
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Портфель</h1>
+      <div className="mb-8 flex items-end justify-between gap-4">
+        <div><p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-neutral-400">Активы и распределение</p><h1 className="text-3xl font-semibold tracking-[-0.035em]">Портфель</h1></div>
         <button
           type="button"
           onClick={() => {
@@ -221,7 +221,7 @@ export default function WealtheraPortfolioPage() {
             const pnl = value - cost;
             const pnlPct = cost > 0 ? (pnl / cost) * 100 : 0;
             return (
-              <li key={h.id} className="rounded-xl border px-4 py-3">
+              <li key={h.id} className="rounded-3xl border border-neutral-200 bg-white px-5 py-4 shadow-[0_8px_30px_rgba(24,24,27,0.04)]">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">

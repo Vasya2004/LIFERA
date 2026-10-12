@@ -16,9 +16,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     .maybeSingle();
 
   return (
-    <div className="flex h-screen gap-1.5 overflow-hidden bg-neutral-100 p-1.5 dark:bg-black">
+    <div className="flex h-screen gap-2.5 overflow-hidden bg-[radial-gradient(circle_at_top_left,#ffffff_0,#f4f5f7_34%,#eceef2_100%)] p-2.5">
       <Sidebar lifeAreas={lifeAreas ?? []} sectionOrder={orderSetting?.value} />
-      <main className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden rounded-2xl bg-white">{children}</main>
+      <main className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden rounded-[1.75rem] border border-white/80 bg-white shadow-[0_18px_60px_rgba(24,24,27,0.08)]">{children}</main>
     </div>
   );
 }

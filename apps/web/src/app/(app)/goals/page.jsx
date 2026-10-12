@@ -23,7 +23,7 @@ function formatDay(day) {
 
 function AreaChip({ area }) {
   return (
-    <span className="whitespace-nowrap rounded-md bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600">
+    <span className="whitespace-nowrap rounded-full bg-neutral-100 px-2.5 py-1 text-xs text-neutral-600">
       {areaLabel(area)}
     </span>
   );
@@ -52,7 +52,7 @@ function GoalCard({ goal, steps, today, onEdit, onAchieve, onChangeSteps }) {
   }
 
   return (
-    <li className="rounded-xl border p-4">
+    <li className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-[0_8px_30px_rgba(24,24,27,0.04)]">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-medium">{goal.title}</p>
@@ -207,18 +207,18 @@ export default function GoalsPage() {
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Цели</h1>
+      <div className="mb-8 flex items-end justify-between gap-4">
+        <div><p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-neutral-400">Направление и прогресс</p><h1 className="text-3xl font-semibold tracking-[-0.035em]">Цели</h1></div>
         <button
           type="button"
           onClick={() => setModal(tab === 'goals' ? 'goal' : 'achievement')}
-          className="flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm transition-colors hover:bg-neutral-50"
+          className="flex items-center gap-2 rounded-2xl bg-neutral-950 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-neutral-800"
         >
           <Plus size={16} /> {tab === 'goals' ? 'Добавить цель' : 'Своё достижение'}
         </button>
       </div>
 
-      <div className="mb-4 flex gap-2">
+      <div className="mb-5 flex w-fit gap-1 rounded-2xl border border-neutral-200 bg-neutral-50 p-1.5">
         {[
           ['goals', 'Цели'],
           ['achievements', 'Достижения'],
@@ -227,8 +227,8 @@ export default function GoalsPage() {
             key={key}
             type="button"
             onClick={() => setTab(key)}
-            className={`rounded-lg border px-3 py-1.5 text-sm ${
-              tab === key ? 'border-black bg-black text-white' : 'hover:bg-neutral-50'
+            className={`rounded-xl px-3.5 py-2 text-sm font-medium transition ${
+              tab === key ? 'bg-neutral-950 text-white shadow-sm' : 'text-neutral-500 hover:bg-white hover:text-neutral-900'
             }`}
           >
             {label}

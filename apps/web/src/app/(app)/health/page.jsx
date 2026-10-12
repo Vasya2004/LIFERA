@@ -39,7 +39,7 @@ function relativeDay(day, today) {
 
 function Stat({ label, value, hint }) {
   return (
-    <div className="rounded-xl border px-4 py-3">
+    <div className="rounded-3xl border border-neutral-200 bg-white px-5 py-4 shadow-[0_8px_30px_rgba(24,24,27,0.04)]">
       <p className="text-xs text-neutral-500">{label}</p>
       <p className="mt-0.5 text-xl font-semibold">{value}</p>
       <p className="mt-0.5 text-xs text-neutral-400">{hint}</p>
@@ -49,8 +49,8 @@ function Stat({ label, value, hint }) {
 
 function Section({ title, children }) {
   return (
-    <section className="rounded-xl border p-4">
-      <h2 className="mb-3 text-sm font-semibold">{title}</h2>
+    <section className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-[0_8px_30px_rgba(24,24,27,0.04)]">
+      <h2 className="mb-4 text-sm font-semibold">{title}</h2>
       {children}
     </section>
   );
@@ -134,8 +134,8 @@ export default function HealthPage() {
 
   return (
     <div>
-      <div className="mb-6 flex items-baseline justify-between">
-        <h1 className="text-2xl font-semibold">Здоровье</h1>
+      <div className="mb-8 flex items-end justify-between gap-4">
+        <div><p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-neutral-400">Самочувствие и восстановление</p><h1 className="text-3xl font-semibold tracking-[-0.035em]">Здоровье</h1></div>
         <span className="text-sm text-neutral-500">
           {weekdayLabel(today)}, {new Date(`${today}T00:00:00`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}
         </span>
@@ -181,7 +181,7 @@ export default function HealthPage() {
             key={key}
             type="button"
             onClick={() => setModal(key)}
-            className="flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm transition-colors hover:bg-neutral-50"
+            className="flex items-center gap-2 rounded-2xl border border-neutral-200 bg-white px-3.5 py-2.5 text-sm font-medium shadow-sm transition hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-md"
           >
             <Icon size={16} />
             {label}

@@ -225,8 +225,8 @@ export default function WealtheraAccountsPage() {
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Счета</h1>
+      <div className="mb-8 flex items-end justify-between gap-4">
+        <div><p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-neutral-400">Деньги и движение</p><h1 className="text-3xl font-semibold tracking-[-0.035em]">Счета</h1></div>
         <button
           type="button"
           onClick={() => {
@@ -249,7 +249,7 @@ export default function WealtheraAccountsPage() {
       ) : (
         <ul className="flex flex-col gap-2">
           {accounts.map((account) => (
-            <li key={account.id} className="rounded-xl border px-4 py-3">
+            <li key={account.id} className="rounded-3xl border border-neutral-200 bg-white px-5 py-4 shadow-[0_8px_30px_rgba(24,24,27,0.04)]">
               <div className="flex items-center justify-between gap-3">
                 <Link href={`/wealthera/accounts/${account.id}`} className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">

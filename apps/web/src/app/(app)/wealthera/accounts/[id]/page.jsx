@@ -134,9 +134,9 @@ export default function AccountMovementsPage({ params }) {
         Все счета
       </Link>
 
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-8 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">{account?.name ?? 'Счёт'}</h1>
+          <h1 className="text-3xl font-semibold tracking-[-0.035em]">{account?.name ?? 'Счёт'}</h1>
           {account && (
             <p className="mt-1 text-sm text-neutral-500">
               Текущий баланс: <span className="font-medium text-neutral-900">{formatMoney(account.balance, account.currency)}</span>
@@ -159,7 +159,7 @@ export default function AccountMovementsPage({ params }) {
       ) : (
         <ul className="flex flex-col gap-2">
           {movements.map((m) => (
-            <li key={m.id} className="flex items-center justify-between gap-3 rounded-xl border px-4 py-3">
+            <li key={m.id} className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white px-4 py-3 shadow-sm">
               <div className="min-w-0">
                 <p className="text-sm">
                   {m.type === 'deposit' ? 'Пополнение' : 'Снятие'}

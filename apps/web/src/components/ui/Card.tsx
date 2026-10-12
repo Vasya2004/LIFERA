@@ -8,7 +8,7 @@ export function Card({
   return (
     <div
       {...props}
-      className={`rounded-2xl border border-border bg-surface shadow-sm shadow-black/[0.02] ${className}`}
+      className={`rounded-3xl border border-border bg-surface shadow-[0_8px_30px_rgba(24,24,27,0.04)] ${className}`}
     >
       {children}
     </div>
