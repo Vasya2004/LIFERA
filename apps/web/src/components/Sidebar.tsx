@@ -119,9 +119,9 @@ function NavItem({
           href={href}
           aria-label={label}
           aria-current={active ? "page" : undefined}
-          className={`flex h-11 w-11 items-center justify-center rounded-2xl transition-[background-color,color,transform] ${FOCUS} ${active ? ACTIVE : IDLE}`}
+          className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-[background-color,color,transform] ${FOCUS} ${active ? ACTIVE : IDLE}`}
         >
-          <Icon size={19} className="shrink-0" />
+          <Icon size={22} className="shrink-0" />
         </Link>
       </SideTooltip>
     );
@@ -130,9 +130,9 @@ function NavItem({
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`flex items-center gap-3 rounded-2xl px-3.5 py-2 text-[13px] font-medium transition-[background-color,color,transform] ${FOCUS} ${active ? ACTIVE : IDLE}`}
+      className={`flex items-center gap-3.5 rounded-2xl px-4 py-2.5 text-[15px] font-medium transition-[background-color,color,transform] ${FOCUS} ${active ? ACTIVE : IDLE}`}
     >
-      <Icon size={17} className="shrink-0" />
+      <Icon size={20} className="shrink-0" />
       <span className="truncate">{label}</span>
     </Link>
   );
@@ -164,7 +164,7 @@ export default function Sidebar({ sectionOrder, userName }: { sectionOrder?: unk
             type="button"
             onClick={() => setCollapsed(false)}
             aria-label="Развернуть меню"
-            className="group relative flex h-11 w-11 items-center justify-center rounded-2xl transition-colors hover:bg-neutral-100 focus-visible:bg-neutral-100"
+            className="group relative flex h-12 w-12 items-center justify-center rounded-2xl transition-colors hover:bg-neutral-100 focus-visible:bg-neutral-100"
           >
             <Image
               src="/brand/lifera-mark.svg"
@@ -174,7 +174,7 @@ export default function Sidebar({ sectionOrder, userName }: { sectionOrder?: unk
               className="h-[30px] w-auto transition-opacity duration-150 group-hover:opacity-0 group-focus-visible:opacity-0"
             />
             <PanelLeftOpen
-              size={20}
+              size={22}
               aria-hidden="true"
               className="absolute text-neutral-500 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
             />
@@ -199,7 +199,7 @@ export default function Sidebar({ sectionOrder, userName }: { sectionOrder?: unk
             aria-label="Свернуть меню"
             className="flex h-8 w-8 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-950"
           >
-            <PanelLeftClose size={17} />
+            <PanelLeftClose size={19} />
           </button>
         </div>
       )}
@@ -233,15 +233,15 @@ export default function Sidebar({ sectionOrder, userName }: { sectionOrder?: unk
               <Link
                 href="/settings"
                 aria-label="Настройки"
-                className={`flex h-11 w-11 items-center justify-center rounded-2xl transition-colors ${pathname.startsWith("/settings") ? ACTIVE : IDLE}`}
+                className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-colors ${pathname.startsWith("/settings") ? ACTIVE : IDLE}`}
               >
                 <span className="flex h-7 w-7 items-center justify-center rounded-full bg-neutral-950 text-xs font-medium text-white">{initial}</span>
               </Link>
             </SideTooltip>
             <form action={signOut}>
               <SideTooltip label="Выйти">
-                <button type="submit" aria-label="Выйти" className={`flex h-11 w-11 items-center justify-center rounded-2xl transition-colors ${IDLE}`}>
-                  <LogOut size={19} />
+                <button type="submit" aria-label="Выйти" className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-colors ${IDLE}`}>
+                  <LogOut size={22} />
                 </button>
               </SideTooltip>
             </form>
@@ -261,12 +261,12 @@ export default function Sidebar({ sectionOrder, userName }: { sectionOrder?: unk
               >
                 {initial}
               </span>
-              <span className="truncate text-[13px] font-medium">{userName || "Настройки"}</span>
-              <Settings size={15} className="ml-auto shrink-0 opacity-60" aria-hidden="true" />
+              <span className="truncate text-[15px] font-medium">{userName || "Настройки"}</span>
+              <Settings size={17} className="ml-auto shrink-0 opacity-60" aria-hidden="true" />
             </Link>
             <form action={signOut}>
               <button type="submit" title="Выйти" aria-label="Выйти" className={`flex h-10 w-10 items-center justify-center rounded-2xl transition-colors ${IDLE}`}>
-                <LogOut size={17} />
+                <LogOut size={20} />
               </button>
             </form>
           </div>
