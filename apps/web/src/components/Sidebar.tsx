@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
@@ -208,14 +209,15 @@ export default function Sidebar({
                 : "text-neutral-400 hover:bg-neutral-900 hover:text-neutral-200"
             }`}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Image
               src={
                 activeSection.key === "areas" && pathname !== "/areas"
                   ? "/brand/lifera-mark.svg"
                   : "/brand/lifera-mark-dark.svg"
               }
               alt="Области"
+              width={32}
+              height={32}
               className="h-8 w-auto shrink-0"
             />
           </Link>

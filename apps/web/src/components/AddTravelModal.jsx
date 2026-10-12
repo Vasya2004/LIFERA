@@ -5,6 +5,7 @@ import { format } from 'date-fns';
 import { Plus, Trash2 } from 'lucide-react';
 import ModalShell from '@/components/ModalShell';
 import RatingPicker from '@/components/RatingPicker';
+import UserMediaImage from '@/components/UserMediaImage';
 import { uploadFile } from '@/lib/entries';
 import { useTravelMutations } from '@/hooks/useEntries';
 
@@ -121,7 +122,7 @@ export default function AddTravelModal({ open, onClose, onSaved, editEntry }) {
         <div className="mb-2 grid grid-cols-4 gap-1.5">
           {photos.map((url, idx) => (
             <div key={url} className="relative aspect-square overflow-hidden rounded-lg border border-border">
-              <img src={url} alt="" className="h-full w-full object-cover" />
+              <UserMediaImage src={url} alt="" className="h-full w-full object-cover" />
               <button
                 type="button"
                 onClick={() => removePhoto(idx)}

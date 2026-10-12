@@ -5,6 +5,7 @@ import { format } from 'date-fns';
 import { Upload } from 'lucide-react';
 import ModalShell from '@/components/ModalShell';
 import RatingPicker from '@/components/RatingPicker';
+import UserMediaImage from '@/components/UserMediaImage';
 import { uploadFile } from '@/lib/entries';
 import { useMediaMutations } from '@/hooks/useEntries';
 
@@ -126,7 +127,7 @@ export default function AddEntryModal({ open, onClose, onSaved, activeTab, editE
         </div>
         {form.cover_url && (
           <div className="relative mt-2 h-24 w-16 overflow-hidden rounded-lg border border-border">
-            <img src={form.cover_url} alt="preview" className="h-full w-full object-cover" />
+            <UserMediaImage src={form.cover_url} alt="Предпросмотр обложки" className="h-full w-full object-cover" />
           </div>
         )}
       </div>

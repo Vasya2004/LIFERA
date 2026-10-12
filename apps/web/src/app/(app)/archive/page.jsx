@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Book, Lightbulb, Mic, Pencil, Plus, Search, StickyNote } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
 import { ArchiveForm } from '@/components/archive/ArchiveForms';
+import UserMediaImage from '@/components/UserMediaImage';
 import { clearArchiveItemsCache, useArchiveItems } from '@/hooks/useArchive';
 import { useSkills } from '@/hooks/useSkills';
 import { STATUS_ORDER, TYPES, matchesQuery, plural, statusLabel, typeDef } from '@/lib/archive-catalog';
@@ -49,8 +50,7 @@ function ConsumableCard({ item, derivedCount, activeTag, onPickTag, onEdit }) {
     <li className="flex gap-3 rounded-xl border p-3">
       <div className="flex h-16 w-11 shrink-0 items-center justify-center rounded-md border bg-neutral-50 text-neutral-400">
         {item.cover_url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={item.cover_url} alt="" className="h-full w-full rounded-md object-cover" />
+          <UserMediaImage src={item.cover_url} alt="" className="h-full w-full rounded-md object-cover" />
         ) : (
           <Icon size={18} />
         )}
