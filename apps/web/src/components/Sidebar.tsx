@@ -180,9 +180,9 @@ export default function Sidebar({ sectionOrder, userName }: { sectionOrder?: unk
       </div>
 
       {/* Разделы по группам */}
-      <nav ref={nav} className={`min-h-0 flex-1 overflow-y-auto pb-3 pt-2 ${collapsed ? "flex flex-col items-center gap-1 px-2" : "px-3"}`}>
+      <nav ref={nav} className={`min-h-0 flex-1 overflow-y-auto pb-3 pt-2 ${collapsed ? "flex flex-col items-center gap-1 px-2" : "flex flex-col gap-0.5 px-3"}`}>
         {groups.map((group, index) => (
-          <div key={group.title} className={`${collapsed ? "flex flex-col items-center gap-1" : "flex flex-col gap-0.5"} ${index > 0 ? (collapsed ? "mt-3" : "mt-3") : ""}`}>
+          <div key={group.title} className={collapsed ? "flex flex-col items-center gap-1" : "flex flex-col gap-0.5"}>
             <div className={collapsed ? "flex flex-col items-center gap-1" : "flex flex-col gap-0.5"}>
               {index === 0 && <NavItem href="/dashboard" label="Главная" icon={Home} active={pathname === "/dashboard"} collapsed={collapsed} />}
               {group.items.map((section) => (
