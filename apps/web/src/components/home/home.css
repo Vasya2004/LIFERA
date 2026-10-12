@@ -122,3 +122,44 @@
 @media (prefers-reduced-motion: reduce) {
   .h-rise { animation: none; }
 }
+
+/* меню поверх фона главной: матовое стекло */
+.home-root aside[aria-label="Основная навигация"] {
+  background: var(--h-menu-bg, rgba(255, 255, 255, 0.5));
+  border: 1px solid var(--h-border);
+  -webkit-backdrop-filter: blur(28px) saturate(1.4);
+  backdrop-filter: blur(28px) saturate(1.4);
+  box-shadow: var(--h-shadow);
+}
+.home-root[data-theme="dark"] aside[aria-label="Основная навигация"] {
+  --h-menu-bg: rgba(255, 255, 255, 0.07);
+  color: var(--h-text);
+}
+.home-root[data-theme="dark"] aside[aria-label="Основная навигация"] :is(a, button):not([aria-current="page"]) {
+  color: rgba(246, 241, 234, 0.72);
+}
+.home-root[data-theme="dark"] aside[aria-label="Основная навигация"] :is(a, button):not([aria-current="page"]):hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+.home-root[data-theme="dark"] aside[aria-label="Основная навигация"] [aria-current="page"] {
+  background: #f6f1ea;
+  color: #15110e;
+}
+@media (prefers-color-scheme: dark) {
+  .home-root[data-theme="auto"] aside[aria-label="Основная навигация"] {
+    --h-menu-bg: rgba(255, 255, 255, 0.07);
+    color: var(--h-text);
+  }
+  .home-root[data-theme="auto"] aside[aria-label="Основная навигация"] :is(a, button):not([aria-current="page"]) {
+    color: rgba(246, 241, 234, 0.72);
+  }
+  .home-root[data-theme="auto"] aside[aria-label="Основная навигация"] :is(a, button):not([aria-current="page"]):hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+  }
+  .home-root[data-theme="auto"] aside[aria-label="Основная навигация"] [aria-current="page"] {
+    background: #f6f1ea;
+    color: #15110e;
+  }
+}
