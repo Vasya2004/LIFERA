@@ -18,9 +18,11 @@ export function useVaulteraTheme() {
   const [system, setSystem] = useState<EffectiveTheme>("dark");
 
   useEffect(() => {
-    const saved = localStorage.getItem(PREF_KEY);
-    if (saved === "light" || saved === "dark" || saved === "auto") setPrefState(saved);
-    setSystem(systemTheme());
+    queueMicrotask(() => {
+      const saved = localStorage.getItem(PREF_KEY);
+      if (saved === "light" || saved === "dark" || saved === "auto") setPrefState(saved);
+      setSystem(systemTheme());
+    });
 
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const onChange = (e: MediaQueryListEvent) => setSystem(e.matches ? "dark" : "light");

@@ -31,23 +31,10 @@ export function useArchiveList(cacheKey, loader) {
     setVersion((value) => value + 1);
   }, [cacheKey]);
 
-  // Instant switch: show cached list for the new key immediately.
-  useEffect(() => {
-    const cached = getCached(cacheKey);
-    setDataState(cached ?? null);
-    setError(null);
-  }, [cacheKey]);
-
   useEffect(() => {
     const id = ++requestId.current;
     let cancelled = false;
     const hasCache = getCached(cacheKey) != null;
-
-    // Only show spinner when there is nothing cached yet.
-    if (!hasCache) {
-      setDataState(null);
-      setError(null);
-    }
 
     const timeout = window.setTimeout(() => {
       if (cancelled || id !== requestId.current) return;
@@ -83,9 +70,9 @@ export function useArchiveList(cacheKey, loader) {
   }, [cacheKey, version]);
 
   return {
-    data,
-    isLoading: data === null,
-    isError: Boolean(error) && data === null,
+    data: getCached(cacheKey) ?? data,
+    isLoading: (getCached(cacheKey) ?? data) === null,
+    isError: Boolean(error) && (getCached(cacheKey) ?? data) === null,
     error,
     refetch,
     setData,

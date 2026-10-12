@@ -7,3 +7,6 @@
 xcuserdata/
 DerivedData/
 *.xcworkspace/xcuserdata/
+
+# Резервные копии данных (личные данные: здоровье, деньги): никогда не в репозиторий
+LIFERA-backups/

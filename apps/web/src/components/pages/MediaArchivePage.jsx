@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import PageContainer from '@/components/PageContainer';
 import PageHeader from '@/components/PageHeader';
@@ -19,7 +19,8 @@ export default function MediaArchivePage({ title, mediaType, tabs, defaultTab })
   const tabFromUrl = searchParams.get('tab');
   const initialTab = tabKeys.includes(tabFromUrl) ? tabFromUrl : (defaultTab || mediaType);
 
-  const [activeTab, setActiveTab] = useState(initialTab);
+  const [selectedTab, setSelectedTab] = useState(initialTab);
+  const activeTab = tabKeys.includes(tabFromUrl) ? tabFromUrl : selectedTab;
   const type = tabs ? activeTab : mediaType;
   const entryType = type === 'all' ? 'movie' : type;
 
@@ -28,13 +29,8 @@ export default function MediaArchivePage({ title, mediaType, tabs, defaultTab })
   const { remove } = useMediaMutations();
   const modal = useEditModal();
 
-  useEffect(() => {
-    if (!tabFromUrl || !tabs?.some((t) => t.key === tabFromUrl)) return;
-    setActiveTab(tabFromUrl);
-  }, [tabFromUrl, tabs]);
-
   function handleTabChange(key) {
-    setActiveTab(key);
+    setSelectedTab(key);
     const params = new URLSearchParams(searchParams.toString());
     if (key === defaultTab) params.delete('tab');
     else params.set('tab', key);

@@ -19,11 +19,12 @@ const CATEGORY_FILTERS = [
   { key: 'home', label: 'Дом' },
   { key: 'collectible', label: 'Коллекция' },
 ];
+const EMPTY_ENTRIES = [];
 
 export default function ThingsPage() {
   const [filter, setFilter] = useState('all');
   const { data, isLoading, isError, error, refetch, setData } = useThingEntries();
-  const entries = data ?? [];
+  const entries = data ?? EMPTY_ENTRIES;
   const { remove } = useThingMutations();
   const modal = useEditModal();
 

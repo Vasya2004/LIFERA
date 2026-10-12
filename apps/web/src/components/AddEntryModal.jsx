@@ -42,15 +42,15 @@ export default function AddEntryModal({ open, onClose, onSaved, activeTab, editE
 
   useEffect(() => {
     if (!open) return;
-    setError(null);
-    if (editEntry) {
-      setForm({ ...editEntry });
-    } else {
-      setForm({
-        type: activeTab,
-        watched_date: format(new Date(), 'yyyy-MM-dd'),
-      });
-    }
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setError(null);
+      setForm(editEntry
+        ? { ...editEntry }
+        : { type: activeTab, watched_date: format(new Date(), 'yyyy-MM-dd') });
+    });
+    return () => { cancelled = true; };
   }, [open, activeTab, editEntry]);
 
   function set(key, val) {

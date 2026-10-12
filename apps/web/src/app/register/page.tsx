@@ -29,7 +29,7 @@ export default function RegisterPage() {
       setPendingConfirmation(true);
       return;
     }
-    router.push("/areas");
+    router.push("/dashboard");
     router.refresh();
   }
 

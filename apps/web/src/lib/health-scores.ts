@@ -1,0 +1,106 @@
+// Простые и прозрачные формулы оценок. Это не медицинские показатели, а ориентир:
+// их легко менять, когда появятся данные с часов.
+
+export type MetricRow = { day: string; metric: string; value: number; source?: string };
+export type WorkoutRow = {
+  performed_on: string;
+  duration_min: number | null;
+  avg_hr: number | null;
+  rpe: number | null;
+};
+export type MealRow = {
+  kcal: number | null;
+  protein_g: number | null;
+  fat_g: number | null;
+  carbs_g: number | null;
+};
+
+export const SLEEP_NEED_HOURS = 8;
+const RESTORATIVE_TARGET_SHARE = 0.4; // доля глубокого сна и REM от всего сна
+const MIN_BASELINE_DAYS = 5;
+const SOURCE_PRIORITY = ["apple_health", "app", "ai", "import"];
+
+const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+
+export function average(values: number[]): number | null {
+  if (values.length === 0) return null;
+  return values.reduce((sum, v) => sum + v, 0) / values.length;
+}
+
+/** Значение показателя по дням. Если за день есть несколько источников, берётся самый надёжный. */
+export function dailySeries(metrics: MetricRow[], name: string): Map<string, number> {
+  const best = new Map<string, { value: number; rank: number }>();
+  for (const row of metrics) {
+    if (row.metric !== name) continue;
+    const rank = SOURCE_PRIORITY.indexOf(row.source ?? "app");
+    const normalized = rank === -1 ? SOURCE_PRIORITY.length : rank;
+    const current = best.get(row.day);
+    if (!current || normalized < current.rank) best.set(row.day, { value: row.value, rank: normalized });
+  }
+  return new Map([...best].map(([day, { value }]) => [day, value]));
+}
+
+/** 0–100: 70% длительность сна (норма 8 ч), 30% доля глубокого сна и REM, если они известны. */
+export function sleepScore(hours: number, restorativeHours?: number | null): number {
+  let duration = clamp(hours / SLEEP_NEED_HOURS, 0, 1) * 100;
+  if (hours > SLEEP_NEED_HOURS + 1.5) duration -= 10;
+  if (restorativeHours == null || hours <= 0) return Math.round(clamp(duration, 0, 100));
+  const share = clamp(restorativeHours / hours / RESTORATIVE_TARGET_SHARE, 0, 1) * 100;
+  return Math.round(clamp(0.7 * duration + 0.3 * share, 0, 100));
+}
+
+/** Среднее за прошлые дни; без достаточного числа дней базы нет. */
+export function baselineOf(values: number[]): number | null {
+  return values.length >= MIN_BASELINE_DAYS ? average(values) : null;
+}
+
+/**
+ * 0–100: вариабельность пульса и пульс покоя относительно личной нормы плюс вклад сна.
+ * Без пульса, вариабельности или нормы оценки нет.
+ */
+export function recoveryScore(input: {
+  hrv: number | null;
+  restingHr: number | null;
+  baselineHrv: number | null;
+  baselineRestingHr: number | null;
+  sleep: number | null;
+}): number | null {
+  const { hrv, restingHr, baselineHrv, baselineRestingHr, sleep } = input;
+  if (hrv == null || restingHr == null || baselineHrv == null || baselineRestingHr == null) return null;
+  if (baselineHrv <= 0 || restingHr <= 0) return null;
+  const hrvRatio = hrv / baselineHrv;
+  const hrRatio = baselineRestingHr / restingHr;
+  const sleepPart = sleep == null ? 0 : (sleep - 70) / 30;
+  const x = 0.5 * (hrvRatio - 1) + 0.3 * (hrRatio - 1) + 0.2 * sleepPart;
+  return Math.round(clamp(70 + 100 * x, 0, 100));
+}
+
+/**
+ * 0–100: тренировочная нагрузка за день. Тяжесть берётся из субъективной оценки (1–10),
+ * иначе из среднего пульса, иначе считается средней. Кривая насыщается: 2 часа тяжёлой работы ≈ 63%.
+ */
+export function strainScore(workouts: WorkoutRow[]): number {
+  let load = 0;
+  for (const w of workouts) {
+    if (!w.duration_min) continue;
+    const intensity =
+      w.rpe != null ? w.rpe / 10 : w.avg_hr != null ? clamp(w.avg_hr / 190, 0.3, 1) : 0.5;
+    load += w.duration_min * intensity;
+  }
+  return Math.round(100 * (1 - Math.exp(-load / 120)));
+}
+
+export function mealTotals(meals: MealRow[]) {
+  const sum = (pick: (m: MealRow) => number | null) => meals.reduce((s, m) => s + (pick(m) ?? 0), 0);
+  return {
+    kcal: Math.round(sum((m) => m.kcal)),
+    protein: Math.round(sum((m) => m.protein_g)),
+    fat: Math.round(sum((m) => m.fat_g)),
+    carbs: Math.round(sum((m) => m.carbs_g)),
+  };
+}
+
+export function formatHours(hours: number): string {
+  const totalMinutes = Math.round(hours * 60);
+  return `${Math.floor(totalMinutes / 60)} ч ${String(totalMinutes % 60).padStart(2, "0")} м`;
+}

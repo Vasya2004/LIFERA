@@ -1,5 +1,6 @@
 "use client";
 
+import SidebarOrderSettings from "@/components/SidebarOrderSettings";
 import { useVaulteraTheme } from "@/hooks/useVaulteraTheme";
 
 const OPTIONS: { value: "auto" | "light" | "dark"; label: string; hint: string }[] = [
@@ -16,9 +17,9 @@ export default function SettingsPage() {
       <h1 className="mb-6 text-2xl font-semibold">Настройки</h1>
 
       <section className="rounded-2xl border p-4">
-        <h2 className="mb-1 text-sm font-semibold">Тема VAULTERA</h2>
+        <h2 className="mb-1 text-sm font-semibold">Тема «Впечатления»</h2>
         <p className="mb-4 text-sm text-neutral-500">
-          Применяется только к разделу VAULTERA — остальной интерфейс LIFERA всегда светлый.
+          Применяется только к разделу «Впечатления» — остальной интерфейс LIFERA всегда светлый.
         </p>
 
         <div className="flex flex-col gap-2">
@@ -45,6 +46,8 @@ export default function SettingsPage() {
           ))}
         </div>
       </section>
+
+      <SidebarOrderSettings />
     </div>
   );
 }
