@@ -22,9 +22,9 @@ describe("маршруты авторизации", () => {
     expect(redirectPath("/goals/active", false)).toBe("/login");
   });
 
-  it("отправляет вошедшего пользователя со входа на «Персонаж»", () => {
-    expect(redirectPath("/login", true)).toBe("/character");
-    expect(redirectPath("/register", true)).toBe("/character");
+  it("отправляет вошедшего пользователя со входа на «Главную»", () => {
+    expect(redirectPath("/login", true)).toBe("/dashboard");
+    expect(redirectPath("/register", true)).toBe("/dashboard");
   });
 
   it("не перенаправляет допустимые публичные и внутренние страницы", () => {

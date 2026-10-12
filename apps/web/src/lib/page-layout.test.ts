@@ -3,15 +3,15 @@ import { PAGE_MAX_WIDTH, managesOwnFrame, pageWidthFor } from "./page-layout";
 
 describe("ширина страницы", () => {
   it("узкая для настроек, областей и персонажа", () => {
-    for (const path of ["/settings", "/areas", "/areas/abc", "/character"]) expect(pageWidthFor(path)).toBe("narrow");
+    for (const path of ["/settings", "/areas", "/areas/abc"]) expect(pageWidthFor(path)).toBe("narrow");
   });
 
-  it("широкая для впечатлений и главной", () => {
-    for (const path of ["/vaultera/movies", "/vaultera/travel", "/dashboard"]) expect(pageWidthFor(path)).toBe("wide");
+  it("широкая для впечатлений", () => {
+    for (const path of ["/vaultera/movies", "/vaultera/travel"]) expect(pageWidthFor(path)).toBe("wide");
   });
 
   it("обычная для остальных", () => {
-    for (const path of ["/health", "/goals", "/achievements", "/skills", "/archive", "/wealthera/accounts"]) {
+    for (const path of ["/dashboard", "/health", "/goals", "/achievements", "/skills", "/archive", "/wealthera/accounts"]) {
       expect(pageWidthFor(path)).toBe("default");
     }
   });

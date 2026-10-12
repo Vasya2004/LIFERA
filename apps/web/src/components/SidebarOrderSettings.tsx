@@ -4,10 +4,10 @@ import { useEffect, useState, useTransition } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { saveSidebarOrder } from "@/app/(app)/settings/actions";
-import { applyOrder, PINNED_FIRST, SIDEBAR_ORDER_KEY } from "@/lib/sidebar-order";
+import { applyOrder, SIDEBAR_ORDER_KEY } from "@/lib/sidebar-order";
 import { SECTIONS } from "@/components/Sidebar";
 
-const REORDERABLE = SECTIONS.filter((section) => !PINNED_FIRST.includes(section.key));
+const REORDERABLE = SECTIONS;
 const LABELS = Object.fromEntries(REORDERABLE.map((section) => [section.key, section.label]));
 const DEFAULT_ORDER = REORDERABLE.map((section) => section.key);
 

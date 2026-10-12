@@ -17,7 +17,6 @@ import {
   Sparkles,
   Trophy,
   Target,
-  UserRound,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -37,13 +36,6 @@ type Section = {
 
 /** Общий список разделов: его же используют мобильное меню и настройки порядка блоков. */
 export const SECTIONS: Section[] = [
-  {
-    key: "character",
-    label: "Персонаж",
-    icon: UserRound,
-    href: "/character",
-    match: (pathname) => pathname.startsWith("/character"),
-  },
   {
     key: "vaultera",
     label: "Впечатления",

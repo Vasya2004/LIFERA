@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Ellipsis, LayoutGrid, LogOut, Settings } from "lucide-react";
+import { Ellipsis, Home, LayoutGrid, LogOut, Settings } from "lucide-react";
 import { signOut } from "@/app/(app)/areas/actions";
 import { SECTIONS } from "@/components/Sidebar";
 import { applyOrder } from "@/lib/sidebar-order";
 
 /** Блоки, которые всегда на нижней панели; остальные уходят в меню «Ещё». */
-const BAR_KEYS = ["character", "health", "goals", "skills"];
+const BAR_KEYS = ["health", "goals", "skills"];
 
 /** Навигация для телефона: нижняя панель и выдвижное меню. На компьютере скрыта, там обычная боковая панель. */
 export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) {
@@ -32,6 +32,10 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
         className="fixed inset-x-0 bottom-0 z-40 flex border-t border-neutral-800 bg-black pb-[env(safe-area-inset-bottom)] md:hidden"
         aria-label="Основная навигация"
       >
+        <Link href="/dashboard" className={itemClass(pathname === "/dashboard")}>
+          <Home size={22} className="shrink-0" />
+          <span className="max-w-full truncate">Главная</span>
+        </Link>
         {bar.map((section) => {
           const Icon = section.icon;
           return (

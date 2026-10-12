@@ -16,8 +16,8 @@ function inSection(pathname: string, prefix: string): boolean {
 
 /** Ширина страницы по адресу: настройки и области читаются узко, коллекции с постерами — широко. */
 export function pageWidthFor(pathname: string): PageWidth {
-  if (["/settings", "/areas", "/character"].some((prefix) => inSection(pathname, prefix))) return "narrow";
-  if (["/vaultera", "/dashboard"].some((prefix) => inSection(pathname, prefix))) return "wide";
+  if (["/settings", "/areas"].some((prefix) => inSection(pathname, prefix))) return "narrow";
+  if (["/vaultera"].some((prefix) => inSection(pathname, prefix))) return "wide";
   return "default";
 }
 
