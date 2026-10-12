@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { Check, Pencil, Plus, Trash2 } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
-import { BUTTON, BUTTON_SIZE, pillClass } from '@/components/ui/styles';
+import SegmentedTabs from '@/components/ui/SegmentedTabs';
+import { BUTTON, BUTTON_SIZE } from '@/components/ui/styles';
 import { GoalForm } from '@/components/goals/GoalForms';
 import { clearGoalsCache, useGoalSteps, useGoals } from '@/hooks/useGoals';
 import { useSkills } from '@/hooks/useSkills';
@@ -220,19 +221,12 @@ export default function GoalsPage() {
         <p className="text-sm text-neutral-500">Загрузка…</p>
       ) : (
         <>
-          <div className="mb-5 flex flex-wrap gap-1.5">
-            {FILTERS.map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setFilter(key)}
-                aria-pressed={filter === key}
-                className={`rounded-full px-4 py-2 text-[13px] font-medium transition-colors ${pillClass(filter === key)}`}
-              >
-                {label} {counts[key]}
-              </button>
-            ))}
-          </div>
+          <SegmentedTabs
+            className="mb-5"
+            items={FILTERS.map(([key, label]) => ({ key, label: `${label} ${counts[key]}` }))}
+            activeKey={filter}
+            onChange={setFilter}
+          />
           {visibleGoals.length === 0 ? (
             <p className="text-sm text-neutral-500">
               {goals.length === 0 ? 'Пока нет целей. Добавьте первую.' : 'В этом списке пока пусто.'}

@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, Pencil, Play, Plus, Trash2 } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
+import SegmentedTabs from '@/components/ui/SegmentedTabs';
 import { PracticeForm, SkillForm } from '@/components/skills/SkillForms';
 import { useArchiveItems } from '@/hooks/useArchive';
 import { useGoalSteps, useGoals } from '@/hooks/useGoals';
@@ -288,20 +289,12 @@ export default function SkillsPage() {
         <Stat label="Активных навыков" value={totals.active} />
       </div>
 
-      <div className="mb-5 flex w-fit gap-1 rounded-2xl border border-neutral-200 bg-neutral-50 p-1.5">
-        {SKILL_STATUSES.map(({ key, label }) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setFilter(key)}
-            className={`rounded-xl px-3.5 py-2 text-sm font-medium transition ${
-              filter === key ? 'bg-neutral-950 text-white shadow-sm' : 'text-neutral-500 hover:bg-white hover:text-neutral-900'
-            }`}
-          >
-            {label} {counts[key]}
-          </button>
-        ))}
-      </div>
+      <SegmentedTabs
+        className="mb-5"
+        items={SKILL_STATUSES.map(({ key, label }) => ({ key, label: `${label} ${counts[key]}` }))}
+        activeKey={filter}
+        onChange={setFilter}
+      />
 
       {(hasError || error) && (
         <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">

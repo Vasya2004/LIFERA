@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Book, Lightbulb, Mic, Pencil, Plus, Search, StickyNote } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
+import SegmentedTabs from '@/components/ui/SegmentedTabs';
 import { ArchiveForm } from '@/components/archive/ArchiveForms';
 import UserMediaImage from '@/components/UserMediaImage';
 import { clearArchiveItemsCache, useArchiveItems } from '@/hooks/useArchive';
@@ -176,25 +177,17 @@ export default function ArchivePage() {
         </button>
       </div>
 
-      <div className="mb-4 flex w-fit max-w-full flex-wrap gap-1 rounded-2xl border border-neutral-200 bg-neutral-50 p-1.5">
-        {TYPES.map((type) => (
-          <button
-            key={type.key}
-            type="button"
-            onClick={() => {
-              setTab(type.key);
-              setStatusFilter('all');
-              setTag(null);
-              setSearch('');
-            }}
-            className={`rounded-xl px-3.5 py-2 text-sm font-medium transition ${
-              tab === type.key && !searching ? 'bg-neutral-950 text-white shadow-sm' : 'text-neutral-500 hover:bg-white hover:text-neutral-900'
-            }`}
-          >
-            {type.tab}
-          </button>
-        ))}
-      </div>
+      <SegmentedTabs
+        className="mb-4"
+        items={TYPES.map((type) => ({ key: type.key, label: type.tab }))}
+        activeKey={searching ? null : tab}
+        onChange={(key) => {
+          setTab(key);
+          setStatusFilter('all');
+          setTag(null);
+          setSearch('');
+        }}
+      />
 
       <div className="mb-4 flex items-center gap-2.5 rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm shadow-sm focus-within:border-neutral-400">
         <Search size={16} className="shrink-0 text-neutral-400" />
@@ -216,22 +209,14 @@ export default function ArchivePage() {
       )}
 
       {!searching && def?.consumable && (
-        <div className="mb-3 flex flex-wrap gap-1.5">
-          {[['all', 'Все', items.filter((i) => i.type === tab).length], ...STATUS_ORDER.map((s) => [s, statusLabel(tab, s), statusCounts[s] ?? 0])].map(
-            ([key, label, count]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setStatusFilter(key)}
-                className={`rounded-md px-2.5 py-1 text-xs ${
-                  statusFilter === key ? 'bg-neutral-900 text-white' : 'text-neutral-500 hover:bg-neutral-100'
-                }`}
-              >
-                {label} {count}
-              </button>
-            ),
+        <SegmentedTabs
+          className="mb-3"
+          items={[['all', 'Все', items.filter((i) => i.type === tab).length], ...STATUS_ORDER.map((st) => [st, statusLabel(tab, st), statusCounts[st] ?? 0])].map(
+            ([key, label, count]) => ({ key, label: `${label} ${count}` }),
           )}
-        </div>
+          activeKey={statusFilter}
+          onChange={setStatusFilter}
+        />
       )}
 
       {query.isError ? (
