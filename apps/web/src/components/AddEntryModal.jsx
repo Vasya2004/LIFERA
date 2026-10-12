@@ -219,7 +219,7 @@ export default function AddEntryModal({ open, onClose, onSaved, activeTab, editE
         type="button"
         onClick={handleSave}
         disabled={save.isPending || uploading || !form.title?.trim()}
-        className="w-full rounded-xl bg-primary py-3 font-inter text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+        className="w-full rounded-full bg-primary py-3 font-inter text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
       >
         {save.isPending ? 'Сохраняем...' : editEntry ? 'Сохранить изменения' : 'Добавить в архив'}
       </button>

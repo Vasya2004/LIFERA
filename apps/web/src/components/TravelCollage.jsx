@@ -9,7 +9,7 @@ export default function TravelCollage({ photos = [], title }) {
   if (photos.length === 0) {
     return (
       <div className="absolute inset-0 bg-secondary flex items-center justify-center">
-        <span className="font-bebas text-5xl text-muted-foreground opacity-30">
+        <span className="text-5xl font-semibold text-muted-foreground opacity-30">
           {title?.[0] || '?'}
         </span>
       </div>

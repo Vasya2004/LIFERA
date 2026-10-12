@@ -20,8 +20,8 @@ export default function TravelCard({ entry, onEdit, onDelete }) {
       <div className="poster-gradient" />
 
       {entry.rating != null && (
-        <div className="glass-badge absolute right-2 top-2 z-10">
-          <span className="font-bebas text-xl leading-none text-primary">
+        <div className="rating-badge absolute right-2 top-2 z-10">
+          <span className="tabular-nums">
             {entry.rating.toFixed(1)}
           </span>
         </div>
@@ -36,7 +36,7 @@ export default function TravelCard({ entry, onEdit, onDelete }) {
       )}
 
       <div className={`absolute bottom-0 left-0 right-0 p-3 ${touchUi ? 'pr-14' : ''}`}>
-        <h3 className="truncate font-bebas text-xl leading-tight text-white">{entry.title}</h3>
+        <h3 className="truncate text-[15px] font-medium leading-tight text-white">{entry.title}</h3>
         {entry.travel_date && (
           <p className="mt-0.5 font-inter text-[11px] text-white/50">
             {format(new Date(entry.travel_date), 'd MMM yyyy', { locale: ru })}

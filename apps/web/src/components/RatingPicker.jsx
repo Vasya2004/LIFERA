@@ -45,7 +45,7 @@ export default function RatingPicker({ value, onChange }) {
         onClick={handleOpen}
         className="flex items-center gap-2 px-4 py-2 rounded-lg bg-secondary border border-border hover:border-primary transition-colors"
       >
-        <span className="font-bebas text-2xl text-primary leading-none">{displayValue}</span>
+        <span className="text-2xl font-semibold text-primary leading-none">{displayValue}</span>
         <span className="text-xs text-muted-foreground">/ 10</span>
       </button>
 
@@ -67,7 +67,7 @@ export default function RatingPicker({ value, onChange }) {
                 <button
                   key={d}
                   onClick={() => handleFirstDigit(d)}
-                  className="h-9 w-full rounded-lg bg-secondary hover:bg-primary hover:text-primary-foreground transition-colors font-bebas text-lg leading-none"
+                  className="h-9 w-full rounded-lg bg-secondary hover:bg-primary hover:text-primary-foreground transition-colors font-medium text-lg leading-none"
                 >
                   {d}
                 </button>
@@ -77,7 +77,7 @@ export default function RatingPicker({ value, onChange }) {
                 <button
                   key={d}
                   onClick={() => handleSecondDigit(d)}
-                  className="h-9 w-full rounded-lg bg-secondary hover:bg-primary hover:text-primary-foreground transition-colors font-bebas text-lg leading-none"
+                  className="h-9 w-full rounded-lg bg-secondary hover:bg-primary hover:text-primary-foreground transition-colors font-medium text-lg leading-none"
                 >
                   {d}
                 </button>
