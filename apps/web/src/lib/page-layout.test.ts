@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PAGE_MAX_WIDTH, managesOwnFrame, pageWidthFor } from "./page-layout";
+import { PAGE_MAX_WIDTH, isHomePath, managesOwnFrame, pageWidthFor } from "./page-layout";
 
 describe("ширина страницы", () => {
   it("узкая для настроек, областей и персонажа", () => {
@@ -29,5 +29,11 @@ describe("ширина страницы", () => {
     expect(managesOwnFrame("/dashboard")).toBe(true);
     expect(managesOwnFrame("/dashboard/x")).toBe(false);
     expect(managesOwnFrame("/health")).toBe(false);
+  });
+
+  it("главная определяется точно", () => {
+    expect(isHomePath("/dashboard")).toBe(true);
+    expect(isHomePath("/dashboard/")).toBe(false);
+    expect(isHomePath("/doit/dashboard")).toBe(false);
   });
 });

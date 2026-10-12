@@ -8,7 +8,6 @@ import { useArchiveItems } from '@/hooks/useArchive';
 import { useAchievements, useGoalSteps, useGoals } from '@/hooks/useGoals';
 import { useHealthMetrics, useWorkouts } from '@/hooks/useHealth';
 import { useHomeCompletions, useHomeDone, useHomeHabits } from '@/hooks/useHome';
-import { useHomeTheme } from '@/hooks/useHomeTheme';
 import { useProfile } from '@/hooks/useProfile';
 import { useSkillSessions, useSkills } from '@/hooks/useSkills';
 import { useAccounts, useAllMovements, useHoldings } from '@/hooks/useWealthera';
@@ -19,7 +18,6 @@ import { formatHours, latestRecovery } from '@/lib/health-scores';
 import { greeting, levelInfo, xpFromCompletions } from '@/lib/habitly';
 import { ageLabel, habitsToday, latestAchievement, latestMetric, nearestGoal, practiceSeries, recentSeries, weekdayLetter } from '@/lib/home';
 import { formatSpan } from '@/lib/skills-catalog';
-import './home.css';
 
 const TREND_COLOR = { up: 'text-emerald-500', down: 'text-red-500', flat: 'h-sub' };
 
@@ -33,7 +31,6 @@ function Stat({ label, children }) {
 }
 
 export default function HomePage() {
-  const [theme] = useHomeTheme();
   const profile = useProfile();
   const metrics = useHealthMetrics();
   const workouts = useWorkouts();
@@ -105,8 +102,8 @@ export default function HomePage() {
   const sleepChangeLabel = deltaLabel(health.sleepHours.trend, sleepChange, sleepDelta);
 
   return (
-    <div className="home-root" data-theme={theme}>
-      <div className="home-content mx-auto w-full max-w-[120rem] px-5 pb-10 pt-6 sm:px-8 lg:px-10 2xl:px-12">
+    <div className="home-content text-[var(--h-text)]">
+      <div className="mx-auto w-full max-w-[120rem] px-5 pb-10 pt-6 sm:px-8 lg:px-10 2xl:px-12">
         <header className="mb-6 flex items-center justify-between gap-4">
           <div className="min-w-0">
             <h1 className="break-words text-[28px] font-medium leading-tight tracking-tight sm:text-[32px]">

@@ -21,9 +21,14 @@ export function pageWidthFor(pathname: string): PageWidth {
   return "default";
 }
 
-/** Страницы, которые сами рисуют фон на всю карточку и управляют своим контейнером (главная с картинкой). */
-export function managesOwnFrame(pathname: string): boolean {
+/** Главная: фон-картинка занимает всё окно, а не отдельную карточку. */
+export function isHomePath(pathname: string): boolean {
   return pathname === "/dashboard";
+}
+
+/** Страницы, которые сами управляют своим контейнером (главная рисует и фон, и сетку сама). */
+export function managesOwnFrame(pathname: string): boolean {
+  return isHomePath(pathname);
 }
 
 /**

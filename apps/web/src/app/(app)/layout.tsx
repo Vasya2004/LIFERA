@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import AppShell from "@/components/AppShell";
 import MobileNav from "@/components/MobileNav";
 import QuickAdd from "@/components/QuickAdd";
 import Sidebar from "@/components/Sidebar";
@@ -31,16 +32,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // На телефоне боковая панель скрыта: вместо неё нижняя панель и кнопка быстрой записи.
   // h-dvh: высота по видимой области, чтобы нижняя панель не пряталась под панелью адреса в Safari.
   return (
-    <div className="flex h-dvh gap-2.5 overflow-hidden bg-[#e4e5e8] md:p-2.5">
-      <div className="hidden h-full md:flex">
-        <Sidebar sectionOrder={orderSetting?.value} userName={userName} />
-      </div>
-      <main className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-white pb-[calc(4rem+env(safe-area-inset-bottom))] md:rounded-[1.75rem] md:pb-0">
-        <SectionTabs lifeAreas={lifeAreas ?? []} />
-        <PageFrame>{children}</PageFrame>
-      </main>
-      <MobileNav sectionOrder={orderSetting?.value} />
-      <QuickAdd />
-    </div>
+    <AppShell
+      sidebar={<Sidebar sectionOrder={orderSetting?.value} userName={userName} />}
+      tabs={<SectionTabs lifeAreas={lifeAreas ?? []} />}
+      mobile={
+        <>
+          <MobileNav sectionOrder={orderSetting?.value} />
+          <QuickAdd />
+        </>
+      }
+    >
+      <PageFrame>{children}</PageFrame>
+    </AppShell>
   );
 }
