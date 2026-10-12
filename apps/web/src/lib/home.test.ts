@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageLabel, habitsToday, latestAchievement, latestMetric, nearestGoal, type GoalLite } from "./home";
+import { ageLabel, habitsToday, latestAchievement, latestMetric, nearestGoal, practiceSeries, recentSeries, weekdayLetter, type GoalLite } from "./home";
 
 // 2026-10-12 — понедельник (1)
 const TODAY = "2026-10-12";
@@ -96,5 +96,33 @@ describe("последнее значение показателя", () => {
     expect(ageLabel(0)).toBe("сегодня");
     expect(ageLabel(1)).toBe("вчера");
     expect(ageLabel(4)).toBe("4 дн. назад");
+  });
+});
+
+describe("ряды за последние дни", () => {
+  it("всегда ровно N дней, заканчивая сегодняшним, пропуски — null", () => {
+    const series = recentSeries([{ day: "2026-10-11", metric: "steps", value: 8000 }], "steps", TODAY, 7);
+    expect(series).toHaveLength(7);
+    expect(series[6]).toEqual({ day: "2026-10-12", value: null });
+    expect(series[5]).toEqual({ day: "2026-10-11", value: 8000 });
+    expect(series[0].day).toBe("2026-10-06");
+  });
+
+  it("практика суммируется по дням, пустые дни — 0", () => {
+    const series = practiceSeries(
+      [
+        { practiced_on: "2026-10-12", minutes: 20 },
+        { practiced_on: "2026-10-12", minutes: 25 },
+        { practiced_on: "2026-10-10", minutes: 30 },
+      ],
+      TODAY,
+      3,
+    );
+    expect(series.map((p) => p.value)).toEqual([30, 0, 45]);
+  });
+
+  it("буква дня недели", () => {
+    expect(weekdayLetter("2026-10-12")).toBe("П");
+    expect(weekdayLetter("2026-10-18")).toBe("В");
   });
 });

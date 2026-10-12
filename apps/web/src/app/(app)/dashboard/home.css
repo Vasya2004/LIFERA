@@ -1,0 +1,124 @@
+/* Главная: стеклянные карточки на фоне-картинке. Две версии оформления: светлая и тёмная.
+   Картинки лежат в public/home: bg-light.jpg и bg-dark.jpg. Если файла нет, виден запасной градиент. */
+
+.home-root {
+  /* светлая версия */
+  --h-text: #1d1813;
+  --h-sub: rgba(29, 24, 19, 0.58);
+  --h-card: linear-gradient(150deg, rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.44));
+  --h-border: rgba(255, 255, 255, 0.85);
+  --h-shadow: 0 12px 32px rgba(90, 60, 30, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --h-tile: linear-gradient(145deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.55));
+  --h-tile-border: rgba(255, 255, 255, 0.9);
+  --h-dim: rgba(29, 24, 19, 0.13);
+  --h-line: rgba(29, 24, 19, 0.2);
+  --h-chip: rgba(255, 255, 255, 0.6);
+  --h-accent: #f26a1b;
+  --h-accent-2: #ffb36b;
+  --h-gold: #f5a524;
+  --h-scrim: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.28));
+  --h-image: url("/home/bg-light.jpg");
+  --h-fallback: radial-gradient(120% 90% at 15% 0%, #fbeee0 0%, #f0dfcc 45%, #e6d2bb 100%);
+  --h-orb-1: rgba(255, 138, 61, 0.38);
+  --h-orb-2: rgba(255, 196, 120, 0.4);
+
+  position: relative;
+  min-height: 100%;
+  overflow: hidden;
+  color: var(--h-text);
+  background: var(--h-scrim), var(--h-image) center / cover no-repeat, var(--h-fallback);
+}
+
+/* тёмная версия: явный выбор или «как на устройстве» при тёмной системной теме */
+.home-root[data-theme="dark"] {
+  --h-text: #f6f1ea;
+  --h-sub: rgba(246, 241, 234, 0.6);
+  --h-card: linear-gradient(150deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.035));
+  --h-border: rgba(255, 255, 255, 0.11);
+  --h-shadow: 0 16px 38px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --h-tile: linear-gradient(145deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.05));
+  --h-tile-border: rgba(255, 255, 255, 0.14);
+  --h-dim: rgba(255, 255, 255, 0.16);
+  --h-line: rgba(255, 255, 255, 0.28);
+  --h-chip: rgba(255, 255, 255, 0.08);
+  --h-scrim: linear-gradient(180deg, rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.34));
+  --h-image: url("/home/bg-dark.jpg");
+  --h-fallback: radial-gradient(120% 90% at 20% 0%, #2d2118 0%, #15110e 50%, #0a0908 100%);
+  --h-orb-1: rgba(255, 122, 40, 0.34);
+  --h-orb-2: rgba(255, 176, 70, 0.16);
+}
+@media (prefers-color-scheme: dark) {
+  .home-root[data-theme="auto"] {
+    --h-text: #f6f1ea;
+    --h-sub: rgba(246, 241, 234, 0.6);
+    --h-card: linear-gradient(150deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.035));
+    --h-border: rgba(255, 255, 255, 0.11);
+    --h-shadow: 0 16px 38px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    --h-tile: linear-gradient(145deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.05));
+    --h-tile-border: rgba(255, 255, 255, 0.14);
+    --h-dim: rgba(255, 255, 255, 0.16);
+    --h-line: rgba(255, 255, 255, 0.28);
+    --h-chip: rgba(255, 255, 255, 0.08);
+    --h-scrim: linear-gradient(180deg, rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.34));
+    --h-image: url("/home/bg-dark.jpg");
+    --h-fallback: radial-gradient(120% 90% at 20% 0%, #2d2118 0%, #15110e 50%, #0a0908 100%);
+    --h-orb-1: rgba(255, 122, 40, 0.34);
+    --h-orb-2: rgba(255, 176, 70, 0.16);
+  }
+}
+
+/* мягкое свечение позади стекла: даёт карточкам глубину, пока фон — запасной градиент */
+.home-root::before,
+.home-root::after {
+  content: "";
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(60px);
+  pointer-events: none;
+}
+.home-root::before { width: 260px; height: 260px; right: -60px; top: 80px; background: var(--h-orb-1); }
+.home-root::after { width: 220px; height: 220px; left: -50px; top: 340px; background: var(--h-orb-2); }
+
+.home-content { position: relative; z-index: 1; }
+
+.h-glass {
+  position: relative;
+  color: var(--h-text);
+  background: var(--h-card);
+  border: 1px solid var(--h-border);
+  border-radius: 24px;
+  box-shadow: var(--h-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
+}
+.h-tile {
+  display: flex;
+  height: 32px;
+  width: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  background: var(--h-tile);
+  border: 1px solid var(--h-tile-border);
+}
+.h-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 9999px;
+  background: var(--h-chip);
+  border: 1px solid var(--h-border);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.h-sub { color: var(--h-sub); }
+.h-accent { color: var(--h-accent); }
+
+@keyframes h-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.h-rise { animation: h-rise 0.5s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .h-rise { animation: none; }
+}

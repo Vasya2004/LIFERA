@@ -2,85 +2,38 @@
 
 import Link from 'next/link';
 import { useMemo } from 'react';
-import { Trophy } from 'lucide-react';
-import PageHeader from '@/components/ui/PageHeader';
-import { CARD } from '@/components/ui/styles';
+import { Brain, Footprints, HeartPulse, ListChecks, MoonStar, Target, Trophy, Wallet, Zap } from 'lucide-react';
+import { Bars, AreaChart, Empty, GlassCard, TickGauge, Waveform, Waves } from '@/components/home/HomeWidgets';
 import { useArchiveItems } from '@/hooks/useArchive';
 import { useAchievements, useGoalSteps, useGoals } from '@/hooks/useGoals';
 import { useHealthMetrics, useWorkouts } from '@/hooks/useHealth';
 import { useHomeCompletions, useHomeDone, useHomeHabits } from '@/hooks/useHome';
+import { useHomeTheme } from '@/hooks/useHomeTheme';
 import { useProfile } from '@/hooks/useProfile';
 import { useSkillSessions, useSkills } from '@/hooks/useSkills';
 import { useAccounts, useAllMovements, useHoldings } from '@/hooks/useWealthera';
 import { buildCharacter, characterName } from '@/lib/character';
 import { capitalize, deltaLabel, formatCount, formatMoney } from '@/lib/character-format';
 import { todayISO } from '@/lib/doit-dates';
-import { formatHours } from '@/lib/health-scores';
+import { formatHours, latestRecovery } from '@/lib/health-scores';
 import { greeting, levelInfo, xpFromCompletions } from '@/lib/habitly';
-import { ageLabel, habitsToday, latestAchievement, latestMetric, nearestGoal } from '@/lib/home';
+import { ageLabel, habitsToday, latestAchievement, latestMetric, nearestGoal, practiceSeries, recentSeries, weekdayLetter } from '@/lib/home';
 import { formatSpan } from '@/lib/skills-catalog';
+import './home.css';
 
-const TREND_COLOR = { up: 'text-emerald-600', down: 'text-red-600', flat: 'text-neutral-400' };
+const TREND_COLOR = { up: 'text-emerald-500', down: 'text-red-500', flat: 'h-sub' };
 
-function Row({ label, children }) {
+function Stat({ label, children }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 border-t border-neutral-100 py-2.5 first:border-t-0 first:pt-0">
-      <span className="text-sm text-neutral-500">{label}</span>
-      <span className="text-right">{children}</span>
-    </div>
-  );
-}
-
-function NoData() {
-  return <span className="text-sm text-neutral-400">нет данных</span>;
-}
-
-/** Значение показателя и подпись динамики к прошлому периоду. */
-function IndicatorValue({ indicator, format, formatDelta }) {
-  if (indicator.value === null) return <NoData />;
-  const delta = indicator.previous === null ? null : indicator.value - indicator.previous;
-  const label = deltaLabel(indicator.trend, delta, formatDelta ?? format);
-  return (
-    <>
-      <span className="text-lg font-semibold">{format(indicator.value)}</span>
-      {label && <span className={`ml-2 text-xs ${TREND_COLOR[indicator.trend]}`}>{label}</span>}
-    </>
-  );
-}
-
-function SphereCard({ title, period, href, children }) {
-  return (
-    <section className={`${CARD} p-5`}>
-      <div className="mb-4 flex items-center gap-2">
-        <h2 className="font-medium">{title}</h2>
-        <span className="text-xs text-neutral-400">{period}</span>
-        <Link href={href} className="ml-auto rounded-full bg-neutral-100 px-3 py-1 text-xs text-neutral-600 transition-colors hover:bg-neutral-200 hover:text-neutral-950">
-          Открыть
-        </Link>
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function TodayTile({ href, label, children }) {
-  return (
-    <Link href={href} className={`${CARD} block p-4 transition-colors hover:border-neutral-300`}>
-      <p className="mb-1.5 text-xs text-neutral-500">{label}</p>
-      {children}
-    </Link>
-  );
-}
-
-function Bar({ percent }) {
-  return (
-    <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-neutral-100">
-      <div className="h-full rounded-full bg-neutral-950 transition-[width] duration-500" style={{ width: `${percent}%` }} />
+    <div className="min-w-0">
+      <p className="h-sub text-[10px]">{label}</p>
+      <p className="mt-0.5 truncate text-[15px]">{children}</p>
     </div>
   );
 }
 
 export default function HomePage() {
+  const [theme] = useHomeTheme();
   const profile = useProfile();
   const metrics = useHealthMetrics();
   const workouts = useWorkouts();
@@ -126,222 +79,219 @@ export default function HomePage() {
     [today, name, metrics.data, workouts.data, accounts.data, holdings.data, movements.data, skills.data, sessions.data, archive.data, goals.data, steps.data, achievements.data],
   );
 
+  const metricRows = metrics.data ?? [];
+  const stepsWeek = recentSeries(metricRows, 'steps', today, 7);
+  const sleepWeek = recentSeries(metricRows, 'sleep_hours', today, 7);
+  const heartWeek = recentSeries(metricRows, 'resting_hr', today, 7);
+  const lastSteps = latestMetric(metricRows, 'steps', today);
+  const lastSleep = latestMetric(metricRows, 'sleep_hours', today);
+  const lastHeart = latestMetric(metricRows, 'resting_hr', today);
+  const recovery = latestRecovery(metricRows);
+  const labels = stepsWeek.map((point) => weekdayLetter(point.day));
+
+  const practice = practiceSeries(sessions.data ?? [], today, 30);
+  const practiceMinutes = practice.reduce((sum, point) => sum + (point.value ?? 0), 0);
+
   const habitsState = habitsToday(habits.data ?? [], (done.data ?? []).map((row) => row.habit_id), today);
+  const habitsFraction = habitsState.total === 0 ? 0 : habitsState.done / habitsState.total;
   const goal = nearestGoal(goals.data ?? [], steps.data ?? [], today);
-  const lastSleep = latestMetric(metrics.data ?? [], 'sleep_hours', today);
-  const lastSteps = latestMetric(metrics.data ?? [], 'steps', today);
   const lastAchievement = latestAchievement(achievements.data ?? []);
   const level = completions.data ? levelInfo(xpFromCompletions(completions.data[0]?.count ?? 0)) : null;
 
-  const dateLine = capitalize(
-    new Date(`${today}T00:00:00`).toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }),
-  );
-  const { health, capital, skills: skillsSphere, knowledge } = character;
+  const dateLine = capitalize(new Date(`${today}T00:00:00`).toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }));
+  const { health, capital, skills: skillsSphere } = character;
   const sleepDelta = (hours) => formatSpan(hours * 60);
-  const habitsPercent = habitsState.total === 0 ? 0 : Math.round((habitsState.done / habitsState.total) * 100);
+  const sleepChange = health.sleepHours.value === null || health.sleepHours.previous === null ? null : health.sleepHours.value - health.sleepHours.previous;
+  const sleepChangeLabel = deltaLabel(health.sleepHours.trend, sleepChange, sleepDelta);
 
   return (
-    <div>
-      <PageHeader
-        title={<span suppressHydrationWarning>{greeting(new Date().getHours(), name)}</span>}
-        subtitle={dateLine}
-      >
-        {level && (
-          <Link
-            href="/doit/dashboard"
-            className="flex items-center gap-2 rounded-full bg-neutral-100 py-1.5 pl-1.5 pr-4 text-xs text-neutral-700 transition-colors hover:bg-neutral-200"
-            title="Уровень из «Привычек»"
-          >
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-neutral-950 text-xs font-medium text-white">{level.level}</span>
-            {level.title} · {level.currentXP} XP
-          </Link>
+    <div className="home-root" data-theme={theme}>
+      <div className="home-content mx-auto w-full max-w-6xl px-5 pb-10 pt-6 sm:px-8 lg:px-10">
+        <header className="mb-6 flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="break-words text-[28px] font-medium leading-tight tracking-tight sm:text-[32px]">
+              <span suppressHydrationWarning>{greeting(new Date().getHours(), name)}</span>
+            </h1>
+            <p className="h-sub mt-1 text-sm">{dateLine}</p>
+          </div>
+          {level && (
+            <Link href="/doit/dashboard" className="h-chip shrink-0 py-1.5 pl-1.5 pr-4 text-xs" title="Уровень из «Привычек»">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium text-white" style={{ background: 'var(--h-accent)' }}>
+                {level.level}
+              </span>
+              {level.title} · {level.currentXP} XP
+            </Link>
+          )}
+        </header>
+
+        {hasError && (
+          <p className="mb-4 rounded-2xl border border-red-300/60 bg-red-500/15 px-4 py-2 text-sm">Не удалось загрузить часть данных. Обновите страницу.</p>
         )}
-      </PageHeader>
 
-      {hasError && (
-        <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-          Не удалось загрузить часть данных. Обновите страницу.
-        </p>
-      )}
-
-      {isLoading ? (
-        <p className="text-sm text-neutral-500">Загрузка…</p>
-      ) : (
-        <div className="space-y-8">
-          <section aria-label="Сегодня">
-            <h2 className="mb-3 text-sm font-medium text-neutral-500">Сегодня</h2>
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              <TodayTile href="/doit/dashboard" label="Привычки">
-                {habits.isLoading || done.isLoading ? (
-                  <p className="text-sm text-neutral-400">Загрузка…</p>
-                ) : habitsState.total === 0 ? (
-                  <p className="text-sm text-neutral-400">На сегодня нет</p>
-                ) : (
-                  <>
-                    <p className="text-xl font-semibold">
-                      {habitsState.done} из {habitsState.total}
-                    </p>
-                    <Bar percent={habitsPercent} />
-                  </>
-                )}
-              </TodayTile>
-
-              <TodayTile href="/health" label="Сон">
-                {lastSleep ? (
-                  <>
-                    <p className="text-xl font-semibold">{formatHours(lastSleep.value)}</p>
-                    <p className="mt-0.5 text-xs text-neutral-500">{ageLabel(lastSleep.ageDays)}</p>
-                  </>
-                ) : (
-                  <NoData />
-                )}
-              </TodayTile>
-
-              <TodayTile href="/health" label="Шаги">
+        {isLoading ? (
+          <p className="h-sub text-sm">Загрузка…</p>
+        ) : (
+          <div className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-8">
+              <GlassCard icon={Footprints} title="Шаги" period="7 дней" href="/health" className="lg:col-span-2" delay={0}>
                 {lastSteps ? (
                   <>
-                    <p className="text-xl font-semibold">{formatCount(lastSteps.value)}</p>
-                    <p className="mt-0.5 text-xs text-neutral-500">{ageLabel(lastSteps.ageDays)}</p>
+                    <p className="text-[26px] font-light leading-none">
+                      {formatCount(lastSteps.value)} <span className="h-sub text-xs">{ageLabel(lastSteps.ageDays)}</span>
+                    </p>
+                    <Bars values={stepsWeek.map((p) => p.value)} labels={labels} />
                   </>
                 ) : (
-                  <NoData />
+                  <Empty />
                 )}
-              </TodayTile>
+              </GlassCard>
 
-              <TodayTile href="/goals" label="Ближайшая цель">
+              <GlassCard icon={MoonStar} title="Сон" period="7 дней" href="/health" className="lg:col-span-2" delay={60}>
+                {lastSleep ? (
+                  <>
+                    <p className="text-[26px] font-light leading-none">
+                      {formatHours(lastSleep.value)} <span className="h-sub text-xs">{ageLabel(lastSleep.ageDays)}</span>
+                    </p>
+                    <AreaChart values={sleepWeek.map((p) => p.value)} />
+                    {sleepChangeLabel && (
+                      <p className={`mt-1 text-[11px] ${TREND_COLOR[health.sleepHours.trend]}`}>{sleepChangeLabel} к прошлой неделе</p>
+                    )}
+                  </>
+                ) : (
+                  <Empty />
+                )}
+              </GlassCard>
+
+              <GlassCard icon={HeartPulse} title="Пульс покоя" period="7 дней" href="/health" className="lg:col-span-2" delay={120}>
+                {lastHeart ? (
+                  <>
+                    <p className="text-[26px] font-light leading-none">
+                      {formatCount(Math.round(lastHeart.value))} <span className="h-sub text-xs">уд/мин · {ageLabel(lastHeart.ageDays)}</span>
+                    </p>
+                    <Bars values={heartWeek.map((p) => p.value)} labels={labels} highlightLast={false} gold />
+                  </>
+                ) : (
+                  <Empty />
+                )}
+              </GlassCard>
+
+              <GlassCard icon={ListChecks} title="Привычки сегодня" href="/doit/dashboard" className="sm:col-span-2 lg:col-span-2 lg:row-span-2" delay={180}>
+                <div className="flex flex-col items-center justify-center gap-4 py-2 lg:min-h-[19rem]">
+                  {habits.isLoading || done.isLoading ? (
+                    <Empty>Загрузка…</Empty>
+                  ) : (
+                    <>
+                      <TickGauge
+                        fraction={habitsFraction}
+                        value={habitsState.total === 0 ? '—' : `${Math.round(habitsFraction * 100)}%`}
+                        caption={habitsState.total === 0 ? 'на сегодня нет' : `${habitsState.done} из ${habitsState.total}`}
+                      />
+                      {level && (
+                        <p className="h-sub text-center text-[11px]">
+                          Уровень {level.level} · {level.title}
+                          <br />
+                          {level.ceilingXP === null ? `${level.currentXP} XP` : `${level.currentXP} из ${level.ceilingXP} XP до следующего`}
+                        </p>
+                      )}
+                    </>
+                  )}
+                </div>
+              </GlassCard>
+
+              <GlassCard icon={Zap} title="Восстановление" href="/health" className="sm:col-span-2 lg:col-span-3" delay={240}>
+                {recovery === null ? (
+                  <Empty>нет данных: нужны пульс покоя и вариабельность пульса за несколько дней</Empty>
+                ) : (
+                  <div className="text-center">
+                    <p className="h-accent text-[34px] font-light leading-none">{recovery}%</p>
+                    <p className="h-sub mt-1 text-[11px]">по пульсу и сну, к вашей норме</p>
+                  </div>
+                )}
+                <div className="my-3">
+                  <Waves />
+                </div>
+                <div className="flex justify-between gap-3">
+                  <Stat label="Сон в среднем">{health.sleepHours.value === null ? 'нет данных' : formatHours(health.sleepHours.value)}</Stat>
+                  <Stat label="Тренировок за 30 дней">{health.workouts.value === null ? 'нет данных' : formatCount(health.workouts.value)}</Stat>
+                </div>
+              </GlassCard>
+
+              <GlassCard icon={Brain} title="Практика навыков" period="30 дней" href="/skills" className="sm:col-span-2 lg:col-span-3" delay={300}>
+                <div className="text-center">
+                  {practiceMinutes > 0 ? (
+                    <p className="h-accent text-[34px] font-light leading-none">{formatSpan(practiceMinutes)}</p>
+                  ) : (
+                    <p className="h-sub text-[20px] font-light leading-none">нет данных</p>
+                  )}
+                  <p className="h-sub mt-1 text-[11px]">{practiceMinutes > 0 ? 'за 30 дней' : 'добавьте навык и занятие'}</p>
+                </div>
+                <Waveform values={practice.map((p) => p.value ?? 0)} />
+                <div className="flex justify-between gap-3">
+                  <Stat label="Активных навыков">{skillsSphere.activeCount}</Stat>
+                  <Stat label="Средний уровень">{skillsSphere.averageLevel === null ? 'нет данных' : `${String(skillsSphere.averageLevel).replace('.', ',')} из 10`}</Stat>
+                </div>
+              </GlassCard>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-3">
+              <GlassCard icon={Wallet} title="Капитал" href="/wealthera/dashboard" delay={360}>
+                {wealthLoading ? (
+                  <Empty>Загрузка…</Empty>
+                ) : wealthError || capital.totals.length === 0 ? (
+                  <Empty />
+                ) : (
+                  <>
+                    <div className="space-y-0.5">
+                      {capital.totals.map((entry) => (
+                        <p key={entry.currency} className="text-[22px] font-light leading-tight">
+                          {formatMoney(entry.total, entry.currency)}
+                        </p>
+                      ))}
+                    </div>
+                    {capital.contribution.length > 0 && (
+                      <p className="h-sub mt-2 text-[11px]">
+                        вклад за 30 дней:{' '}
+                        {capital.contribution
+                          .map((entry) => `${entry.value > 0 ? '+' : entry.value < 0 ? '−' : ''}${formatMoney(Math.abs(entry.value), entry.currency)}`)
+                          .join(', ')}
+                      </p>
+                    )}
+                  </>
+                )}
+              </GlassCard>
+
+              <GlassCard icon={Target} title="Ближайшая цель" href="/goals" delay={420}>
                 {goal ? (
                   <>
-                    <p className="truncate text-sm font-medium">{goal.title}</p>
-                    <p className={`mt-0.5 text-xs ${goal.overdue ? 'text-red-600' : 'text-neutral-500'}`}>
+                    <p className="truncate text-[17px]">{goal.title}</p>
+                    <p className={`mt-1 text-[11px] ${goal.overdue ? 'text-red-500' : 'h-sub'}`}>
                       {goal.percent}%{goal.overdue ? ' · срок прошёл' : ''}
                     </p>
-                    <Bar percent={goal.percent} />
+                    <div className="mt-3 h-1.5 overflow-hidden rounded-full" style={{ background: 'var(--h-dim)' }}>
+                      <div className="h-full rounded-full" style={{ width: `${goal.percent}%`, background: 'var(--h-accent)' }} />
+                    </div>
                   </>
                 ) : (
-                  <p className="text-sm text-neutral-400">Нет целей</p>
+                  <Empty>нет целей</Empty>
                 )}
-              </TodayTile>
-            </div>
-          </section>
+              </GlassCard>
 
-          <section aria-label="Сферы жизни">
-            <h2 className="mb-3 text-sm font-medium text-neutral-500">Сферы</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <SphereCard title="Здоровье" period="неделя" href="/health">
-                <Row label="Сон в среднем">
-                  <IndicatorValue indicator={health.sleepHours} format={formatHours} formatDelta={sleepDelta} />
-                </Row>
-                <Row label="Шаги в день">
-                  <IndicatorValue indicator={health.steps} format={formatCount} />
-                </Row>
-                <Row label="Тренировки за 30 дней">
-                  <IndicatorValue indicator={health.workouts} format={formatCount} />
-                </Row>
-              </SphereCard>
-
-              <SphereCard title="Капитал" period="сейчас" href="/wealthera/dashboard">
-                {wealthLoading ? (
-                  <p className="text-sm text-neutral-400">Загрузка…</p>
-                ) : wealthError || capital.totals.length === 0 ? (
-                  <NoData />
-                ) : (
+              <GlassCard icon={Trophy} title="Последнее достижение" href="/achievements" delay={480}>
+                {lastAchievement ? (
                   <>
-                    <Row label="Всего">
-                      <div className="space-y-0.5">
-                        {capital.totals.map((entry) => (
-                          <div key={entry.currency} className="text-lg font-semibold">
-                            {formatMoney(entry.total, entry.currency)}
-                          </div>
-                        ))}
-                      </div>
-                    </Row>
-                    <Row label="Чистый вклад за 30 дней">
-                      {capital.contribution.length === 0 ? (
-                        <NoData />
-                      ) : (
-                        <div className="space-y-0.5">
-                          {capital.contribution.map((entry) => (
-                            <div key={entry.currency}>
-                              <span className="text-lg font-semibold">
-                                {entry.value > 0 ? '+' : entry.value < 0 ? '−' : ''}
-                                {formatMoney(Math.abs(entry.value), entry.currency)}
-                              </span>
-                              {entry.trend && (
-                                <span className={`ml-2 text-xs ${TREND_COLOR[entry.trend]}`}>
-                                  {deltaLabel(entry.trend, entry.value - entry.previous, (n) => formatMoney(n, entry.currency))}
-                                </span>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </Row>
-                    <Row label="Счетов и активов">
-                      <span className="text-lg font-semibold">{capital.accountsCount + capital.holdingsCount}</span>
-                    </Row>
+                    <p className="truncate text-[17px]">{lastAchievement.title}</p>
+                    <p className="h-sub mt-1 text-[11px]">
+                      {new Date(`${lastAchievement.achieved_on}T00:00:00`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}
+                    </p>
                   </>
+                ) : (
+                  <Empty>пока нет</Empty>
                 )}
-              </SphereCard>
-
-              <SphereCard title="Навыки" period="30 дней" href="/skills">
-                <Row label="Практика">
-                  <IndicatorValue indicator={skillsSphere.practiceMinutes} format={formatSpan} />
-                </Row>
-                <Row label="Активных навыков">
-                  <span className="text-lg font-semibold">{skillsSphere.activeCount}</span>
-                </Row>
-                <Row label="Средний уровень">
-                  {skillsSphere.averageLevel === null ? (
-                    <NoData />
-                  ) : (
-                    <span className="text-lg font-semibold">{String(skillsSphere.averageLevel).replace('.', ',')} из 10</span>
-                  )}
-                </Row>
-              </SphereCard>
-
-              <SphereCard title="Знания" period="год и 30 дней" href="/archive">
-                <Row label="Прочитано книг за год">
-                  {knowledge.booksFinishedThisYear === null ? (
-                    <NoData />
-                  ) : (
-                    <span className="text-lg font-semibold">{knowledge.booksFinishedThisYear}</span>
-                  )}
-                </Row>
-                <Row label="Новых знаний за 30 дней">
-                  <IndicatorValue indicator={knowledge.newKnowledge} format={formatCount} />
-                </Row>
-                <Row label="Читаю сейчас">
-                  {knowledge.readingNow.length === 0 ? (
-                    <span className="text-sm text-neutral-400">ничего</span>
-                  ) : (
-                    <span className="text-sm">{knowledge.readingNow.join(', ')}</span>
-                  )}
-                </Row>
-              </SphereCard>
+              </GlassCard>
             </div>
-          </section>
-
-          <Link
-            href="/achievements"
-            className="flex items-center gap-3 rounded-full bg-neutral-100 px-5 py-3 text-sm transition-colors hover:bg-neutral-200"
-          >
-            <Trophy size={16} className="shrink-0 text-neutral-500" />
-            <span className="min-w-0 flex-1 truncate">
-              {lastAchievement ? (
-                <>
-                  Последнее достижение: <span className="font-medium">{lastAchievement.title}</span>
-                  <span className="ml-1.5 text-xs text-neutral-500">
-                    {new Date(`${lastAchievement.achieved_on}T00:00:00`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}
-                  </span>
-                </>
-              ) : (
-                'Достижений пока нет'
-              )}
-            </span>
-            <span className="shrink-0 rounded-full bg-neutral-950 px-3 py-1 text-xs text-white">Все достижения</span>
-          </Link>
-        </div>
-      )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

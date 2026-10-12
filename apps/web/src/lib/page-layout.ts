@@ -21,6 +21,11 @@ export function pageWidthFor(pathname: string): PageWidth {
   return "default";
 }
 
+/** Страницы, которые сами рисуют фон на всю карточку и управляют своим контейнером (главная с картинкой). */
+export function managesOwnFrame(pathname: string): boolean {
+  return pathname === "/dashboard";
+}
+
 /**
  * Отступы контейнера: по бокам 20 / 32 / 40 px, сверху 24, снизу 40.
  * Вкладки раздела (если есть) стоят над контейнером и имеют свой отступ.

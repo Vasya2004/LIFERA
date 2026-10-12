@@ -104,3 +104,35 @@ export function formatHours(hours: number): string {
   const totalMinutes = Math.round(hours * 60);
   return `${Math.floor(totalMinutes / 60)} ч ${String(totalMinutes % 60).padStart(2, "0")} м`;
 }
+
+/**
+ * Восстановление по последним данным: та же формула, что на странице «Здоровье»
+ * (вариабельность пульса и пульс покоя против личной нормы плюс сон). Нет данных или нормы — null.
+ */
+export function latestRecovery(metrics: MetricRow[]): number | null {
+  const lastDay = (map: Map<string, number>) => [...map.keys()].sort().at(-1) ?? null;
+  const sleepByDay = dailySeries(metrics, "sleep_hours");
+  const deepByDay = dailySeries(metrics, "sleep_deep_hours");
+  const remByDay = dailySeries(metrics, "sleep_rem_hours");
+  const hrvByDay = dailySeries(metrics, "hrv");
+  const restingByDay = dailySeries(metrics, "resting_hr");
+
+  const sleepDay = lastDay(sleepByDay);
+  const sleepHours = sleepDay ? (sleepByDay.get(sleepDay) ?? null) : null;
+  const restorative =
+    sleepDay && (deepByDay.has(sleepDay) || remByDay.has(sleepDay))
+      ? (deepByDay.get(sleepDay) ?? 0) + (remByDay.get(sleepDay) ?? 0)
+      : null;
+  const sleepPoints = sleepHours != null ? sleepScore(sleepHours, restorative) : null;
+
+  const day = lastDay(new Map([...hrvByDay].filter(([d]) => restingByDay.has(d))));
+  if (!day) return null;
+  const prior = (series: Map<string, number>) => [...series].filter(([d]) => d !== day).map(([, value]) => value);
+  return recoveryScore({
+    hrv: hrvByDay.get(day) ?? null,
+    restingHr: restingByDay.get(day) ?? null,
+    baselineHrv: baselineOf(prior(hrvByDay)),
+    baselineRestingHr: baselineOf(prior(restingByDay)),
+    sleep: sleepPoints,
+  });
+}

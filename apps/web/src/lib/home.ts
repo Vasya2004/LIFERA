@@ -80,3 +80,29 @@ export function ageLabel(ageDays: number): string {
   if (ageDays === 1) return "вчера";
   return `${ageDays} дн. назад`;
 }
+
+export type SeriesPoint = { day: string; value: number | null };
+
+/** Ряд показателя за последние days дней, заканчивая сегодняшним; нет записи — null. */
+export function recentSeries(metrics: readonly MetricRow[], metric: string, today: string, days: number): SeriesPoint[] {
+  const series = dailySeries([...metrics], metric);
+  return Array.from({ length: days }, (_, i) => {
+    const day = new Date(Date.parse(`${today}T00:00:00Z`) - (days - 1 - i) * 86400000).toISOString().slice(0, 10);
+    return { day, value: series.get(day) ?? null };
+  });
+}
+
+/** Минуты практики навыков по дням за последние days дней (нет занятий — 0). */
+export function practiceSeries(sessions: readonly { practiced_on: string; minutes: number }[], today: string, days: number): SeriesPoint[] {
+  const byDay = new Map<string, number>();
+  for (const s of sessions) byDay.set(s.practiced_on, (byDay.get(s.practiced_on) ?? 0) + s.minutes);
+  return Array.from({ length: days }, (_, i) => {
+    const day = new Date(Date.parse(`${today}T00:00:00Z`) - (days - 1 - i) * 86400000).toISOString().slice(0, 10);
+    return { day, value: byDay.get(day) ?? 0 };
+  });
+}
+
+/** Первая буква дня недели по-русски для подписи под столбиком. */
+export function weekdayLetter(day: string): string {
+  return ["В", "П", "В", "С", "Ч", "П", "С"][new Date(`${day}T00:00:00Z`).getUTCDay()];
+}
