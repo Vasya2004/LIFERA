@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/client';
+import { mediaPath, toStoredMediaReference } from '@/lib/media-reference';
 
 function requireClient() {
   return createClient();
@@ -18,22 +19,6 @@ function pick(data, fields) {
       : value;
   }
   return result;
-}
-
-function mediaPath(value) {
-  if (typeof value !== 'string' || !value) return null;
-  if (value.startsWith('media:')) return value.slice('media:'.length);
-  const marker = '/storage/v1/object/';
-  const markerIndex = value.indexOf(marker);
-  if (markerIndex === -1) return null;
-  const rest = value.slice(markerIndex + marker.length);
-  const match = rest.match(/^(?:public|sign)\/media\/([^?]+)/);
-  return match ? decodeURIComponent(match[1]) : null;
-}
-
-function toStoredMediaReference(value) {
-  const path = mediaPath(value);
-  return path ? `media:${path}` : value;
 }
 
 async function resolveMediaRows(rows) {
