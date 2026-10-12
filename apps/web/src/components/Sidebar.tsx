@@ -6,9 +6,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   Activity,
-  Archive,
-  ChevronLeft,
-  ChevronsRight,
+  ChevronDown,
   Clapperboard,
   Gamepad2,
   GraduationCap,
@@ -22,7 +20,11 @@ import {
   LogOut,
   Map,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings,
+  ShieldCheck,
+  Sparkles,
   Target,
   TrendingUp,
   UserRound,
@@ -30,7 +32,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { signOut } from "@/app/(app)/areas/actions";
+import { useSidebarCollapsed } from "@/hooks/useSidebarCollapsed";
 import { applyOrder } from "@/lib/sidebar-order";
+import { groupSections } from "@/lib/sidebar-groups";
 
 type LifeArea = {
   id: string;
@@ -45,16 +49,9 @@ type Section = {
   match: (pathname: string) => boolean;
 };
 
-/** Есть ли у блока доп. страницы помимо самого блока — от этого зависит, раскрывать ли подменю. */
-function getSubpageCount(sectionKey: string, lifeAreasCount: number) {
-  if (sectionKey === "vaultera") return VAULTERA_ITEMS.length;
-  if (sectionKey === "doit") return DOIT_ITEMS.length;
-  if (sectionKey === "wealthera") return WEALTHERA_ITEMS.length;
-  if (sectionKey === "areas") return lifeAreasCount;
-  return 0;
-}
+type SubItem = { label: string; href: string; icon: LucideIcon };
 
-const VAULTERA_ITEMS = [
+const VAULTERA_ITEMS: SubItem[] = [
   { label: "Кино", href: "/vaultera/movies", icon: Clapperboard },
   { label: "Игры", href: "/vaultera/games", icon: Gamepad2 },
   { label: "Активности", href: "/vaultera/activities", icon: Activity },
@@ -62,41 +59,31 @@ const VAULTERA_ITEMS = [
   { label: "Путешествия", href: "/vaultera/travel", icon: Map },
 ];
 
-// doit — теперь одна страница, отдельного подменю для неё нет.
-const DOIT_ITEMS: { label: string; href: string; icon: LucideIcon }[] = [];
-
-const WEALTHERA_ITEMS = [
+const WEALTHERA_ITEMS: SubItem[] = [
   { label: "Дашборд", href: "/wealthera/dashboard", icon: LayoutDashboard },
   { label: "Счета", href: "/wealthera/accounts", icon: Landmark },
   { label: "Портфель", href: "/wealthera/portfolio", icon: TrendingUp },
 ];
 
-const AREAS_SECTION: Section = {
-  key: "areas",
-  label: "Мои области жизни",
-  icon: LayoutGrid,
-  href: "/areas",
-  match: (pathname) => pathname.startsWith("/areas"),
-};
-
+/** Общий список разделов: его же используют мобильное меню и настройки порядка блоков. */
 export const SECTIONS: Section[] = [
   {
     key: "character",
-    label: "ПЕРСОНАЖ",
+    label: "Персонаж",
     icon: UserRound,
     href: "/character",
     match: (pathname) => pathname.startsWith("/character"),
   },
   {
     key: "vaultera",
-    label: "ВПЕЧАТЛЕНИЯ",
-    icon: Archive,
+    label: "Впечатления",
+    icon: Sparkles,
     href: "/vaultera/movies",
     match: (pathname) => pathname.startsWith("/vaultera"),
   },
   {
     key: "doit",
-    label: "doit",
+    label: "Привычки",
     icon: ListChecks,
     href: "/doit/dashboard",
     match: (pathname) => pathname.startsWith("/doit"),
@@ -110,260 +97,291 @@ export const SECTIONS: Section[] = [
   },
   {
     key: "health",
-    label: "ЗДОРОВЬЕ",
+    label: "Здоровье",
     icon: HeartPulse,
     href: "/health",
     match: (pathname) => pathname.startsWith("/health"),
   },
   {
     key: "goals",
-    label: "ЦЕЛИ",
+    label: "Цели",
     icon: Target,
     href: "/goals",
     match: (pathname) => pathname.startsWith("/goals"),
   },
   {
     key: "archive",
-    label: "АРХИВ",
+    label: "Архив",
     icon: Library,
     href: "/archive",
     match: (pathname) => pathname.startsWith("/archive"),
   },
   {
     key: "skills",
-    label: "НАВЫКИ",
+    label: "Навыки",
     icon: GraduationCap,
     href: "/skills",
     match: (pathname) => pathname.startsWith("/skills"),
   },
 ];
 
-function PanelLink({
+/** «1 блок», «2 блока», «5 блоков» */
+function blocksWord(n: number): string {
+  const tail = n % 100;
+  if (tail >= 11 && tail <= 14) return "блоков";
+  if (n % 10 === 1) return "блок";
+  if (n % 10 >= 2 && n % 10 <= 4) return "блока";
+  return "блоков";
+}
+
+const ACTIVE = "text-white [background:linear-gradient(135deg,#7C5CFF,#FF5CA6)]";
+const IDLE = "text-neutral-400 hover:bg-white/[0.07] hover:text-white";
+
+/** Пункт меню. В свёрнутом виде — только иконка с подсказкой. */
+function NavItem({
   href,
   label,
   icon: Icon,
   active,
+  collapsed,
+  expandable,
+  open,
+  onToggle,
 }: {
   href: string;
   label: string;
   icon: LucideIcon;
   active: boolean;
+  collapsed: boolean;
+  expandable?: boolean;
+  open?: boolean;
+  onToggle?: () => void;
 }) {
+  if (collapsed) {
+    return (
+      <Link
+        href={href}
+        title={label}
+        aria-label={label}
+        aria-current={active ? "page" : undefined}
+        className={`flex h-11 w-11 items-center justify-center rounded-2xl transition-colors ${active ? ACTIVE : IDLE}`}
+      >
+        <Icon size={20} className="shrink-0" />
+      </Link>
+    );
+  }
   return (
-    <Link
-      href={href}
-      className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all ${
-        active
-          ? "bg-white text-neutral-950 shadow-sm"
-          : "text-neutral-400 hover:bg-white/[0.07] hover:text-white"
-      }`}
-    >
-      <Icon size={16} className="shrink-0" />
-      <span className="truncate">{label}</span>
-    </Link>
+    <div className={`flex items-center rounded-xl transition-colors ${active ? ACTIVE : IDLE}`}>
+      <Link href={href} aria-current={active ? "page" : undefined} className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-sm font-medium">
+        <Icon size={18} className="shrink-0" />
+        <span className="truncate">{label}</span>
+      </Link>
+      {expandable && (
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-label={open ? `Свернуть: ${label}` : `Развернуть: ${label}`}
+          aria-expanded={open}
+          className="mr-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg opacity-70 transition-opacity hover:opacity-100"
+        >
+          <ChevronDown size={16} className={`transition-transform duration-200 ${open ? "" : "-rotate-90"}`} />
+        </button>
+      )}
+    </div>
+  );
+}
+
+function SubList({ items, pathname }: { items: SubItem[]; pathname: string }) {
+  return (
+    <div className="ml-[1.375rem] mt-0.5 flex flex-col gap-0.5 border-l border-white/10 pl-2.5">
+      {items.map((item) => {
+        const active = pathname === item.href;
+        const Icon = item.icon;
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={active ? "page" : undefined}
+            className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] transition-colors ${
+              active ? "bg-white/10 text-white" : "text-neutral-400 hover:bg-white/[0.06] hover:text-white"
+            }`}
+          >
+            <Icon size={14} className="shrink-0" />
+            <span className="truncate">{item.label}</span>
+          </Link>
+        );
+      })}
+    </div>
   );
 }
 
 export default function Sidebar({
   lifeAreas,
   sectionOrder,
+  userName,
+  aiOpenBlocks,
 }: {
   lifeAreas: LifeArea[];
   sectionOrder?: unknown;
+  userName?: string | null;
+  /** Сколько блоков сейчас открыто для ИИ (из «Настройки → Доступ ИИ»); null — неизвестно. */
+  aiOpenBlocks?: number | null;
 }) {
   const pathname = usePathname();
-  const orderedSections = applyOrder(SECTIONS, sectionOrder);
-  const activeSection = SECTIONS.find((s) => s.match(pathname)) ?? AREAS_SECTION;
-  const subpageCount = getSubpageCount(activeSection.key, lifeAreas.length);
-  const [collapsedSection, setCollapsedSection] = useState<string | null>(null);
-  const panelCollapsed = subpageCount === 0 || collapsedSection === activeSection.key;
+  const [collapsed, setCollapsed] = useSidebarCollapsed();
+  // Ручное раскрытие подпунктов; пока не трогали — раскрыт тот раздел, где мы сейчас
+  const [manual, setManual] = useState<Record<string, boolean>>({});
 
-  function togglePanel() {
-    setCollapsedSection((current) =>
-      current === activeSection.key ? null : activeSection.key
-    );
+  const groups = groupSections(applyOrder(SECTIONS, sectionOrder));
+  const areaItems: SubItem[] = lifeAreas.map((area) => ({ label: area.name, href: `/areas/${area.id}`, icon: LayoutGrid }));
+  const children: Record<string, SubItem[]> = {
+    vaultera: VAULTERA_ITEMS,
+    wealthera: WEALTHERA_ITEMS,
+    areas: [{ label: "Обзор областей", href: "/areas", icon: LayoutDashboard }, ...areaItems],
+  };
+  const initial = (userName?.trim().charAt(0) || "?").toUpperCase();
+  const onAreas = pathname.startsWith("/areas");
+
+  function isOpen(key: string, active: boolean) {
+    return manual[key] ?? active;
+  }
+  function toggle(key: string, active: boolean) {
+    setManual((current) => ({ ...current, [key]: !(current[key] ?? active) }));
   }
 
+  const homeActive = pathname === "/dashboard";
+
   return (
-    <div className="flex h-full shrink-0 overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#111318] shadow-[0_18px_55px_rgba(17,19,24,0.22)]">
-      {/* Иконка-полоса */}
-      <aside className="flex h-full w-[4.5rem] shrink-0 flex-col items-center py-3">
-        <nav className="flex flex-1 flex-col items-center gap-1 px-2">
-          {subpageCount > 0 && (
-            <div
-              className={`flex w-full flex-col items-center overflow-hidden transition-all duration-300 ease-in-out ${
-                panelCollapsed ? "max-h-24 opacity-100" : "max-h-0 opacity-0"
-              }`}
-            >
-              <button
-                type="button"
-                onClick={togglePanel}
-                title="Показать подменю"
-                className="flex h-12 w-14 items-center justify-center rounded-2xl text-neutral-500 transition-colors hover:bg-white/[0.07] hover:text-white"
-              >
-                <ChevronsRight size={28} className="shrink-0" />
-              </button>
-
-              <div className="my-1.5 h-px w-8 shrink-0 bg-white/10" />
-            </div>
-          )}
-
-          <Link
-            href="/areas"
-            title="Области"
-            className={`flex h-12 w-14 items-center justify-center rounded-2xl transition-all ${
-              activeSection.key === "areas" && pathname !== "/areas"
-                ? "bg-white text-black"
-                : "text-neutral-500 hover:bg-white/[0.07] hover:text-white"
-            }`}
-          >
-            <Image
-              src={
-                activeSection.key === "areas" && pathname !== "/areas"
-                  ? "/brand/lifera-mark.svg"
-                  : "/brand/lifera-mark-dark.svg"
-              }
-              alt="Области"
-              width={32}
-              height={32}
-              className="h-8 w-auto shrink-0"
-            />
-          </Link>
-
-          <Link
-            href="/dashboard"
-            title="Главный дашборд"
-            className={`flex h-12 w-14 items-center justify-center rounded-2xl transition-all ${
-              pathname === "/dashboard"
-                ? "bg-white text-black"
-                : "text-neutral-500 hover:bg-white/[0.07] hover:text-white"
-            }`}
-          >
-            <Home size={26} className="shrink-0" />
-          </Link>
-
-          {orderedSections.map((section) => {
-            const isActive = section.key === activeSection.key;
-            const Icon = section.icon;
-            return (
-              <Link
-                key={section.key}
-                href={section.href}
-                title={section.label}
-                className={`flex h-12 w-14 items-center justify-center rounded-2xl transition-all ${
-                  isActive
-                    ? "bg-white text-black"
-                    : "text-neutral-500 hover:bg-white/[0.07] hover:text-white"
-                }`}
-              >
-                <Icon size={26} className="shrink-0" />
-              </Link>
-            );
-          })}
-        </nav>
-
-        <Link
-          href="/settings"
-          title="Настройки"
-          className={`flex h-12 w-14 items-center justify-center rounded-2xl transition-all ${
-            pathname.startsWith("/settings")
-              ? "bg-white text-black"
-              : "text-neutral-500 hover:bg-white/[0.07] hover:text-white"
-          }`}
-        >
-          <Settings size={26} className="shrink-0" />
+    <aside
+      className={`flex h-full shrink-0 flex-col overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#111318] text-neutral-100 shadow-[0_18px_55px_rgba(17,19,24,0.22)] transition-[width] duration-200 ease-out ${
+        collapsed ? "w-[4.5rem]" : "w-[15.5rem]"
+      }`}
+      aria-label="Основная навигация"
+    >
+      {/* Шапка */}
+      <div className={`flex items-center py-3 ${collapsed ? "flex-col gap-2 px-2" : "justify-between px-4"}`}>
+        <Link href="/areas" title="LIFERA" className="flex items-center gap-2.5">
+          <Image src="/brand/lifera-mark-dark.svg" alt="LIFERA" width={28} height={28} className="h-7 w-auto shrink-0" />
+          {!collapsed && <span className="text-sm font-semibold tracking-[0.18em]">LIFERA</span>}
         </Link>
+        <button
+          type="button"
+          onClick={() => setCollapsed(!collapsed)}
+          title={collapsed ? "Развернуть меню" : "Свернуть меню"}
+          aria-label={collapsed ? "Развернуть меню" : "Свернуть меню"}
+          className="flex h-8 w-8 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-white/[0.07] hover:text-white"
+        >
+          {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+        </button>
+      </div>
 
-        <form action={signOut}>
-          <button
-            type="submit"
-            title="Выйти"
-            className="flex h-12 w-14 items-center justify-center rounded-2xl text-neutral-500 transition-colors hover:bg-white/[0.07] hover:text-white"
-          >
-            <LogOut size={26} className="shrink-0" />
-          </button>
-        </form>
-      </aside>
-
-      {/* Панель-остров с подразделами активного блока */}
-      <aside
-        className={`flex h-full shrink-0 flex-col overflow-hidden border-neutral-900 bg-neutral-950 text-neutral-100 transition-all duration-300 ease-in-out ${
-          panelCollapsed ? "w-0 border-l-0 opacity-0" : "w-64 border-l border-white/10 opacity-100"
-        }`}
-      >
-        <div className="flex h-full w-64 shrink-0 flex-col">
-          <div className="flex items-center justify-between px-4 pb-3 pt-5">
-            <span className="text-xs font-semibold uppercase tracking-[0.16em] text-neutral-300">{activeSection.label}</span>
-            <button
-              type="button"
-              onClick={togglePanel}
-              title="Скрыть подменю"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-neutral-500 transition-colors hover:bg-neutral-800 hover:text-white"
-            >
-              <ChevronLeft size={20} />
-            </button>
-          </div>
-
-          <nav className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-4">
-            {activeSection.key === "vaultera" && (
-              <div className="flex flex-col gap-0.5">
-                {VAULTERA_ITEMS.map((item) => (
-                  <PanelLink
-                    key={item.href}
-                    href={item.href}
-                    label={item.label}
-                    icon={item.icon}
-                    active={pathname === item.href}
-                  />
-                ))}
-              </div>
+      {/* Разделы по группам */}
+      <nav className={`min-h-0 flex-1 overflow-y-auto pb-3 ${collapsed ? "flex flex-col items-center gap-1 px-2" : "px-3"}`}>
+        {groups.map((group, index) => (
+          <div key={group.title} className={collapsed ? "flex flex-col items-center gap-1" : "mb-3"}>
+            {collapsed ? (
+              index > 0 && <div className="my-1 h-px w-8 bg-white/10" />
+            ) : (
+              <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-500">{group.title}</p>
             )}
-
-            {activeSection.key === "doit" && (
-              <div className="flex flex-col gap-0.5">
-                {DOIT_ITEMS.map((item) => (
-                  <PanelLink
-                    key={item.href}
-                    href={item.href}
-                    label={item.label}
-                    icon={item.icon}
-                    active={pathname === item.href}
-                  />
-                ))}
-              </div>
-            )}
-
-            {activeSection.key === "wealthera" && (
-              <div className="flex flex-col gap-0.5">
-                {WEALTHERA_ITEMS.map((item) => (
-                  <PanelLink
-                    key={item.href}
-                    href={item.href}
-                    label={item.label}
-                    icon={item.icon}
-                    active={pathname === item.href}
-                  />
-                ))}
-              </div>
-            )}
-
-            {activeSection.key === "areas" && (
-              <div className="flex flex-col gap-0.5">
-                <PanelLink href="/areas" label="Главный дашборд" icon={LayoutDashboard} active={pathname === "/areas"} />
-                {lifeAreas.map((area) => (
-                  <PanelLink
-                    key={area.id}
-                    href={`/areas/${area.id}`}
-                    label={area.name}
+            <div className={collapsed ? "flex flex-col items-center gap-1" : "flex flex-col gap-0.5"}>
+              {index === 0 && (
+                <NavItem href="/dashboard" label="Главная" icon={Home} active={homeActive} collapsed={collapsed} />
+              )}
+              {group.items.map((section) => {
+                const active = section.match(pathname);
+                const sub = children[section.key];
+                const open = sub ? isOpen(section.key, active) : false;
+                return (
+                  <div key={section.key}>
+                    <NavItem
+                      href={section.href}
+                      label={section.label}
+                      icon={section.icon}
+                      active={active}
+                      collapsed={collapsed}
+                      expandable={Boolean(sub)}
+                      open={open}
+                      onToggle={() => toggle(section.key, active)}
+                    />
+                    {!collapsed && sub && open && <SubList items={sub} pathname={pathname} />}
+                  </div>
+                );
+              })}
+              {index === groups.length - 1 && (
+                <div>
+                  <NavItem
+                    href="/areas"
+                    label="Области жизни"
                     icon={LayoutGrid}
-                    active={pathname === `/areas/${area.id}`}
+                    active={onAreas}
+                    collapsed={collapsed}
+                    expandable={lifeAreas.length > 0}
+                    open={isOpen("areas", onAreas)}
+                    onToggle={() => toggle("areas", onAreas)}
                   />
-                ))}
-              </div>
-            )}
-          </nav>
-        </div>
-      </aside>
-    </div>
+                  {!collapsed && lifeAreas.length > 0 && isOpen("areas", onAreas) && <SubList items={children.areas} pathname={pathname} />}
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      {/* Низ: профиль, доступ ИИ, выход */}
+      <div className={`border-t border-white/10 py-3 ${collapsed ? "flex flex-col items-center gap-1.5 px-2" : "px-3"}`}>
+        {collapsed ? (
+          <>
+            <Link
+              href="/settings"
+              title={aiOpenBlocks != null ? `Настройки · ИИ: ${aiOpenBlocks} ${blocksWord(aiOpenBlocks)}` : "Настройки"}
+              aria-label="Настройки"
+              className={`flex h-11 w-11 items-center justify-center rounded-2xl transition-colors ${pathname.startsWith("/settings") ? ACTIVE : IDLE}`}
+            >
+              <Settings size={20} />
+            </Link>
+            <form action={signOut}>
+              <button type="submit" title="Выйти" aria-label="Выйти" className="flex h-11 w-11 items-center justify-center rounded-2xl text-neutral-400 transition-colors hover:bg-white/[0.07] hover:text-white">
+                <LogOut size={20} />
+              </button>
+            </form>
+          </>
+        ) : (
+          <div className="flex items-center gap-2.5">
+            <Link
+              href="/settings"
+              aria-current={pathname.startsWith("/settings") ? "page" : undefined}
+              className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors ${pathname.startsWith("/settings") ? "bg-white/10" : "hover:bg-white/[0.07]"}`}
+            >
+              <span
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white"
+                style={{ background: "linear-gradient(135deg,#7C5CFF,#FF5CA6)" }}
+                aria-hidden="true"
+              >
+                {initial}
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-medium">{userName || "Настройки"}</span>
+                <span className="flex items-center gap-1 truncate text-[11px] text-emerald-300/90">
+                  {aiOpenBlocks != null ? (
+                    <>
+                      <ShieldCheck size={11} className="shrink-0" />
+                      ИИ: {aiOpenBlocks} {blocksWord(aiOpenBlocks)}
+                    </>
+                  ) : (
+                    <span className="text-neutral-500">Настройки</span>
+                  )}
+                </span>
+              </span>
+            </Link>
+            <form action={signOut}>
+              <button type="submit" title="Выйти" aria-label="Выйти" className="flex h-9 w-9 items-center justify-center rounded-xl text-neutral-400 transition-colors hover:bg-white/[0.07] hover:text-white">
+                <LogOut size={17} />
+              </button>
+            </form>
+          </div>
+        )}
+      </div>
+    </aside>
   );
 }
