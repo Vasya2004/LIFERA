@@ -12,6 +12,7 @@ import {
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
+  Settings,
   Sparkles,
   Target,
   UserRound,
@@ -133,10 +134,11 @@ function NavItem({
   );
 }
 
-export default function Sidebar({ sectionOrder }: { sectionOrder?: unknown }) {
+export default function Sidebar({ sectionOrder, userName }: { sectionOrder?: unknown; userName?: string | null }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useSidebarCollapsed();
   const groups = groupSections(applyOrder(SECTIONS, sectionOrder));
+  const initial = (userName?.trim().charAt(0) || "?").toUpperCase();
 
   return (
     <aside
@@ -182,20 +184,49 @@ export default function Sidebar({ sectionOrder }: { sectionOrder?: unknown }) {
         ))}
       </nav>
 
-      {/* Низ: выход */}
-      <div className={`pb-3 ${collapsed ? "flex flex-col items-center px-2" : "px-3"}`}>
-        <form action={signOut}>
-          {collapsed ? (
-            <button type="submit" title="Выйти" aria-label="Выйти" className={`flex h-11 w-11 items-center justify-center rounded-2xl transition-colors ${IDLE}`}>
-              <LogOut size={19} />
-            </button>
-          ) : (
-            <button type="submit" className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-2 text-[13px] font-medium transition-colors ${IDLE}`}>
-              <LogOut size={17} className="shrink-0" />
-              Выйти
-            </button>
-          )}
-        </form>
+      {/* Низ: профиль, настройки, выход */}
+      <div className={`pb-3 ${collapsed ? "flex flex-col items-center gap-1.5 px-2" : "px-3"}`}>
+        {collapsed ? (
+          <>
+            <Link
+              href="/settings"
+              title="Настройки"
+              aria-label="Настройки"
+              className={`flex h-11 w-11 items-center justify-center rounded-2xl transition-colors ${pathname.startsWith("/settings") ? ACTIVE : IDLE}`}
+            >
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-neutral-950 text-xs font-medium text-white">{initial}</span>
+            </Link>
+            <form action={signOut}>
+              <button type="submit" title="Выйти" aria-label="Выйти" className={`flex h-11 w-11 items-center justify-center rounded-2xl transition-colors ${IDLE}`}>
+                <LogOut size={19} />
+              </button>
+            </form>
+          </>
+        ) : (
+          <div className="flex items-center gap-1">
+            <Link
+              href="/settings"
+              aria-current={pathname.startsWith("/settings") ? "page" : undefined}
+              className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-2xl px-2.5 py-2 transition-colors ${pathname.startsWith("/settings") ? ACTIVE : IDLE}`}
+            >
+              <span
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-medium ${
+                  pathname.startsWith("/settings") ? "bg-white text-neutral-950" : "bg-neutral-950 text-white"
+                }`}
+                aria-hidden="true"
+              >
+                {initial}
+              </span>
+              <span className="truncate text-[13px] font-medium">{userName || "Настройки"}</span>
+              <Settings size={15} className="ml-auto shrink-0 opacity-60" aria-hidden="true" />
+            </Link>
+            <form action={signOut}>
+              <button type="submit" title="Выйти" aria-label="Выйти" className={`flex h-10 w-10 items-center justify-center rounded-2xl transition-colors ${IDLE}`}>
+                <LogOut size={17} />
+              </button>
+            </form>
+          </div>
+        )}
       </div>
     </aside>
   );

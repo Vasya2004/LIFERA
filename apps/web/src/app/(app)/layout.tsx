@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import MobileNav from "@/components/MobileNav";
 import QuickAdd from "@/components/QuickAdd";
 import Sidebar from "@/components/Sidebar";
-import TopBar from "@/components/TopBar";
+import SectionTabs from "@/components/SectionTabs";
 import { characterName } from "@/lib/character";
 import { SIDEBAR_ORDER_KEY } from "@/lib/sidebar-order";
 
@@ -30,21 +30,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // На телефоне боковая панель скрыта: вместо неё нижняя панель и кнопка быстрой записи.
   // h-dvh: высота по видимой области, чтобы нижняя панель не пряталась под панелью адреса в Safari.
   return (
-    <div
-      className="flex h-dvh gap-2.5 overflow-hidden bg-[#e4e5e8] md:p-2.5"
-      style={{ "--nav-accent": "#1f5bff" } as React.CSSProperties}
-    >
+    <div className="flex h-dvh gap-2.5 overflow-hidden bg-[#e4e5e8] md:p-2.5">
       <div className="hidden h-full md:flex">
-        <Sidebar sectionOrder={orderSetting?.value} />
+        <Sidebar sectionOrder={orderSetting?.value} userName={userName} />
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-2.5">
-        <div className="hidden md:block">
-          <TopBar userName={userName} userEmail={user?.email ?? null} lifeAreas={lifeAreas ?? []} />
-        </div>
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-white pb-[calc(4rem+env(safe-area-inset-bottom))] md:rounded-[1.75rem] md:pb-0">
-          {children}
-        </main>
-      </div>
+      <main className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-white pb-[calc(4rem+env(safe-area-inset-bottom))] md:rounded-[1.75rem] md:pb-0">
+        <SectionTabs lifeAreas={lifeAreas ?? []} />
+        {children}
+      </main>
       <MobileNav sectionOrder={orderSetting?.value} />
       <QuickAdd />
     </div>
