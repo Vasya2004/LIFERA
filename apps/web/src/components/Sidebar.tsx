@@ -22,6 +22,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { signOut } from "@/app/(app)/areas/actions";
+import SideTooltip from "@/components/ui/SideTooltip";
 import { useSidebarCollapsed } from "@/hooks/useSidebarCollapsed";
 import { applyOrder } from "@/lib/sidebar-order";
 import { groupSections } from "@/lib/sidebar-groups";
@@ -121,15 +122,16 @@ function NavItem({
 }) {
   if (collapsed) {
     return (
-      <Link
-        href={href}
-        title={label}
-        aria-label={label}
-        aria-current={active ? "page" : undefined}
-        className={`flex h-11 w-11 items-center justify-center rounded-2xl transition-[background-color,color,transform] ${FOCUS} ${active ? ACTIVE : IDLE}`}
-      >
-        <Icon size={19} className="shrink-0" />
-      </Link>
+      <SideTooltip label={label}>
+        <Link
+          href={href}
+          aria-label={label}
+          aria-current={active ? "page" : undefined}
+          className={`flex h-11 w-11 items-center justify-center rounded-2xl transition-[background-color,color,transform] ${FOCUS} ${active ? ACTIVE : IDLE}`}
+        >
+          <Icon size={19} className="shrink-0" />
+        </Link>
+      </SideTooltip>
     );
   }
   return (
@@ -235,18 +237,21 @@ export default function Sidebar({ sectionOrder, userName }: { sectionOrder?: unk
       <div className={`pb-3 ${collapsed ? "flex flex-col items-center gap-1.5 px-2" : "px-3"}`}>
         {collapsed ? (
           <>
-            <Link
-              href="/settings"
-              title="Настройки"
-              aria-label="Настройки"
-              className={`flex h-11 w-11 items-center justify-center rounded-2xl transition-colors ${pathname.startsWith("/settings") ? ACTIVE : IDLE}`}
-            >
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-neutral-950 text-xs font-medium text-white">{initial}</span>
-            </Link>
+            <SideTooltip label="Настройки">
+              <Link
+                href="/settings"
+                aria-label="Настройки"
+                className={`flex h-11 w-11 items-center justify-center rounded-2xl transition-colors ${pathname.startsWith("/settings") ? ACTIVE : IDLE}`}
+              >
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-neutral-950 text-xs font-medium text-white">{initial}</span>
+              </Link>
+            </SideTooltip>
             <form action={signOut}>
-              <button type="submit" title="Выйти" aria-label="Выйти" className={`flex h-11 w-11 items-center justify-center rounded-2xl transition-colors ${IDLE}`}>
-                <LogOut size={19} />
-              </button>
+              <SideTooltip label="Выйти">
+                <button type="submit" aria-label="Выйти" className={`flex h-11 w-11 items-center justify-center rounded-2xl transition-colors ${IDLE}`}>
+                  <LogOut size={19} />
+                </button>
+              </SideTooltip>
             </form>
           </>
         ) : (
