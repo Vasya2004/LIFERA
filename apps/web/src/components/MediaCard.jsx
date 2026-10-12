@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import CardActions from '@/components/CardActions';
+import UserMediaImage from '@/components/UserMediaImage';
 import { useCardInteraction } from '@/hooks/useCardInteraction';
 
 const TYPE_LABELS = {
@@ -22,7 +23,7 @@ export default function MediaCard({ entry, onEdit, onDelete }) {
       {...bindCard}
     >
       {entry.cover_url ? (
-        <img
+        <UserMediaImage
           src={entry.cover_url}
           alt={entry.title}
           className="absolute inset-0 h-full w-full object-cover"
