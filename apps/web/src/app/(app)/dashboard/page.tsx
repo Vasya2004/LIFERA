@@ -50,7 +50,7 @@ export default async function DashboardPage() {
           <Link key={key} href={href} className="group rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-md">
             <div className="flex items-start justify-between gap-4">
               <div className={`flex h-11 w-11 items-center justify-center rounded-2xl ${tone}`}><Icon size={21} /></div>
-              <span className="text-sm text-neutral-400 transition group-hover:text-neutral-700">Открыть →</span>
+              <span className="text-sm text-neutral-400 transition group-hover:text-neutral-700">Открыть</span>
             </div>
             <p className="mt-7 text-sm text-neutral-500">{title}</p>
             <p className="mt-1 text-3xl font-semibold tracking-tight text-neutral-950">{values[key]}</p>
