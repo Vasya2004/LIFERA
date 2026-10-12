@@ -36,7 +36,7 @@ export default async function DashboardPage() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-5 py-8 sm:px-8 lg:px-12 lg:py-11">
+    <div className="flex flex-col gap-8">
       <header className="relative overflow-hidden rounded-[2rem] bg-[#111318] px-6 py-8 text-white shadow-[0_18px_50px_rgba(17,19,24,0.16)] sm:px-8 sm:py-10">
         <div className="absolute -right-24 -top-28 h-72 w-72 rounded-full bg-orange-500/20 blur-3xl" />
         <div className="absolute -bottom-32 right-32 h-64 w-64 rounded-full bg-violet-500/15 blur-3xl" />

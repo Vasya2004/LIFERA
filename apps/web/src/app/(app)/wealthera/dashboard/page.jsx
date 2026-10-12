@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useAccounts, useHoldings, useAllMovements } from '@/hooks/useWealthera';
 
+import PageHeader from '@/components/ui/PageHeader';
 function formatMoney(amount, currency) {
   return new Intl.NumberFormat('ru-RU', {
     style: 'currency',
@@ -76,7 +77,7 @@ export default function WealtheraDashboardPage() {
 
   return (
     <div>
-      <div className="mb-8"><p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-neutral-400">Финансовая картина</p><h1 className="text-3xl font-semibold tracking-[-0.035em]">Капитал</h1></div>
+      <PageHeader title="Капитал" />
 
       {isLoading ? (
         <p className="text-sm text-neutral-500">Загрузка…</p>

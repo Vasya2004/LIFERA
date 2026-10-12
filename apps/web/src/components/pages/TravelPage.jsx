@@ -22,7 +22,7 @@ export default function TravelPage() {
 
   return (
     <PageContainer className="py-1 sm:py-2 lg:py-3">
-      <PageHeader title="ПУТЕШЕСТВИЯ" onAdd={modal.openCreate} />
+      <PageHeader title="Путешествия" onAdd={modal.openCreate} />
 
       <PageContent
         isLoading={isLoading}

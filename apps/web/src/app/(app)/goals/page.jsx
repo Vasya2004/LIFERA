@@ -13,6 +13,7 @@ import { areaLabel } from '@/lib/goals-catalog';
 import { formatNumber, goalProgress, isOverdue } from '@/lib/goals-progress';
 import { todayISO } from '@/lib/doit-dates';
 
+import PageHeader from '@/components/ui/PageHeader';
 const FILTERS = [
   ['active', 'Идут'],
   ['achieved', 'Достигнутые'],
@@ -204,12 +205,11 @@ export default function GoalsPage() {
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between gap-4">
-        <h1 className="text-[28px] font-medium leading-tight tracking-tight sm:text-[32px]">Цели</h1>
+      <PageHeader title="Цели">
         <button type="button" onClick={() => setModal('goal')} className={`${BUTTON.primary} ${BUTTON_SIZE.md}`}>
           <Plus size={16} /> Добавить цель
         </button>
-      </div>
+      </PageHeader>
 
       {(hasError || error) && (
         <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -232,7 +232,7 @@ export default function GoalsPage() {
               {goals.length === 0 ? 'Пока нет целей. Добавьте первую.' : 'В этом списке пока пусто.'}
             </p>
           ) : (
-            <ul className="space-y-3">
+            <ul className="space-y-4">
               {visibleGoals.map((goal) => (
                 <GoalCard
                   key={goal.id}

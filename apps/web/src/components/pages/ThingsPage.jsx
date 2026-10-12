@@ -40,7 +40,7 @@ export default function ThingsPage() {
 
   return (
     <PageContainer className="py-1 sm:py-2 lg:py-3">
-      <PageHeader title="ВЕЩИ" onAdd={modal.openCreate} />
+      <PageHeader title="Вещи" onAdd={modal.openCreate} />
 
       {entries.length > 0 && (
         <FilterTabs items={CATEGORY_FILTERS} activeKey={filter} onChange={setFilter} />

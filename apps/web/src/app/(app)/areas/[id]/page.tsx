@@ -85,7 +85,7 @@ export default async function AreaDetailPage({
   const createCustomFieldForArea = createCustomField.bind(null, id);
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-10">
+    <div className="max-w-xl">
       <Link href="/areas" className="text-sm underline">
         ← Все области
       </Link>

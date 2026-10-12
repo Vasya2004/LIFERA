@@ -10,6 +10,8 @@ import { clearArchiveItemsCache, useArchiveItems } from '@/hooks/useArchive';
 import { useSkills } from '@/hooks/useSkills';
 import { STATUS_ORDER, TYPES, matchesQuery, plural, statusLabel, typeDef } from '@/lib/archive-catalog';
 
+import PageHeader from '@/components/ui/PageHeader';
+import { BUTTON, BUTTON_SIZE } from '@/components/ui/styles';
 const ICONS = { book: Book, podcast: Mic, note: StickyNote, knowledge: Lightbulb };
 
 function formatDay(day) {
@@ -166,16 +168,11 @@ export default function ArchivePage() {
 
   return (
     <div>
-      <div className="mb-8 flex items-end justify-between gap-4">
-        <div><p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-neutral-400">Знания и заметки</p><h1 className="text-3xl font-semibold tracking-[-0.035em]">Архив</h1></div>
-        <button
-          type="button"
-          onClick={() => setModal({ type: tab })}
-          className="flex items-center gap-2 rounded-2xl bg-neutral-950 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-neutral-800"
-        >
+      <PageHeader title="Архив">
+        <button type="button" onClick={() => setModal({ type: tab })} className={`${BUTTON.primary} ${BUTTON_SIZE.md}`}>
           <Plus size={16} /> {def?.addLabel}
         </button>
-      </div>
+      </PageHeader>
 
       <SegmentedTabs
         className="mb-4"
@@ -244,7 +241,7 @@ export default function ArchivePage() {
           ))}
         </ul>
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-4">
           {visible.map((item) => (
             <ConsumableCard
               key={item.id}

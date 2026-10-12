@@ -19,6 +19,7 @@ import {
 } from '@/lib/health-scores';
 import { WEEKDAY_LABELS, daysAgoISO, todayISO } from '@/lib/doit-dates';
 
+import PageHeader from '@/components/ui/PageHeader';
 const MODALS = {
   sleep: { title: 'Записать сон', Form: SleepForm },
   meal: { title: 'Добавить еду', Form: MealForm },
@@ -134,12 +135,11 @@ export default function HealthPage() {
 
   return (
     <div>
-      <div className="mb-8 flex items-end justify-between gap-4">
-        <div><p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-neutral-400">Самочувствие и восстановление</p><h1 className="text-3xl font-semibold tracking-[-0.035em]">Здоровье</h1></div>
+      <PageHeader title="Здоровье">
         <span className="text-sm text-neutral-500">
           {weekdayLabel(today)}, {new Date(`${today}T00:00:00`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}
         </span>
-      </div>
+      </PageHeader>
 
       {hasError && (
         <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -147,7 +147,7 @@ export default function HealthPage() {
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Stat
           label="Сон"
           value={sleepHours != null ? formatHours(sleepHours) : '—'}
@@ -192,8 +192,8 @@ export default function HealthPage() {
       {isLoading ? (
         <p className="text-sm text-neutral-500">Загрузка…</p>
       ) : (
-        <div className="space-y-3">
-          <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
             <Section title="Сон за неделю">
               <div className="flex h-24 gap-2">
                 {week.map(({ day, hours }) => (

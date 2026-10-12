@@ -1,13 +1,16 @@
 import AiAccessSettings from "@/components/AiAccessSettings";
 import SidebarOrderSettings from "@/components/SidebarOrderSettings";
+import PageHeader from "@/components/ui/PageHeader";
 
 export default function SettingsPage() {
   return (
-    <div className="mx-auto max-w-xl px-4 pb-10 pt-8">
-      <h1 className="mb-6 text-[28px] font-medium leading-tight tracking-tight">Настройки</h1>
+    <div className="max-w-xl">
+      <PageHeader title="Настройки" />
 
-      <AiAccessSettings />
-      <SidebarOrderSettings />
+      <div className="flex flex-col gap-6">
+        <AiAccessSettings />
+        <SidebarOrderSettings />
+      </div>
     </div>
   );
 }

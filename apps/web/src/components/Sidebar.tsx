@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
@@ -100,6 +101,7 @@ export const SECTIONS: Section[] = [
   },
 ];
 
+const FOCUS = "focus-visible:outline-offset-[-2px] active:scale-[0.985]";
 const ACTIVE = "bg-neutral-950 text-white";
 const IDLE = "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950";
 
@@ -124,7 +126,7 @@ function NavItem({
         title={label}
         aria-label={label}
         aria-current={active ? "page" : undefined}
-        className={`flex h-11 w-11 items-center justify-center rounded-2xl transition-colors ${active ? ACTIVE : IDLE}`}
+        className={`flex h-11 w-11 items-center justify-center rounded-2xl transition-[background-color,color,transform] ${FOCUS} ${active ? ACTIVE : IDLE}`}
       >
         <Icon size={19} className="shrink-0" />
       </Link>
@@ -134,7 +136,7 @@ function NavItem({
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`flex items-center gap-3 rounded-2xl px-3.5 py-2 text-[13px] font-medium transition-colors ${active ? ACTIVE : IDLE}`}
+      className={`flex items-center gap-3 rounded-2xl px-3.5 py-2 text-[13px] font-medium transition-[background-color,color,transform] ${FOCUS} ${active ? ACTIVE : IDLE}`}
     >
       <Icon size={17} className="shrink-0" />
       <span className="truncate">{label}</span>
@@ -147,6 +149,12 @@ export default function Sidebar({ sectionOrder, userName }: { sectionOrder?: unk
   const [collapsed, setCollapsed] = useSidebarCollapsed();
   const groups = groupSections(applyOrder(SECTIONS, sectionOrder));
   const initial = (userName?.trim().charAt(0) || "?").toUpperCase();
+  const nav = useRef<HTMLElement>(null);
+
+  // Если разделов больше, чем влезает по высоте, активный всегда виден
+  useEffect(() => {
+    nav.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+  }, [pathname, collapsed]);
 
   return (
     <aside
@@ -172,9 +180,9 @@ export default function Sidebar({ sectionOrder, userName }: { sectionOrder?: unk
       </div>
 
       {/* Разделы по группам */}
-      <nav className={`min-h-0 flex-1 overflow-y-auto pb-3 pt-2 ${collapsed ? "flex flex-col items-center gap-1 px-2" : "px-3"}`}>
+      <nav ref={nav} className={`min-h-0 flex-1 overflow-y-auto pb-3 pt-2 ${collapsed ? "flex flex-col items-center gap-1 px-2" : "px-3"}`}>
         {groups.map((group, index) => (
-          <div key={group.title} className={collapsed ? "flex flex-col items-center gap-1" : "flex flex-col gap-0.5"}>
+          <div key={group.title} className={`${collapsed ? "flex flex-col items-center gap-1" : "flex flex-col gap-0.5"} ${index > 0 ? (collapsed ? "mt-3" : "mt-3") : ""}`}>
             <div className={collapsed ? "flex flex-col items-center gap-1" : "flex flex-col gap-0.5"}>
               {index === 0 && <NavItem href="/dashboard" label="Главная" icon={Home} active={pathname === "/dashboard"} collapsed={collapsed} />}
               {group.items.map((section) => (

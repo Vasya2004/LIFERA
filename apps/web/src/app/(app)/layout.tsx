@@ -3,6 +3,7 @@ import MobileNav from "@/components/MobileNav";
 import QuickAdd from "@/components/QuickAdd";
 import Sidebar from "@/components/Sidebar";
 import SectionTabs from "@/components/SectionTabs";
+import PageFrame from "@/components/ui/PageFrame";
 import { characterName } from "@/lib/character";
 import { SIDEBAR_ORDER_KEY } from "@/lib/sidebar-order";
 
@@ -36,7 +37,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </div>
       <main className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-white pb-[calc(4rem+env(safe-area-inset-bottom))] md:rounded-[1.75rem] md:pb-0">
         <SectionTabs lifeAreas={lifeAreas ?? []} />
-        {children}
+        <PageFrame>{children}</PageFrame>
       </main>
       <MobileNav sectionOrder={orderSetting?.value} />
       <QuickAdd />

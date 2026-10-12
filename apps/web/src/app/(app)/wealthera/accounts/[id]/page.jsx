@@ -7,6 +7,8 @@ import { useAccounts } from '@/hooks/useWealthera';
 import { useMovements, useMovementMutations } from '@/hooks/useWealthera';
 import WealtheraModal from '@/components/wealthera/WealtheraModal';
 
+import PageHeader from '@/components/ui/PageHeader';
+import { BUTTON, BUTTON_SIZE } from '@/components/ui/styles';
 function formatMoney(amount, currency) {
   return new Intl.NumberFormat('ru-RU', {
     style: 'currency',
@@ -134,23 +136,20 @@ export default function AccountMovementsPage({ params }) {
         Все счета
       </Link>
 
-      <div className="mb-8 flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-[-0.035em]">{account?.name ?? 'Счёт'}</h1>
-          {account && (
-            <p className="mt-1 text-sm text-neutral-500">
+      <PageHeader
+        title={account?.name ?? 'Счёт'}
+        subtitle={
+          account && (
+            <>
               Текущий баланс: <span className="font-medium text-neutral-900">{formatMoney(account.balance, account.currency)}</span>
-            </p>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={() => setFormOpen(true)}
-          className="rounded-lg bg-black px-3 py-2 text-sm text-white"
-        >
+            </>
+          )
+        }
+      >
+        <button type="button" onClick={() => setFormOpen(true)} className={`${BUTTON.primary} ${BUTTON_SIZE.md}`}>
           + Движение
         </button>
-      </div>
+      </PageHeader>
 
       {isLoading ? (
         <p className="text-sm text-neutral-500">Загрузка…</p>

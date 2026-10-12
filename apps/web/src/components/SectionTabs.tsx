@@ -16,7 +16,7 @@ export default function SectionTabs({ lifeAreas }: { lifeAreas?: LifeAreaLink[] 
   const active = tabs.find((tab) => isTabActive(pathname, tab.href));
 
   return (
-    <div className="sticky top-0 z-20 bg-white px-5 pb-4 pt-4 sm:px-8">
+    <div className="sticky top-0 z-20 bg-white px-5 pt-4 sm:px-8 lg:px-10">
       <SegmentedTabs
         ariaLabel="Страницы раздела"
         items={tabs.map((tab) => ({ key: tab.href, label: tab.label, href: tab.href }))}

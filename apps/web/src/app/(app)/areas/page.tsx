@@ -1,6 +1,7 @@
 import Link from "next/link";
+import PageHeader from "@/components/ui/PageHeader";
 import { createClient } from "@/lib/supabase/server";
-import { createLifeArea, signOut } from "./actions";
+import { createLifeArea } from "./actions";
 
 export default async function AreasPage() {
   const supabase = await createClient();
@@ -11,19 +12,8 @@ export default async function AreasPage() {
     .order("created_at", { ascending: true });
 
   return (
-    <div className="mx-auto max-w-4xl px-5 py-8 sm:px-8 lg:py-11">
-      <div className="mb-8 flex items-end justify-between gap-4">
-        <div>
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-neutral-400">Структура LIFERA</p>
-          <h1 className="text-3xl font-semibold tracking-[-0.035em]">Мои области жизни</h1>
-          <p className="mt-2 text-sm text-neutral-500">Создавайте собственные пространства для важных частей жизни.</p>
-        </div>
-        <form action={signOut}>
-          <button type="submit" className="rounded-xl px-3 py-2 text-sm text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900">
-            Выйти
-          </button>
-        </form>
-      </div>
+    <div>
+      <PageHeader title="Области жизни" subtitle="Создавайте собственные пространства для важных частей жизни." />
 
       <form action={createLifeArea} className="mb-8 flex gap-2 rounded-2xl border border-neutral-200 bg-neutral-50 p-2 shadow-sm">
         <input

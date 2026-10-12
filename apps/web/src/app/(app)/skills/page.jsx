@@ -21,6 +21,8 @@ import {
 } from '@/lib/skills-catalog';
 import { todayISO } from '@/lib/doit-dates';
 
+import PageHeader from '@/components/ui/PageHeader';
+import { BUTTON, BUTTON_SIZE } from '@/components/ui/styles';
 function formatDay(day) {
   return new Date(`${day}T00:00:00`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
 }
@@ -272,18 +274,13 @@ export default function SkillsPage() {
 
   return (
     <div>
-      <div className="mb-8 flex items-end justify-between gap-4">
-        <div><p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-neutral-400">Практика и развитие</p><h1 className="text-3xl font-semibold tracking-[-0.035em]">Навыки</h1></div>
-        <button
-          type="button"
-          onClick={() => setModal('skill')}
-          className="flex items-center gap-2 rounded-2xl bg-neutral-950 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-neutral-800"
-        >
+      <PageHeader title="Навыки">
+        <button type="button" onClick={() => setModal('skill')} className={`${BUTTON.primary} ${BUTTON_SIZE.md}`}>
           <Plus size={16} /> Добавить навык
         </button>
-      </div>
+      </PageHeader>
 
-      <div className="mb-4 grid grid-cols-3 gap-3">
+      <div className="mb-5 grid grid-cols-3 gap-4">
         <Stat label="Часов за 30 дней" value={formatHours(totals.last30)} />
         <Stat label="Практика за неделю" value={formatSpan(totals.last7)} />
         <Stat label="Активных навыков" value={totals.active} />
@@ -309,7 +306,7 @@ export default function SkillsPage() {
           {skills.length === 0 ? 'Пока нет навыков. Добавьте первый.' : 'В этом списке пока пусто.'}
         </p>
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-4">
           {visible.map((skill) => {
             const data = bySkill.get(skill.id);
             return (

@@ -7,6 +7,8 @@ import { useAccounts, useAccountMutations } from '@/hooks/useWealthera';
 import { useMovementMutations } from '@/hooks/useWealthera';
 import WealtheraModal from '@/components/wealthera/WealtheraModal';
 
+import PageHeader from '@/components/ui/PageHeader';
+import { BUTTON, BUTTON_SIZE } from '@/components/ui/styles';
 const ACCOUNT_TYPES = [
   { value: 'cash', label: 'Наличные' },
   { value: 'bank', label: 'Банковский счёт' },
@@ -225,20 +227,19 @@ export default function WealtheraAccountsPage() {
 
   return (
     <div>
-      <div className="mb-8 flex items-end justify-between gap-4">
-        <div><p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-neutral-400">Деньги и движение</p><h1 className="text-3xl font-semibold tracking-[-0.035em]">Счета</h1></div>
+      <PageHeader title="Счета">
         <button
           type="button"
           onClick={() => {
             setEditAccount(null);
             setFormOpen(true);
           }}
-          className="flex items-center gap-1.5 rounded-lg bg-black px-3 py-2 text-sm text-white"
+          className={`${BUTTON.primary} ${BUTTON_SIZE.md}`}
         >
           <Plus size={16} />
           Добавить счёт
         </button>
-      </div>
+      </PageHeader>
 
       {isLoading ? (
         <p className="text-sm text-neutral-500">Загрузка…</p>

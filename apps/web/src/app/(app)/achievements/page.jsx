@@ -9,6 +9,7 @@ import { clearGoalsCache, useAchievements } from '@/hooks/useGoals';
 import { achievementApi } from '@/lib/goals';
 import { areaLabel } from '@/lib/goals-catalog';
 
+import PageHeader from '@/components/ui/PageHeader';
 function formatDay(day) {
   return new Date(`${day}T00:00:00`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
 }
@@ -40,12 +41,11 @@ export default function AchievementsPage() {
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between gap-4">
-        <h1 className="text-[28px] font-medium leading-tight tracking-tight sm:text-[32px]">Достижения</h1>
+      <PageHeader title="Достижения">
         <button type="button" onClick={() => setOpen(true)} className={`${BUTTON.primary} ${BUTTON_SIZE.md}`}>
           <Plus size={16} /> Своё достижение
         </button>
-      </div>
+      </PageHeader>
 
       {(query.isError || error) && (
         <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">

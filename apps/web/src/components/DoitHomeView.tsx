@@ -219,7 +219,7 @@ export default function DoitHomeView({
 
   return (
     <div className="hb-root">
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pb-24 pt-6">
+      <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-5 pb-10 pt-6 sm:px-8">
         {celebrate && <Confetti seed={logs.length} />}
 
         <header className="flex items-start gap-3">

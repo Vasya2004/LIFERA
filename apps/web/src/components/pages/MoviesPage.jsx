@@ -14,7 +14,7 @@ const TABS = [
 function CinemaArchive() {
   return (
     <MediaArchivePage
-      title="КИНО"
+      title="Кино"
       tabs={TABS}
       defaultTab="all"
     />
