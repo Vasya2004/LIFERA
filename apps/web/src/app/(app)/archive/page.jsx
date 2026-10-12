@@ -47,7 +47,7 @@ function ConsumableCard({ item, derivedCount, activeTag, onPickTag, onEdit }) {
   ].filter(Boolean);
 
   return (
-    <li className="flex gap-3 rounded-xl border p-3">
+    <li className="flex gap-4 rounded-3xl border border-neutral-200 bg-white p-4 shadow-[0_8px_30px_rgba(24,24,27,0.04)]">
       <div className="flex h-16 w-11 shrink-0 items-center justify-center rounded-md border bg-neutral-50 text-neutral-400">
         {item.cover_url ? (
           <UserMediaImage src={item.cover_url} alt="" className="h-full w-full rounded-md object-cover" />
@@ -165,18 +165,18 @@ export default function ArchivePage() {
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Архив</h1>
+      <div className="mb-8 flex items-end justify-between gap-4">
+        <div><p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-neutral-400">Знания и заметки</p><h1 className="text-3xl font-semibold tracking-[-0.035em]">Архив</h1></div>
         <button
           type="button"
           onClick={() => setModal({ type: tab })}
-          className="flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm transition-colors hover:bg-neutral-50"
+          className="flex items-center gap-2 rounded-2xl bg-neutral-950 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-neutral-800"
         >
           <Plus size={16} /> {def?.addLabel}
         </button>
       </div>
 
-      <div className="mb-3 flex flex-wrap gap-2">
+      <div className="mb-4 flex w-fit max-w-full flex-wrap gap-1 rounded-2xl border border-neutral-200 bg-neutral-50 p-1.5">
         {TYPES.map((type) => (
           <button
             key={type.key}
@@ -187,8 +187,8 @@ export default function ArchivePage() {
               setTag(null);
               setSearch('');
             }}
-            className={`rounded-lg border px-3 py-1.5 text-sm ${
-              tab === type.key && !searching ? 'border-black bg-black text-white' : 'hover:bg-neutral-50'
+            className={`rounded-xl px-3.5 py-2 text-sm font-medium transition ${
+              tab === type.key && !searching ? 'bg-neutral-950 text-white shadow-sm' : 'text-neutral-500 hover:bg-white hover:text-neutral-900'
             }`}
           >
             {type.tab}
@@ -196,7 +196,7 @@ export default function ArchivePage() {
         ))}
       </div>
 
-      <div className="mb-3 flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
+      <div className="mb-4 flex items-center gap-2.5 rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm shadow-sm focus-within:border-neutral-400">
         <Search size={16} className="shrink-0 text-neutral-400" />
         <input
           value={search}

@@ -76,7 +76,7 @@ export default function WealtheraDashboardPage() {
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-semibold">WEALTHERA</h1>
+      <div className="mb-8"><p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-neutral-400">Финансовая картина</p><h1 className="text-3xl font-semibold tracking-[-0.035em]">WEALTHERA</h1></div>
 
       {isLoading ? (
         <p className="text-sm text-neutral-500">Загрузка…</p>
@@ -97,7 +97,7 @@ export default function WealtheraDashboardPage() {
           {currencyRows.map((row) => {
             const sparkline = buildSparklinePoints(movementsByCurrency.get(row.currency) ?? []);
             return (
-              <div key={row.currency} className="rounded-xl border p-4">
+              <div key={row.currency} className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-[0_8px_30px_rgba(24,24,27,0.04)]">
                 <div className="flex items-center justify-between">
                   <p className="text-sm text-neutral-500">Капитал в {row.currency}</p>
                   <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-neutral-500">
@@ -127,10 +127,10 @@ export default function WealtheraDashboardPage() {
       )}
 
       <div className="mt-6 flex gap-3 text-sm">
-        <Link href="/wealthera/accounts" className="rounded-lg border px-3 py-2">
+        <Link href="/wealthera/accounts" className="rounded-xl border border-neutral-200 bg-white px-4 py-2.5 font-medium shadow-sm transition hover:border-neutral-300 hover:shadow-md">
           Счета
         </Link>
-        <Link href="/wealthera/portfolio" className="rounded-lg border px-3 py-2">
+        <Link href="/wealthera/portfolio" className="rounded-xl border border-neutral-200 bg-white px-4 py-2.5 font-medium shadow-sm transition hover:border-neutral-300 hover:shadow-md">
           Портфель
         </Link>
       </div>
