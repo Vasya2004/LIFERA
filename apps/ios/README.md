@@ -17,6 +17,10 @@ RLS-политики — общие (`supabase/migrations`), UI пока мин�
    ```
 3. Открой `Lifera.xcodeproj` в Xcode и запусти на симуляторе.
 
+Публичные параметры Supabase задаются в `project.yml` как build settings и попадают
+в `Info.plist`; Swift-код от конкретного проекта не зависит. Для другого окружения
+переопредели `SUPABASE_URL` и `SUPABASE_ANON_KEY` в настройках target/configuration.
+
 При первой сборке Xcode подтянет Swift-пакет `supabase-swift` через SPM —
 нужен интернет.
 
@@ -26,3 +30,7 @@ RLS-политики — общие (`supabase/migrations`), UI пока мин�
   (`apps/web/src/app/areas/[id]/page.tsx`), в iOS ещё нет.
 - Редактирование/удаление записей и областей.
 - Оффлайн-режим и кеширование.
+
+## Проверка
+
+После `xcodegen generate` unit-тесты моделей доступны в схеме `LiferaTests`.

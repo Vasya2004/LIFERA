@@ -20,11 +20,12 @@ const CATEGORY_FILTERS = [
   { key: 'sport', label: 'Спорт' },
   { key: 'creative', label: 'Творческие' },
 ];
+const EMPTY_ENTRIES = [];
 
 export default function ActivitiesPage() {
   const [filter, setFilter] = useState('all');
   const { data, isLoading, isError, error, refetch, setData } = useActivityEntries();
-  const entries = data ?? [];
+  const entries = data ?? EMPTY_ENTRIES;
   const { remove } = useActivityMutations();
   const modal = useEditModal();
 

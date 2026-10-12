@@ -1,0 +1,9 @@
+{
+  "name": "lifera",
+  "private": true,
+  "scripts": {
+    "check": "npm run check:web && npm run check:mcp",
+    "check:web": "npm --prefix apps/web run check",
+    "check:mcp": "npm --prefix apps/mcp run check"
+  }
+}

@@ -29,12 +29,15 @@ export default function AddActivityModal({ open, onClose, onSaved, editEntry }) 
 
   useEffect(() => {
     if (!open) return;
-    setError(null);
-    if (editEntry) {
-      setForm({ ...editEntry });
-    } else {
-      setForm({ activity_date: format(new Date(), 'yyyy-MM-dd'), category: 'extreme' });
-    }
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setError(null);
+      setForm(editEntry
+        ? { ...editEntry }
+        : { activity_date: format(new Date(), 'yyyy-MM-dd'), category: 'extreme' });
+    });
+    return () => { cancelled = true; };
   }, [open, editEntry]);
 
   function set(key, val) {

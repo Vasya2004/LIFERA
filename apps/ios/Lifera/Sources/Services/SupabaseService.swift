@@ -2,12 +2,21 @@ import Foundation
 import Supabase
 
 enum SupabaseConfig {
-    static let url = URL(string: "https://bhawpttoahwnjeznwsyi.supabase.co")!
+    static let url: URL = {
+        guard
+            let value = Bundle.main.object(forInfoDictionaryKey: "SupabaseURL") as? String,
+            let url = URL(string: value)
+        else { fatalError("SupabaseURL не задан в конфигурации приложения") }
+        return url
+    }()
 
-    // Публичный anon-ключ проекта LIFERA. Не секрет — доступ к данным
-    // ограничивается политиками RLS на стороне базы, а не этим ключом.
-    static let anonKey =
-        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJoYXdwdHRvYWh3bmplem53c3lpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA0MDY4MjAsImV4cCI6MjEwNTk4MjgyMH0.MedNlfno7bWNHD6pFcdZRSj4tmhiG_qemAE8pQsbT2s"
+    // Anon key публичный; безопасность пользовательских данных обеспечивает RLS.
+    static let anonKey: String = {
+        guard let value = Bundle.main.object(forInfoDictionaryKey: "SupabaseAnonKey") as? String,
+              !value.isEmpty
+        else { fatalError("SupabaseAnonKey не задан в конфигурации приложения") }
+        return value
+    }()
 }
 
 let supabase = SupabaseClient(

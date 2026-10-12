@@ -8,12 +8,57 @@ function pick(data, fields) {
   const result = {};
   for (const field of fields) {
     if (data[field] === undefined) continue;
-    const value = data[field];
+    const value = field === 'photos'
+      ? (data[field] ?? []).map(toStoredMediaReference)
+      : field === 'cover_url'
+        ? toStoredMediaReference(data[field])
+        : data[field];
     result[field] = value === '' || (typeof value === 'number' && Number.isNaN(value))
       ? null
       : value;
   }
   return result;
+}
+
+function mediaPath(value) {
+  if (typeof value !== 'string' || !value) return null;
+  if (value.startsWith('media:')) return value.slice('media:'.length);
+  const marker = '/storage/v1/object/';
+  const markerIndex = value.indexOf(marker);
+  if (markerIndex === -1) return null;
+  const rest = value.slice(markerIndex + marker.length);
+  const match = rest.match(/^(?:public|sign)\/media\/([^?]+)/);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+function toStoredMediaReference(value) {
+  const path = mediaPath(value);
+  return path ? `media:${path}` : value;
+}
+
+async function resolveMediaRows(rows) {
+  const paths = new Set();
+  for (const row of rows ?? []) {
+    const coverPath = mediaPath(row.cover_url);
+    if (coverPath) paths.add(coverPath);
+    for (const photo of row.photos ?? []) {
+      const photoPath = mediaPath(photo);
+      if (photoPath) paths.add(photoPath);
+    }
+  }
+  if (paths.size === 0) return mapRows(rows);
+
+  const client = requireClient();
+  const requested = [...paths];
+  const { data, error } = await client.storage.from('media').createSignedUrls(requested, 3600);
+  await assertNoError(error);
+  const signed = new Map(requested.map((path, index) => [path, data?.[index]?.signedUrl ?? null]));
+  const resolve = (value) => signed.get(mediaPath(value)) || value;
+  return mapRows(rows).map((row) => ({
+    ...row,
+    cover_url: row.cover_url ? resolve(row.cover_url) : row.cover_url,
+    photos: Array.isArray(row.photos) ? row.photos.map(resolve) : row.photos,
+  }));
 }
 
 function mapRow(row) {
@@ -94,7 +139,7 @@ export const mediaApi = {
         .order('watched_date', { ascending: false, nullsFirst: true })
         .order('created_at', { ascending: false }),
     );
-    return mapRows(data);
+    return resolveMediaRows(data);
   },
 
   async listCinema() {
@@ -106,21 +151,21 @@ export const mediaApi = {
         .order('watched_date', { ascending: false, nullsFirst: true })
         .order('created_at', { ascending: false }),
     );
-    return mapRows(data);
+    return resolveMediaRows(data);
   },
 
   async create(payload) {
     const data = await runQuery((client) =>
       client.from('media_entries').insert(pick(payload, MEDIA_FIELDS)).select().single(),
     );
-    return mapRow(data);
+    return (await resolveMediaRows([data]))[0];
   },
 
   async update(id, payload) {
     const data = await runQuery((client) =>
       client.from('media_entries').update(pick(payload, MEDIA_FIELDS)).eq('id', id).select().single(),
     );
-    return mapRow(data);
+    return (await resolveMediaRows([data]))[0];
   },
 
   async remove(id) {
@@ -137,21 +182,21 @@ export const travelApi = {
         .order('travel_date', { ascending: false, nullsFirst: true })
         .order('created_at', { ascending: false }),
     );
-    return mapRows(data);
+    return resolveMediaRows(data);
   },
 
   async create(payload) {
     const data = await runQuery((client) =>
       client.from('travel_entries').insert(pick(payload, TRAVEL_FIELDS)).select().single(),
     );
-    return mapRow(data);
+    return (await resolveMediaRows([data]))[0];
   },
 
   async update(id, payload) {
     const data = await runQuery((client) =>
       client.from('travel_entries').update(pick(payload, TRAVEL_FIELDS)).eq('id', id).select().single(),
     );
-    return mapRow(data);
+    return (await resolveMediaRows([data]))[0];
   },
 
   async remove(id) {
@@ -168,14 +213,14 @@ export const activityApi = {
         .order('activity_date', { ascending: false, nullsFirst: true })
         .order('created_at', { ascending: false }),
     );
-    return mapRows(data);
+    return resolveMediaRows(data);
   },
 
   async create(payload) {
     const data = await runQuery((client) =>
       client.from('activity_entries').insert(pick(payload, ACTIVITY_FIELDS)).select().single(),
     );
-    return mapRow(data);
+    return (await resolveMediaRows([data]))[0];
   },
 
   async update(id, payload) {
@@ -187,7 +232,7 @@ export const activityApi = {
         .select()
         .single(),
     );
-    return mapRow(data);
+    return (await resolveMediaRows([data]))[0];
   },
 
   async remove(id) {
@@ -204,21 +249,21 @@ export const thingApi = {
         .order('item_date', { ascending: false, nullsFirst: true })
         .order('created_at', { ascending: false }),
     );
-    return mapRows(data);
+    return resolveMediaRows(data);
   },
 
   async create(payload) {
     const data = await runQuery((client) =>
       client.from('thing_entries').insert(pick(payload, THING_FIELDS)).select().single(),
     );
-    return mapRow(data);
+    return (await resolveMediaRows([data]))[0];
   },
 
   async update(id, payload) {
     const data = await runQuery((client) =>
       client.from('thing_entries').update(pick(payload, THING_FIELDS)).eq('id', id).select().single(),
     );
-    return mapRow(data);
+    return (await resolveMediaRows([data]))[0];
   },
 
   async remove(id) {
@@ -274,6 +319,7 @@ export async function uploadFile(originalFile) {
   });
   await assertNoError(uploadError);
 
-  const { data } = client.storage.from('media').getPublicUrl(path);
-  return data.publicUrl;
+  const { data: signed, error: signedError } = await client.storage.from('media').createSignedUrl(path, 3600);
+  await assertNoError(signedError);
+  return signed.signedUrl;
 }

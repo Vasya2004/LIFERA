@@ -10,7 +10,8 @@
     "login": "node dist/login.js",
     "import:health": "node dist/import-health.js",
     "export": "node dist/export.js",
-    "test": "node --test dist/"
+    "test": "node --test dist/",
+    "check": "npm run build && npm test"
   },
   "engines": {
     "node": ">=20"

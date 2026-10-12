@@ -41,11 +41,13 @@ test("ссылки на фото берутся из обложек и масс�
     { photo_url: "https://example.com/c.png", cover_url: "" },
     { cover_url: null, photos: null },
     { cover_url: "/относительный/путь.jpg" },
+    { cover_url: "media:u/private.jpg" },
   ]);
   assert.deepEqual(urls.sort(), [
     "https://example.com/c.png",
     "https://x.supabase.co/storage/v1/object/public/media/u/a.jpg",
     "https://x.supabase.co/storage/v1/object/public/media/u/b.jpg",
+    "media:u/private.jpg",
   ]);
 });
 

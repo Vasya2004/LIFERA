@@ -28,12 +28,15 @@ export default function AddThingModal({ open, onClose, onSaved, editEntry }) {
 
   useEffect(() => {
     if (!open) return;
-    setError(null);
-    if (editEntry) {
-      setForm({ ...editEntry });
-    } else {
-      setForm({ item_date: format(new Date(), 'yyyy-MM-dd'), category: 'gadget' });
-    }
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setError(null);
+      setForm(editEntry
+        ? { ...editEntry }
+        : { item_date: format(new Date(), 'yyyy-MM-dd'), category: 'gadget' });
+    });
+    return () => { cancelled = true; };
   }, [open, editEntry]);
 
   function set(key, val) {

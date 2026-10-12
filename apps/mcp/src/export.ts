@@ -37,11 +37,13 @@ export function mediaUrlsFrom(rows: Record<string, unknown>[]): string[] {
   for (const row of rows) {
     for (const column of ["cover_url", "photo_url"]) {
       const value = row[column];
-      if (typeof value === "string" && /^https?:\/\//.test(value)) found.add(value);
+      if (typeof value === "string" && (/^https?:\/\//.test(value) || value.startsWith("media:"))) found.add(value);
     }
     const photos = row.photos;
     if (Array.isArray(photos)) {
-      for (const item of photos) if (typeof item === "string" && /^https?:\/\//.test(item)) found.add(item);
+      for (const item of photos) {
+        if (typeof item === "string" && (/^https?:\/\//.test(item) || item.startsWith("media:"))) found.add(item);
+      }
     }
   }
   return [...found];
@@ -112,7 +114,7 @@ function parseArgs(argv: string[]) {
   return { out: path.resolve(out.replace(/^~(?=$|\/)/, os.homedir())), withMedia };
 }
 
-async function downloadMedia(urls: string[], folder: string): Promise<{ saved: number; bytes: number; skipped: number; failed: number }> {
+async function downloadMedia(client: Client, urls: string[], folder: string): Promise<{ saved: number; bytes: number; skipped: number; failed: number }> {
   const own = `${supabaseUrl()}/storage/v1/object/public/`;
   let saved = 0;
   let bytes = 0;
@@ -124,15 +126,20 @@ async function downloadMedia(urls: string[], folder: string): Promise<{ saved: n
     for (;;) {
       const url = queue.pop();
       if (!url) return;
-      if (!url.startsWith(own)) {
+      const storedPath = url.startsWith("media:")
+        ? url.slice("media:".length)
+        : url.startsWith(`${own}media/`)
+          ? url.slice(`${own}media/`.length)
+          : null;
+      if (!storedPath) {
         skipped += 1; // внешняя ссылка: сохраняем только адрес
         continue;
       }
       try {
-        const response = await fetch(url);
-        if (!response.ok) throw new Error(String(response.status));
-        const data = Buffer.from(await response.arrayBuffer());
-        const target = path.join(folder, url.slice(own.length));
+        const { data: blob, error } = await client.storage.from("media").download(storedPath);
+        if (error) throw error;
+        const data = Buffer.from(await blob.arrayBuffer());
+        const target = path.join(folder, storedPath);
         await fs.mkdir(path.dirname(target), { recursive: true, mode: 0o700 });
         await fs.writeFile(target, data, { mode: 0o600 });
         await fs.chmod(target, 0o600);
@@ -191,7 +198,7 @@ async function main() {
   let media: Awaited<ReturnType<typeof downloadMedia>> | null = null;
   if (withMedia) {
     console.log(`\nСкачиваю файлы (${mediaUrls.size} ссылок)…`);
-    media = await downloadMedia([...mediaUrls], path.join(folder, "media"));
+    media = await downloadMedia(client, [...mediaUrls], path.join(folder, "media"));
   }
 
   await writePrivate(
