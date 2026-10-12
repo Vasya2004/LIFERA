@@ -16,7 +16,7 @@ export default function SectionTabs({ lifeAreas }: { lifeAreas?: LifeAreaLink[] 
   return (
     <nav
       aria-label="Страницы раздела"
-      className="sticky top-0 z-20 flex gap-1.5 overflow-x-auto bg-white px-5 pb-1 pt-4 sm:px-8 [scrollbar-width:none]"
+      className="sticky top-0 z-20 flex gap-1.5 overflow-x-auto bg-white px-5 pb-4 pt-4 sm:px-8 [scrollbar-width:none]"
     >
       {tabs.map((tab) => {
         const active = isTabActive(pathname, tab.href);
