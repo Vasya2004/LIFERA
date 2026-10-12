@@ -142,6 +142,9 @@
   background: rgba(255, 255, 255, 0.1);
   color: #fff;
 }
+.home-root[data-theme="dark"] aside[aria-label="Основная навигация"] img {
+  filter: brightness(0) invert(1);
+}
 .home-root[data-theme="dark"] aside[aria-label="Основная навигация"] [aria-current="page"] {
   background: #f6f1ea;
   color: #15110e;
@@ -157,6 +160,9 @@
   .home-root[data-theme="auto"] aside[aria-label="Основная навигация"] :is(a, button):not([aria-current="page"]):hover {
     background: rgba(255, 255, 255, 0.1);
     color: #fff;
+  }
+  .home-root[data-theme="auto"] aside[aria-label="Основная навигация"] img {
+    filter: brightness(0) invert(1);
   }
   .home-root[data-theme="auto"] aside[aria-label="Основная навигация"] [aria-current="page"] {
     background: #f6f1ea;
