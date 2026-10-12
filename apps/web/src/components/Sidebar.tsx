@@ -158,27 +158,57 @@ export default function Sidebar({ sectionOrder, userName }: { sectionOrder?: unk
 
   return (
     <aside
-      className={`flex h-full shrink-0 flex-col overflow-hidden rounded-[1.75rem] bg-white text-neutral-950 shadow-[0_1px_0_rgba(0,0,0,0.04)] transition-[width] duration-200 ease-out ${
+      className={`flex h-full shrink-0 flex-col ${collapsed ? "overflow-visible" : "overflow-hidden"} rounded-[1.75rem] bg-white text-neutral-950 shadow-[0_1px_0_rgba(0,0,0,0.04)] transition-[width] duration-200 ease-out ${
         collapsed ? "w-[4.75rem]" : "w-[16rem]"
       }`}
       aria-label="Основная навигация"
     >
-      {/* Шапка: знак и кнопка сворачивания */}
-      <div className={`flex items-center pb-3 pt-4 ${collapsed ? "flex-col gap-2 px-2" : "justify-between px-5"}`}>
-        <Link href="/areas" title="LIFERA" aria-label="LIFERA" className="flex items-center gap-2.5">
-          <Image src="/brand/lifera-mark.svg" alt="" width={30} height={30} className="h-[30px] w-auto shrink-0" />
-          {!collapsed && <span className="text-[15px] font-semibold tracking-[0.2em]">LIFERA</span>}
-        </Link>
-        <button
-          type="button"
-          onClick={() => setCollapsed(!collapsed)}
-          title={collapsed ? "Развернуть меню" : "Свернуть меню"}
-          aria-label={collapsed ? "Развернуть меню" : "Свернуть меню"}
-          className="flex h-8 w-8 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-950"
-        >
-          {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
-        </button>
-      </div>
+      {/* Шапка. Развёрнуто: знак с названием и кнопка «свернуть». Свёрнуто: знак сам кнопка «развернуть» */}
+      {collapsed ? (
+        <div className="flex justify-center px-2 pb-3 pt-4">
+          <button
+            type="button"
+            onClick={() => setCollapsed(false)}
+            aria-label="Развернуть меню"
+            className="group relative flex h-11 w-11 items-center justify-center rounded-2xl transition-colors hover:bg-neutral-100 focus-visible:bg-neutral-100"
+          >
+            <Image
+              src="/brand/lifera-mark.svg"
+              alt=""
+              width={30}
+              height={30}
+              className="h-[30px] w-auto transition-opacity duration-150 group-hover:opacity-0 group-focus-visible:opacity-0"
+            />
+            <PanelLeftOpen
+              size={20}
+              aria-hidden="true"
+              className="absolute text-neutral-500 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+            />
+            <span
+              role="tooltip"
+              className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-xl bg-neutral-950 px-3 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+            >
+              Развернуть меню
+            </span>
+          </button>
+        </div>
+      ) : (
+        <div className="flex items-center justify-between px-5 pb-3 pt-4">
+          <Link href="/dashboard" title="Главная" aria-label="LIFERA, главная" className="flex items-center gap-2.5">
+            <Image src="/brand/lifera-mark.svg" alt="" width={30} height={30} className="h-[30px] w-auto shrink-0" />
+            <span className="text-[15px] font-semibold tracking-[0.2em]">LIFERA</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => setCollapsed(true)}
+            title="Свернуть меню"
+            aria-label="Свернуть меню"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-950"
+          >
+            <PanelLeftClose size={17} />
+          </button>
+        </div>
+      )}
 
       {/* Разделы по группам */}
       <nav ref={nav} className={`min-h-0 flex-1 overflow-y-auto pb-3 pt-2 ${collapsed ? "flex flex-col items-center gap-1 px-2" : "flex flex-col gap-0.5 px-3"}`}>
