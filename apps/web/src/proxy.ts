@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { redirectPath } from "@/lib/auth-routes";
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -29,30 +30,10 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const isAuthRoute =
-    request.nextUrl.pathname.startsWith("/login") ||
-    request.nextUrl.pathname.startsWith("/register");
-  const isProtectedRoute =
-    request.nextUrl.pathname.startsWith("/dashboard") ||
-    request.nextUrl.pathname.startsWith("/areas") ||
-    request.nextUrl.pathname.startsWith("/vaultera") ||
-    request.nextUrl.pathname.startsWith("/doit") ||
-    request.nextUrl.pathname.startsWith("/wealthera") ||
-    request.nextUrl.pathname.startsWith("/health") ||
-    request.nextUrl.pathname.startsWith("/goals") ||
-    request.nextUrl.pathname.startsWith("/archive") ||
-    request.nextUrl.pathname.startsWith("/skills") ||
-    request.nextUrl.pathname.startsWith("/settings");
-
-  if (!user && isProtectedRoute) {
+  const destination = redirectPath(request.nextUrl.pathname, Boolean(user));
+  if (destination) {
     const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    return NextResponse.redirect(url);
-  }
-
-  if (user && isAuthRoute) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
+    url.pathname = destination;
     return NextResponse.redirect(url);
   }
 
