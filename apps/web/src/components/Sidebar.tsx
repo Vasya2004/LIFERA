@@ -8,7 +8,6 @@ import {
   GraduationCap,
   HeartPulse,
   Home,
-  LayoutGrid,
   Library,
   ListChecks,
   LogOut,
@@ -156,7 +155,6 @@ export default function Sidebar({
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useSidebarCollapsed();
   const groups = groupSections(applyOrder(SECTIONS, sectionOrder));
-  const onAreas = pathname.startsWith("/areas");
 
   return (
     <aside
@@ -198,9 +196,6 @@ export default function Sidebar({
                   collapsed={collapsed}
                 />
               ))}
-              {index === groups.length - 1 && (
-                <NavItem href="/areas" label="Области жизни" icon={LayoutGrid} active={onAreas} collapsed={collapsed} />
-              )}
             </div>
           </div>
         ))}
