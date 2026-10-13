@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BarChart3, Check, MoreHorizontal, Plus, Trophy, X } from "lucide-react";
+import { BarChart3, CalendarDays, Check, Flame, ListChecks, Plus, Trophy, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { WEEKDAY_LABELS } from "@/lib/doit-dates";
 import { DEFAULT_DAILY_HABITS } from "@/lib/doit-default-habits";
@@ -22,9 +22,7 @@ import {
   xpFromCompletions,
 } from "@/lib/habitly";
 import type { DailyHabit, DailyHabitLog } from "@/lib/doit/database.types";
-import PageHeader from "@/components/ui/PageHeader";
-import { BUTTON, BUTTON_SIZE } from "@/components/ui/styles";
-import ProgressRing from "@/components/doit/ProgressRing";
+import { Bars, TickGauge } from "@/components/home/HomeWidgets";
 import WeekStrip from "@/components/doit/WeekStrip";
 import HabitCard from "@/components/doit/HabitCard";
 import { Confetti } from "@/components/doit/Particles";
@@ -58,9 +56,7 @@ export default function DoitHomeView({
   const [habits, setHabits] = useState(initialHabits);
   const [logs, setLogs] = useState(initialLogs);
   const [selected, setSelected] = useState(today);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [showForm, setShowForm] = useState(false);
-  const [showStats, setShowStats] = useState(false);
   const [showAchievements, setShowAchievements] = useState(false);
   const [title, setTitle] = useState("");
   const [icon, setIcon] = useState("");
@@ -218,257 +214,246 @@ export default function DoitHomeView({
 
   const days = weekDays(today);
   const currentUnlock = unlocked[0] ? ACHIEVEMENTS.find((a) => a.kind === unlocked[0]) : null;
+  const ACCENT_GRADIENT = "linear-gradient(135deg, var(--h-accent-2), var(--h-accent))";
+
+  // Доля выполненного по дню: сколько привычек из запланированных отмечено
+  function dayRatio(iso: string): number {
+    const weekday = weekdayOf(iso);
+    const planned = habits.filter((h) => h.weekdays.includes(weekday)).length;
+    if (planned === 0) return 0;
+    return habits.filter((h) => logsByHabit.get(h.id)?.has(iso)).length / planned;
+  }
+  const last7 = Array.from({ length: 7 }, (_, i) => addDaysISO(today, i - 6));
+  const week7 = last7.map((iso) => habits.filter((h) => logsByHabit.get(h.id)?.has(iso)).length);
+  const weekEnd = days[days.length - 1];
+  const heat = Array.from({ length: 84 }, (_, i) => addDaysISO(weekEnd, i - 83));
 
   return (
-    <div className="hb-root hb-page">
-      <div>
+    <div className="hb-page home-content text-[var(--h-text)]">
+      <div className="mx-auto w-full max-w-[120rem] px-5 pb-10 pt-6 sm:px-8 lg:px-10 2xl:px-12">
         {celebrate && <Confetti seed={logs.length} />}
 
-        <PageHeader
-          title={<span suppressHydrationWarning>{greeting(new Date().getHours(), userName)}</span>}
-          subtitle={dateText(selected)}
-        >
-          <button type="button" onClick={() => setShowForm(true)} className={`${BUTTON.primary} ${BUTTON_SIZE.md}`}>
-            <Plus size={16} />
-            <span className="hidden sm:inline">Добавить привычку</span>
-          </button>
-          <div className="relative shrink-0">
+        <header className="mb-6 flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="break-words text-[28px] font-medium leading-tight tracking-tight sm:text-[32px]">
+              <span suppressHydrationWarning>{greeting(new Date().getHours(), userName)}</span>
+            </h1>
+            <p className="h-sub mt-1 text-sm">{dateText(selected)}</p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
-              onClick={() => setMenuOpen((v) => !v)}
-              aria-label="Действия"
-              aria-expanded={menuOpen}
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--hb-line)] bg-[var(--hb-soft)] transition-transform active:scale-95"
+              onClick={() => setShowAchievements(true)}
+              className="h-chip py-1.5 pl-1.5 pr-4 text-xs transition-transform active:scale-95"
+              title="Уровень и достижения"
             >
-              <MoreHorizontal size={18} strokeWidth={3} />
+              <span className="flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium text-white" style={{ background: ACCENT_GRADIENT }}>
+                {level.level}
+              </span>
+              {level.title} · {level.currentXP} XP
             </button>
-            {menuOpen && (
-              <div className="absolute right-0 top-12 z-20 w-56 overflow-hidden rounded-2xl border border-neutral-200 bg-white py-1 shadow-xl">
-                <button
-                  type="button"
-                  className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm hover:bg-neutral-100"
-                  onClick={() => {
-                    setShowStats((v) => !v);
-                    setMenuOpen(false);
-                  }}
-                >
-                  <BarChart3 size={15} /> Статистика
-                </button>
-                <button
-                  type="button"
-                  className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm hover:bg-neutral-100"
-                  onClick={() => {
-                    setShowAchievements(true);
-                    setMenuOpen(false);
-                  }}
-                >
-                  <Trophy size={15} /> Достижения
-                </button>
-              </div>
-            )}
+            <button
+              type="button"
+              onClick={() => setShowForm(true)}
+              className="h-chip px-4 py-2 text-sm font-medium transition-transform active:scale-95"
+              style={{ background: ACCENT_GRADIENT, color: "#fff", borderColor: "transparent" }}
+            >
+              <Plus size={16} />
+              <span className="hidden sm:inline">Добавить привычку</span>
+            </button>
           </div>
-        </PageHeader>
+        </header>
 
-        <div className="grid gap-6 lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start">
-          <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
-        <WeekStrip days={days} today={today} selected={selected} onSelect={setSelected} />
-
-        <section className="hb-card flex items-center gap-4 p-4">
-          <div className="relative h-[108px] w-[108px] shrink-0">
-            <ProgressRing progress={fraction} size={108} lineWidth={12} />
-            <div className="absolute inset-0 flex flex-col items-center justify-center px-[22px]">
-              <span className="text-[44px] font-extrabold leading-none">{doneCount}</span>
-              <span className="text-xs font-medium" style={{ color: "var(--hb-secondary)" }}>
-                из {scheduled.length}
-              </span>
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start">
+          <div className="flex min-w-0 flex-col gap-4">
+            <div className="h-glass h-rise p-3">
+              <WeekStrip days={days} today={today} selected={selected} onSelect={setSelected} />
             </div>
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-[17px] font-semibold">
-              {scheduled.length === 0 ? "На сегодня ничего не запланировано" : progressHeadline(fraction)}
-            </p>
-            <p className="mt-1 text-xs font-medium" style={{ color: "var(--hb-secondary)" }}>
-              Привычек выполнено сегодня
-            </p>
-          </div>
-        </section>
 
-        <button
-          type="button"
-          onClick={() => setShowAchievements(true)}
-          className="hb-card flex items-center gap-3 px-4 py-3 text-left transition-transform active:scale-[0.98]"
-          aria-label="Уровень и достижения"
-        >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base font-extrabold" style={{ background: BRAND_GRADIENT }}>
-            {level.level}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="flex items-baseline justify-between gap-2">
-              <span className="truncate text-[15px] font-semibold">{level.title}</span>
-              <span className="shrink-0 text-xs font-medium" style={{ color: "var(--hb-secondary)" }}>
-                {level.ceilingXP === null ? `${level.currentXP} XP` : `${level.currentXP} из ${level.ceilingXP} XP`}
-              </span>
-            </span>
-            <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-[var(--hb-soft)]">
-              <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${Math.round(level.progress * 100)}%`, background: BRAND_GRADIENT }} />
-            </span>
-          </span>
-          <span className="flex shrink-0 items-center gap-1 text-xs font-medium" style={{ color: "var(--hb-secondary)" }}>
-            <Trophy size={14} /> {earned.size}/{ACHIEVEMENTS.length}
-          </span>
-        </button>
-
-        {showStats && (
-          <section className="hb-card p-4">
-            <p className="text-xs font-medium uppercase tracking-wide" style={{ color: "var(--hb-secondary)" }}>
-              Серии
-            </p>
-            {habits.length === 0 ? (
-              <p className="py-2 text-sm" style={{ color: "var(--hb-secondary)" }}>Нет привычек</p>
-            ) : (
-              <ul className="mt-2 flex flex-col gap-1.5">
-                {habits.map((habit) => {
-                  const color = habitColorFor(habit.color);
-                  const streak = currentStreak(logsByHabit.get(habit.id) ?? new Set(), today);
+            <section className="flex flex-col gap-3">
+              <div className="flex items-center gap-2 px-1 text-sm font-medium">
+                <span>Привычки</span>
+                <span className="flex-1" />
+                <span className="h-sub">{scheduled.length}</span>
+              </div>
+              {scheduled.length === 0 && (
+                <p className="h-sub py-10 text-center text-sm">Пока нет привычек на этот день. Добавьте первую.</p>
+              )}
+              <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(19rem,1fr))]">
+                {scheduled.map((habit) => {
+                  const done = doneOnSelected.has(habit.id);
                   return (
-                    <li key={habit.id} className="flex items-center gap-2.5 text-sm">
-                      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: color.start }} />
-                      <span className="flex-1 truncate">{habit.title}</span>
-                      <span className="font-semibold" style={{ color: streak > 0 ? color.start : "var(--hb-secondary)" }}>{streak}</span>
-                    </li>
+                    <HabitCard
+                      key={habit.id}
+                      icon={habit.icon}
+                      title={habit.title}
+                      subtitle={done ? "Выполнено" : scheduleText(habit.weekdays)}
+                      color={habitColorFor(habit.color)}
+                      streak={currentStreak(logsByHabit.get(habit.id) ?? new Set(), today)}
+                      done={done}
+                      onToggle={() => toggleHabit(habit)}
+                      onDelete={() => removeHabit(habit.id)}
+                    />
                   );
                 })}
-              </ul>
-            )}
-            <p className="mb-2 mt-4 text-xs font-medium uppercase tracking-wide" style={{ color: "var(--hb-secondary)" }}>
-              Последние 7 дней
-            </p>
-            <div className="flex gap-1.5">
-              {Array.from({ length: 7 }, (_, i) => addDaysISO(today, i - 6)).map((iso) => {
-                const weekday = weekdayOf(iso);
-                const planned = habits.filter((h) => h.weekdays.includes(weekday)).length;
-                const done = habits.filter((h) => logsByHabit.get(h.id)?.has(iso)).length;
-                const ratio = planned === 0 ? 0 : done / planned;
-                return (
-                  <div key={iso} className="flex flex-1 flex-col items-center gap-1.5">
-                    <div
-                      className="h-9 w-full rounded-lg"
-                      title={`${done}/${planned}`}
-                      style={{ background: ratio === 0 ? "var(--hb-soft)" : `color-mix(in srgb, ${BRAND.start} ${Math.round(ratio * 100)}%, var(--hb-soft))` }}
-                    />
-                    <span className="text-[10px]" style={{ color: "var(--hb-secondary)" }}>{WEEKDAY_LABELS[weekday]}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        )}
+              </div>
+            </section>
 
-          </aside>
-
-          <div className="flex min-w-0 flex-col gap-4">
-        <section className="flex flex-col gap-3">
-          <div className="flex items-center gap-2 px-1 text-sm font-medium">
-            <span>Привычки</span>
-            <span className="flex-1" />
-            <span style={{ color: "var(--hb-secondary)" }}>{scheduled.length}</span>
-          </div>
-          {scheduled.length === 0 && (
-            <p className="py-10 text-center text-sm" style={{ color: "var(--hb-secondary)" }}>
-              Пока нет привычек на этот день. Добавьте первую.
-            </p>
-          )}
-          <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(19rem,1fr))]">
-          {scheduled.map((habit) => {
-            const done = doneOnSelected.has(habit.id);
-            return (
-              <HabitCard
-                key={habit.id}
-                icon={habit.icon}
-                title={habit.title}
-                subtitle={done ? "Выполнено" : scheduleText(habit.weekdays)}
-                color={habitColorFor(habit.color)}
-                streak={currentStreak(logsByHabit.get(habit.id) ?? new Set(), today)}
-                done={done}
-                onToggle={() => toggleHabit(habit)}
-                onDelete={() => removeHabit(habit.id)}
-              />
-            );
-          })}
-          </div>
-        </section>
-
-        {showForm ? (
-          <form onSubmit={addHabit} className="hb-card flex flex-col gap-3 p-4">
-            <div className="flex gap-2">
-              <input
-                autoFocus
-                value={icon}
-                onChange={(e) => setIcon(e.target.value.slice(0, 2))}
-                placeholder="🙂"
-                aria-label="Эмодзи"
-                className="w-14 rounded-xl border border-[var(--hb-line)] bg-transparent px-2 py-2 text-center text-lg outline-none focus:border-neutral-900"
-              />
-              <input
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Название привычки"
-                aria-label="Название привычки"
-                className="min-w-0 flex-1 rounded-xl border border-[var(--hb-line)] bg-transparent px-3 py-2 text-sm outline-none placeholder:text-neutral-400 focus:border-neutral-900"
-              />
-            </div>
-            <div className="grid grid-cols-6 gap-2" role="radiogroup" aria-label="Цвет привычки">
-              {HABIT_PALETTE.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={colorId === c.id}
-                  aria-label={c.name}
-                  title={c.name}
-                  onClick={() => setColorId(c.id)}
-                  className="flex h-9 items-center justify-center rounded-full transition-transform"
-                  style={{
-                    background: `linear-gradient(135deg, ${c.start}, ${c.end})`,
-                    outline: colorId === c.id ? "2px solid #fff" : "none",
-                    outlineOffset: 2,
-                    transform: colorId === c.id ? "scale(1.08)" : "scale(1)",
-                  }}
-                >
-                  {colorId === c.id && <Check size={16} strokeWidth={3} />}
-                </button>
-              ))}
-            </div>
-            <div className="flex gap-2">
-              <button
-                type="submit"
-                disabled={submitting}
-                className="flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-50"
-                style={{ background: BRAND_GRADIENT }}
-              >
-                <Plus size={14} /> Добавить
-              </button>
+            {showForm ? (
+              <form onSubmit={addHabit} className="h-glass flex flex-col gap-3 p-4">
+                <div className="flex gap-2">
+                  <input
+                    autoFocus
+                    value={icon}
+                    onChange={(e) => setIcon(e.target.value.slice(0, 2))}
+                    placeholder="🙂"
+                    aria-label="Эмодзи"
+                    className="w-14 rounded-xl border border-[var(--h-border)] bg-[var(--h-chip)] px-2 py-2 text-center text-lg outline-none focus:border-[var(--h-accent)]"
+                  />
+                  <input
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="Название привычки"
+                    aria-label="Название привычки"
+                    className="min-w-0 flex-1 rounded-xl border border-[var(--h-border)] bg-[var(--h-chip)] px-3 py-2 text-sm outline-none placeholder:text-[var(--h-sub)] focus:border-[var(--h-accent)]"
+                  />
+                </div>
+                <div className="grid grid-cols-6 gap-2 sm:grid-cols-12" role="radiogroup" aria-label="Цвет привычки">
+                  {HABIT_PALETTE.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={colorId === c.id}
+                      aria-label={c.name}
+                      title={c.name}
+                      onClick={() => setColorId(c.id)}
+                      className="flex h-9 items-center justify-center rounded-full text-white transition-transform"
+                      style={{
+                        background: `linear-gradient(135deg, ${c.start}, ${c.end})`,
+                        outline: colorId === c.id ? "2px solid var(--h-text)" : "none",
+                        outlineOffset: 2,
+                        transform: colorId === c.id ? "scale(1.08)" : "scale(1)",
+                      }}
+                    >
+                      {colorId === c.id && <Check size={16} strokeWidth={3} />}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+                    style={{ background: ACCENT_GRADIENT }}
+                  >
+                    <Plus size={14} /> Добавить
+                  </button>
+                  <button type="button" onClick={() => setShowForm(false)} className="h-sub flex items-center gap-1.5 rounded-full px-4 py-2.5 text-sm">
+                    <X size={14} /> Отмена
+                  </button>
+                </div>
+              </form>
+            ) : (
               <button
                 type="button"
-                onClick={() => setShowForm(false)}
-                className="flex items-center gap-1.5 rounded-full px-4 py-2.5 text-sm"
-                style={{ color: "var(--hb-secondary)" }}
+                onClick={() => setShowForm(true)}
+                className="h-sub flex items-center justify-center gap-1.5 rounded-[24px] border border-dashed border-[var(--h-line)] py-3.5 text-sm transition-colors hover:text-[var(--h-text)]"
               >
-                <X size={14} /> Отмена
+                <Plus size={15} /> Добавить привычку
               </button>
-            </div>
-          </form>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setShowForm(true)}
-            className="flex items-center justify-center gap-1.5 rounded-[26px] border border-dashed border-[var(--hb-line)] py-3.5 text-sm transition-colors hover:border-neutral-400"
-            style={{ color: "var(--hb-secondary)" }}
-          >
-            <Plus size={15} /> Добавить привычку
-          </button>
-        )}
+            )}
+
+            <section className="h-glass h-rise p-4">
+              <div className="mb-3 flex items-center gap-2.5 text-[13px]">
+                <span className="h-tile"><CalendarDays size={17} strokeWidth={1.8} /></span>
+                <span className="font-medium">Последние 12 недель</span>
+                <span className="h-sub ml-auto text-[10px]">доля выполненного по дням</span>
+              </div>
+              <div className="grid grid-flow-col grid-rows-7 gap-1" role="img" aria-label="Выполнение привычек за 12 недель">
+                {heat.map((iso) => {
+                  const ratio = iso > today ? -1 : dayRatio(iso);
+                  return (
+                    <span
+                      key={iso}
+                      title={iso}
+                      className="h-5 rounded-[5px]"
+                      style={{
+                        background:
+                          ratio < 0
+                            ? "transparent"
+                            : ratio === 0
+                              ? "var(--h-dim)"
+                              : `color-mix(in srgb, var(--h-accent) ${Math.round(30 + ratio * 70)}%, transparent)`,
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </section>
           </div>
+
+          <aside className="flex flex-col gap-4">
+            <section className="h-glass h-rise flex flex-col items-center p-4">
+              <div className="mb-2 flex w-full items-center gap-2.5 text-[13px]">
+                <span className="h-tile"><ListChecks size={17} strokeWidth={1.8} /></span>
+                <span className="font-medium">Сегодня</span>
+              </div>
+              <TickGauge fraction={fraction} value={`${doneCount} из ${scheduled.length}`} caption={scheduled.length === 0 ? "ничего не запланировано" : progressHeadline(fraction)} />
+            </section>
+
+            <button
+              type="button"
+              onClick={() => setShowAchievements(true)}
+              className="h-glass h-rise p-4 text-left transition-transform duration-200 hover:-translate-y-0.5"
+              aria-label="Уровень и достижения"
+            >
+              <div className="mb-3 flex items-center gap-2.5 text-[13px]">
+                <span className="h-tile"><Trophy size={17} strokeWidth={1.8} /></span>
+                <span className="font-medium">Уровень {level.level} · {level.title}</span>
+                <span className="h-sub ml-auto text-[10px]">{earned.size}/{ACHIEVEMENTS.length}</span>
+              </div>
+              <p className="text-[26px] font-light leading-none">
+                {level.currentXP} <span className="h-sub text-xs">{level.ceilingXP === null ? "XP" : `из ${level.ceilingXP} XP`}</span>
+              </p>
+              <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-[var(--h-dim)]">
+                <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${Math.round(level.progress * 100)}%`, background: ACCENT_GRADIENT }} />
+              </span>
+            </button>
+
+            <section className="h-glass h-rise p-4">
+              <div className="mb-1 flex items-center gap-2.5 text-[13px]">
+                <span className="h-tile"><BarChart3 size={17} strokeWidth={1.8} /></span>
+                <span className="font-medium">Неделя</span>
+                <span className="h-sub ml-auto text-[10px]">выполнено за день</span>
+              </div>
+              <Bars values={week7} labels={last7.map((iso) => WEEKDAY_LABELS[weekdayOf(iso)].slice(0, 1))} />
+            </section>
+
+            <section className="h-glass h-rise p-4">
+              <div className="mb-2 flex items-center gap-2.5 text-[13px]">
+                <span className="h-tile"><Flame size={17} strokeWidth={1.8} /></span>
+                <span className="font-medium">Серии</span>
+              </div>
+              {habits.length === 0 ? (
+                <p className="h-sub text-sm">нет привычек</p>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {habits.map((habit) => {
+                    const color = habitColorFor(habit.color);
+                    const streak = currentStreak(logsByHabit.get(habit.id) ?? new Set(), today);
+                    return (
+                      <li key={habit.id} className="flex items-center gap-2.5 text-sm">
+                        <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: color.start }} />
+                        <span className="flex-1 truncate">{habit.title}</span>
+                        <span className="font-medium" style={{ color: streak > 0 ? "var(--h-accent)" : "var(--h-sub)" }}>{streak}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          </aside>
         </div>
       </div>
 

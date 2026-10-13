@@ -35,6 +35,6 @@ describe("ширина страницы", () => {
     expect(isHomePath("/dashboard")).toBe(true);
     expect(isHomePath("/dashboard/")).toBe(false);
     expect(isHomePath("/doit/dashboard")).toBe(true);
-    expect(managesOwnFrame("/doit/dashboard")).toBe(false);
+    expect(managesOwnFrame("/doit/dashboard")).toBe(true);
   });
 });

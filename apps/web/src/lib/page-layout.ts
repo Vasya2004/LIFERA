@@ -26,9 +26,9 @@ export function isHomePath(pathname: string): boolean {
   return pathname === "/dashboard" || pathname === "/doit/dashboard";
 }
 
-/** Страницы, которые сами управляют своим контейнером (главная рисует и фон, и сетку сама). */
+/** Страницы, которые сами управляют своим контейнером (стеклянные рисуют и фон, и сетку сами). */
 export function managesOwnFrame(pathname: string): boolean {
-  return pathname === "/dashboard";
+  return isHomePath(pathname);
 }
 
 /**

@@ -1,7 +1,5 @@
 "use client";
 
-import { BRAND } from "@/lib/habitly";
-
 const LABELS = ["ВС", "ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ"];
 
 /** Лента дней текущей недели (WeekStrip.swift): выбранный день залит градиентом, сегодняшний обведён, будущие недоступны. */
@@ -23,7 +21,7 @@ export default function WeekStrip({
         const isSelected = day === selected;
         const isToday = day === today;
         const isFuture = day > today;
-        const gradient = `linear-gradient(135deg, ${BRAND.start}, ${BRAND.end})`;
+        const gradient = "linear-gradient(135deg, var(--h-accent-2), var(--h-accent))";
         return (
           <button
             key={day}
