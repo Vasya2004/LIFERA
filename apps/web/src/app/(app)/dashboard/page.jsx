@@ -1,8 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { useMemo } from 'react';
 import { Brain, Footprints, HeartPulse, ListChecks, MoonStar, Target, Trophy, Wallet, Zap } from 'lucide-react';
+import HomePortrait from '@/components/home/HomePortrait';
 import { Bars, AreaChart, Empty, GlassCard, TickGauge, Waveform, Waves } from '@/components/home/HomeWidgets';
 import { useArchiveItems } from '@/hooks/useArchive';
 import { useAchievements, useGoalSteps, useGoals } from '@/hooks/useGoals';
@@ -111,14 +111,6 @@ export default function HomePage() {
             </h1>
             <p className="h-sub mt-1 text-sm">{dateLine}</p>
           </div>
-          {level && (
-            <Link href="/doit/dashboard" className="h-chip shrink-0 py-1.5 pl-1.5 pr-4 text-xs" title="Уровень из «Привычек»">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium text-white" style={{ background: 'var(--h-accent)' }}>
-                {level.level}
-              </span>
-              {level.title} · {level.currentXP} XP
-            </Link>
-          )}
         </header>
 
         {hasError && (
@@ -129,7 +121,9 @@ export default function HomePage() {
           <p className="h-sub text-sm">Загрузка…</p>
         ) : (
           <div className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-8">
+            <div className="grid gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] 2xl:grid-cols-[20rem_minmax(0,1fr)]">
+              <HomePortrait name={name} level={level} habits={habitsState} />
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
               <GlassCard icon={Footprints} title="Шаги" period="7 дней" href="/health" className="lg:col-span-2" delay={0}>
                 {lastSteps ? (
                   <>
@@ -172,30 +166,7 @@ export default function HomePage() {
                 )}
               </GlassCard>
 
-              <GlassCard icon={ListChecks} title="Привычки сегодня" href="/doit/dashboard" className="sm:col-span-2 lg:col-span-2 lg:row-span-2" delay={180}>
-                <div className="flex flex-col items-center justify-center gap-4 py-2 lg:min-h-[19rem]">
-                  {habits.isLoading || done.isLoading ? (
-                    <Empty>Загрузка…</Empty>
-                  ) : (
-                    <>
-                      <TickGauge
-                        fraction={habitsFraction}
-                        value={habitsState.total === 0 ? '—' : `${Math.round(habitsFraction * 100)}%`}
-                        caption={habitsState.total === 0 ? 'на сегодня нет' : `${habitsState.done} из ${habitsState.total}`}
-                      />
-                      {level && (
-                        <p className="h-sub text-center text-[11px]">
-                          Уровень {level.level} · {level.title}
-                          <br />
-                          {level.ceilingXP === null ? `${level.currentXP} XP` : `${level.currentXP} из ${level.ceilingXP} XP до следующего`}
-                        </p>
-                      )}
-                    </>
-                  )}
-                </div>
-              </GlassCard>
-
-              <GlassCard icon={Zap} title="Восстановление" href="/health" className="sm:col-span-2 lg:col-span-3" delay={240}>
+              <GlassCard icon={Zap} title="Восстановление" href="/health" className="sm:col-span-1 lg:col-span-3" delay={240}>
                 {recovery === null ? (
                   <Empty>нет данных: нужны пульс покоя и вариабельность пульса за несколько дней</Empty>
                 ) : (
@@ -213,7 +184,7 @@ export default function HomePage() {
                 </div>
               </GlassCard>
 
-              <GlassCard icon={Brain} title="Практика навыков" period="30 дней" href="/skills" className="sm:col-span-2 lg:col-span-3" delay={300}>
+              <GlassCard icon={Brain} title="Практика навыков" period="30 дней" href="/skills" className="sm:col-span-1 lg:col-span-3" delay={300}>
                 <div className="text-center">
                   {practiceMinutes > 0 ? (
                     <p className="h-accent text-[34px] font-light leading-none">{formatSpan(practiceMinutes)}</p>
@@ -229,8 +200,32 @@ export default function HomePage() {
                 </div>
               </GlassCard>
             </div>
+            </div>
 
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <GlassCard icon={ListChecks} title="Привычки сегодня" href="/doit/dashboard" delay={180}>
+              <div className="flex flex-col items-center justify-center gap-3 py-1">
+                {habits.isLoading || done.isLoading ? (
+                  <Empty>Загрузка…</Empty>
+                ) : (
+                  <>
+                    <TickGauge
+                      fraction={habitsFraction}
+                      value={habitsState.total === 0 ? '—' : `${Math.round(habitsFraction * 100)}%`}
+                      caption={habitsState.total === 0 ? 'на сегодня нет' : `${habitsState.done} из ${habitsState.total}`}
+                    />
+                    {level && (
+                      <p className="h-sub text-center text-[11px]">
+                        Уровень {level.level} · {level.title}
+                        <br />
+                        {level.ceilingXP === null ? `${level.currentXP} XP` : `${level.currentXP} из ${level.ceilingXP} XP до следующего`}
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
+            </GlassCard>
+
               <GlassCard icon={Wallet} title="Капитал" href="/wealthera/dashboard" delay={360}>
                 {wealthLoading ? (
                   <Empty>Загрузка…</Empty>
