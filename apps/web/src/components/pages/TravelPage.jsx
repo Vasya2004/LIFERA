@@ -3,6 +3,9 @@
 import { AnimatePresence } from 'framer-motion';
 import PageContainer from '@/components/PageContainer';
 import PageHeader from '@/components/PageHeader';
+import CollectionStats from '@/components/CollectionStats';
+import { statsSubtitle, collectionStats } from '@/lib/collection-stats';
+import { todayISO } from '@/lib/doit-dates';
 import PageContent from '@/components/PageContent';
 import TravelCard from '@/components/TravelCard';
 import AddTravelModal from '@/components/AddTravelModal';
@@ -22,7 +25,9 @@ export default function TravelPage() {
 
   return (
     <PageContainer className="py-1 sm:py-2 lg:py-3">
-      <PageHeader title="ПУТЕШЕСТВИЯ" onAdd={modal.openCreate} />
+      <PageHeader title="Путешествия" subtitle={statsSubtitle(collectionStats(entries, 'travel_date', todayISO()))} onAdd={modal.openCreate} />
+
+      <CollectionStats entries={entries} dateKey="travel_date" />
 
       <PageContent
         isLoading={isLoading}

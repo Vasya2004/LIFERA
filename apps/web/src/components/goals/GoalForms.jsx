@@ -1,12 +1,13 @@
 'use client';
 
+import { INPUT_CLASS, BUTTON, BUTTON_SIZE } from '@/components/ui/styles';
 import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { achievementApi, goalApi } from '@/lib/goals';
 import { AREAS, MANUAL_STATUSES } from '@/lib/goals-catalog';
 import { todayISO } from '@/lib/doit-dates';
 
-const INPUT = 'w-full rounded-lg border px-3 py-2';
+const INPUT = INPUT_CLASS;
 const LABEL = 'mb-1 block text-sm font-medium';
 
 function num(value) {
@@ -85,7 +86,7 @@ function FormButtons({ onCancel, busy, extra }) {
         <button
           type="submit"
           disabled={busy}
-          className="rounded-lg bg-black px-4 py-2 text-sm text-white disabled:opacity-50"
+          className={`${BUTTON.primary} ${BUTTON_SIZE.md}`}
         >
           {busy ? 'Сохраняю…' : 'Сохранить'}
         </button>
@@ -248,7 +249,7 @@ export function GoalForm({ goal, skills = [], onSaved, onCancel }) {
                   <button
                     type="button"
                     onClick={() => setSteps((prev) => prev.filter((_, i) => i !== index))}
-                    className="rounded-lg p-2 text-neutral-400 hover:text-neutral-900"
+                    className="rounded-lg p-2 text-[var(--h-sub)] hover:text-[var(--h-text)]"
                     aria-label="Убрать этап"
                   >
                     <X size={16} />
@@ -259,7 +260,7 @@ export function GoalForm({ goal, skills = [], onSaved, onCancel }) {
             <button
               type="button"
               onClick={() => setSteps((prev) => [...prev, ''])}
-              className="flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-900"
+              className="flex items-center gap-1 text-sm text-[var(--h-sub)] hover:text-[var(--h-text)]"
             >
               <Plus size={14} /> Добавить этап
             </button>
@@ -268,7 +269,7 @@ export function GoalForm({ goal, skills = [], onSaved, onCancel }) {
       )}
 
       {(error || reopen.error || remove.error) && (
-        <p className="text-sm text-red-600">{error || reopen.error || remove.error}</p>
+        <p className="text-sm text-[var(--h-danger)]">{error || reopen.error || remove.error}</p>
       )}
 
       <FormButtons
@@ -303,7 +304,7 @@ export function GoalForm({ goal, skills = [], onSaved, onCancel }) {
                     });
                   }
                 }}
-                className="rounded-lg px-3 py-2 text-sm text-red-600"
+                className="rounded-lg px-3 py-2 text-sm text-[var(--h-danger)]"
               >
                 Удалить
               </button>
@@ -363,7 +364,7 @@ export function AchievementForm({ onSaved, onCancel }) {
       <Field label="Описание (необязательно)">
         <input value={form.description} onChange={(e) => set('description')(e.target.value)} className={INPUT} />
       </Field>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-[var(--h-danger)]">{error}</p>}
       <FormButtons onCancel={onCancel} busy={busy} />
     </form>
   );

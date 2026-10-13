@@ -1,41 +1,29 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
 import {
-  Activity,
-  Archive,
-  ChevronLeft,
-  ChevronsRight,
-  Clapperboard,
-  Gamepad2,
   GraduationCap,
   HeartPulse,
   Home,
-  Landmark,
-  LayoutDashboard,
-  LayoutGrid,
   Library,
   ListChecks,
   LogOut,
-  Map,
-  Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings,
+  Sparkles,
+  Trophy,
   Target,
-  TrendingUp,
-  UserRound,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { signOut } from "@/app/(app)/areas/actions";
+import { useSidebarCollapsed } from "@/hooks/useSidebarCollapsed";
 import { applyOrder } from "@/lib/sidebar-order";
-
-type LifeArea = {
-  id: string;
-  name: string;
-};
+import { groupSections } from "@/lib/sidebar-groups";
 
 type Section = {
   key: string;
@@ -45,58 +33,18 @@ type Section = {
   match: (pathname: string) => boolean;
 };
 
-/** Есть ли у блока доп. страницы помимо самого блока — от этого зависит, раскрывать ли подменю. */
-function getSubpageCount(sectionKey: string, lifeAreasCount: number) {
-  if (sectionKey === "vaultera") return VAULTERA_ITEMS.length;
-  if (sectionKey === "doit") return DOIT_ITEMS.length;
-  if (sectionKey === "wealthera") return WEALTHERA_ITEMS.length;
-  if (sectionKey === "areas") return lifeAreasCount;
-  return 0;
-}
-
-const VAULTERA_ITEMS = [
-  { label: "Кино", href: "/vaultera/movies", icon: Clapperboard },
-  { label: "Игры", href: "/vaultera/games", icon: Gamepad2 },
-  { label: "Активности", href: "/vaultera/activities", icon: Activity },
-  { label: "Вещи", href: "/vaultera/things", icon: Package },
-  { label: "Путешествия", href: "/vaultera/travel", icon: Map },
-];
-
-// doit — теперь одна страница, отдельного подменю для неё нет.
-const DOIT_ITEMS: { label: string; href: string; icon: LucideIcon }[] = [];
-
-const WEALTHERA_ITEMS = [
-  { label: "Дашборд", href: "/wealthera/dashboard", icon: LayoutDashboard },
-  { label: "Счета", href: "/wealthera/accounts", icon: Landmark },
-  { label: "Портфель", href: "/wealthera/portfolio", icon: TrendingUp },
-];
-
-const AREAS_SECTION: Section = {
-  key: "areas",
-  label: "Мои области жизни",
-  icon: LayoutGrid,
-  href: "/areas",
-  match: (pathname) => pathname.startsWith("/areas"),
-};
-
+/** Общий список разделов: его же используют мобильное меню и настройки порядка блоков. */
 export const SECTIONS: Section[] = [
   {
-    key: "character",
-    label: "ПЕРСОНАЖ",
-    icon: UserRound,
-    href: "/character",
-    match: (pathname) => pathname.startsWith("/character"),
-  },
-  {
     key: "vaultera",
-    label: "ВПЕЧАТЛЕНИЯ",
-    icon: Archive,
+    label: "Впечатления",
+    icon: Sparkles,
     href: "/vaultera/movies",
     match: (pathname) => pathname.startsWith("/vaultera"),
   },
   {
     key: "doit",
-    label: "doit",
+    label: "Привычки",
     icon: ListChecks,
     href: "/doit/dashboard",
     match: (pathname) => pathname.startsWith("/doit"),
@@ -110,260 +58,213 @@ export const SECTIONS: Section[] = [
   },
   {
     key: "health",
-    label: "ЗДОРОВЬЕ",
+    label: "Здоровье",
     icon: HeartPulse,
     href: "/health",
     match: (pathname) => pathname.startsWith("/health"),
   },
   {
     key: "goals",
-    label: "ЦЕЛИ",
+    label: "Цели",
     icon: Target,
     href: "/goals",
     match: (pathname) => pathname.startsWith("/goals"),
   },
   {
+    key: "achievements",
+    label: "Достижения",
+    icon: Trophy,
+    href: "/achievements",
+    match: (pathname) => pathname.startsWith("/achievements"),
+  },
+  {
     key: "archive",
-    label: "АРХИВ",
+    label: "Архив",
     icon: Library,
     href: "/archive",
     match: (pathname) => pathname.startsWith("/archive"),
   },
   {
     key: "skills",
-    label: "НАВЫКИ",
+    label: "Навыки",
     icon: GraduationCap,
     href: "/skills",
     match: (pathname) => pathname.startsWith("/skills"),
   },
 ];
 
-function PanelLink({
+const FOCUS = "focus-visible:outline-offset-[-2px] active:scale-[0.985]";
+const ACTIVE = "bg-[var(--h-pill-bg)] text-[var(--h-pill-text)]";
+const IDLE = "text-[var(--h-sub)] hover:bg-[var(--h-chip)] hover:text-[var(--h-text)]";
+
+/** Пункт меню-таблетка. В свёрнутом виде — только иконка с подсказкой. */
+function NavItem({
   href,
   label,
   icon: Icon,
   active,
+  collapsed,
 }: {
   href: string;
   label: string;
   icon: LucideIcon;
   active: boolean;
+  collapsed: boolean;
 }) {
+  if (collapsed) {
+    return (
+      <Link
+        href={href}
+        aria-label={label}
+        aria-current={active ? "page" : undefined}
+        className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-[background-color,color,transform] ${FOCUS} ${active ? ACTIVE : IDLE}`}
+      >
+        <Icon size={22} className="shrink-0" />
+      </Link>
+    );
+  }
   return (
     <Link
       href={href}
-      className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all ${
-        active
-          ? "bg-white text-neutral-950 shadow-sm"
-          : "text-neutral-400 hover:bg-white/[0.07] hover:text-white"
-      }`}
+      aria-current={active ? "page" : undefined}
+      className={`flex items-center gap-3.5 rounded-2xl px-4 py-2.5 text-[15px] font-medium transition-[background-color,color,transform] ${FOCUS} ${active ? ACTIVE : IDLE}`}
     >
-      <Icon size={16} className="shrink-0" />
+      <Icon size={20} className="shrink-0" />
       <span className="truncate">{label}</span>
     </Link>
   );
 }
 
-export default function Sidebar({
-  lifeAreas,
-  sectionOrder,
-}: {
-  lifeAreas: LifeArea[];
-  sectionOrder?: unknown;
-}) {
+export default function Sidebar({ sectionOrder, userName }: { sectionOrder?: unknown; userName?: string | null }) {
   const pathname = usePathname();
-  const orderedSections = applyOrder(SECTIONS, sectionOrder);
-  const activeSection = SECTIONS.find((s) => s.match(pathname)) ?? AREAS_SECTION;
-  const subpageCount = getSubpageCount(activeSection.key, lifeAreas.length);
-  const [collapsedSection, setCollapsedSection] = useState<string | null>(null);
-  const panelCollapsed = subpageCount === 0 || collapsedSection === activeSection.key;
+  const [collapsed, setCollapsed] = useSidebarCollapsed();
+  const groups = groupSections(applyOrder(SECTIONS, sectionOrder));
+  const initial = (userName?.trim().charAt(0) || "?").toUpperCase();
+  const nav = useRef<HTMLElement>(null);
 
-  function togglePanel() {
-    setCollapsedSection((current) =>
-      current === activeSection.key ? null : activeSection.key
-    );
-  }
+  // Если разделов больше, чем влезает по высоте, активный всегда виден
+  useEffect(() => {
+    nav.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+  }, [pathname, collapsed]);
 
   return (
-    <div className="flex h-full shrink-0 overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#111318] shadow-[0_18px_55px_rgba(17,19,24,0.22)]">
-      {/* Иконка-полоса */}
-      <aside className="flex h-full w-[4.5rem] shrink-0 flex-col items-center py-3">
-        <nav className="flex flex-1 flex-col items-center gap-1 px-2">
-          {subpageCount > 0 && (
-            <div
-              className={`flex w-full flex-col items-center overflow-hidden transition-all duration-300 ease-in-out ${
-                panelCollapsed ? "max-h-24 opacity-100" : "max-h-0 opacity-0"
-              }`}
-            >
-              <button
-                type="button"
-                onClick={togglePanel}
-                title="Показать подменю"
-                className="flex h-12 w-14 items-center justify-center rounded-2xl text-neutral-500 transition-colors hover:bg-white/[0.07] hover:text-white"
-              >
-                <ChevronsRight size={28} className="shrink-0" />
-              </button>
-
-              <div className="my-1.5 h-px w-8 shrink-0 bg-white/10" />
-            </div>
-          )}
-
-          <Link
-            href="/areas"
-            title="Области"
-            className={`flex h-12 w-14 items-center justify-center rounded-2xl transition-all ${
-              activeSection.key === "areas" && pathname !== "/areas"
-                ? "bg-white text-black"
-                : "text-neutral-500 hover:bg-white/[0.07] hover:text-white"
-            }`}
+    <aside
+      className={`flex h-full shrink-0 flex-col ${collapsed ? "overflow-visible" : "overflow-hidden"} rounded-[1.75rem] h-menu transition-[width] duration-200 ease-out ${
+        collapsed ? "w-[4.75rem]" : "w-[16rem]"
+      }`}
+      aria-label="Основная навигация"
+    >
+      {/* Шапка. Развёрнуто: знак с названием и кнопка «свернуть». Свёрнуто: знак сам кнопка «развернуть» */}
+      {collapsed ? (
+        <div className="flex justify-center px-2 pb-3 pt-4">
+          <button
+            type="button"
+            onClick={() => setCollapsed(false)}
+            aria-label="Развернуть меню"
+            className="group relative flex h-12 w-12 items-center justify-center rounded-2xl transition-colors hover:bg-[var(--h-chip)] focus-visible:bg-[var(--h-chip)]"
           >
             <Image
-              src={
-                activeSection.key === "areas" && pathname !== "/areas"
-                  ? "/brand/lifera-mark.svg"
-                  : "/brand/lifera-mark-dark.svg"
-              }
-              alt="Области"
-              width={32}
-              height={32}
-              className="h-8 w-auto shrink-0"
+              src="/brand/lifera-mark.svg"
+              alt=""
+              width={30}
+              height={30}
+              className="h-logo h-[30px] w-auto transition-opacity duration-150 group-hover:opacity-0 group-focus-visible:opacity-0"
             />
-          </Link>
-
-          <Link
-            href="/dashboard"
-            title="Главный дашборд"
-            className={`flex h-12 w-14 items-center justify-center rounded-2xl transition-all ${
-              pathname === "/dashboard"
-                ? "bg-white text-black"
-                : "text-neutral-500 hover:bg-white/[0.07] hover:text-white"
-            }`}
-          >
-            <Home size={26} className="shrink-0" />
-          </Link>
-
-          {orderedSections.map((section) => {
-            const isActive = section.key === activeSection.key;
-            const Icon = section.icon;
-            return (
-              <Link
-                key={section.key}
-                href={section.href}
-                title={section.label}
-                className={`flex h-12 w-14 items-center justify-center rounded-2xl transition-all ${
-                  isActive
-                    ? "bg-white text-black"
-                    : "text-neutral-500 hover:bg-white/[0.07] hover:text-white"
-                }`}
-              >
-                <Icon size={26} className="shrink-0" />
-              </Link>
-            );
-          })}
-        </nav>
-
-        <Link
-          href="/settings"
-          title="Настройки"
-          className={`flex h-12 w-14 items-center justify-center rounded-2xl transition-all ${
-            pathname.startsWith("/settings")
-              ? "bg-white text-black"
-              : "text-neutral-500 hover:bg-white/[0.07] hover:text-white"
-          }`}
-        >
-          <Settings size={26} className="shrink-0" />
-        </Link>
-
-        <form action={signOut}>
-          <button
-            type="submit"
-            title="Выйти"
-            className="flex h-12 w-14 items-center justify-center rounded-2xl text-neutral-500 transition-colors hover:bg-white/[0.07] hover:text-white"
-          >
-            <LogOut size={26} className="shrink-0" />
-          </button>
-        </form>
-      </aside>
-
-      {/* Панель-остров с подразделами активного блока */}
-      <aside
-        className={`flex h-full shrink-0 flex-col overflow-hidden border-neutral-900 bg-neutral-950 text-neutral-100 transition-all duration-300 ease-in-out ${
-          panelCollapsed ? "w-0 border-l-0 opacity-0" : "w-64 border-l border-white/10 opacity-100"
-        }`}
-      >
-        <div className="flex h-full w-64 shrink-0 flex-col">
-          <div className="flex items-center justify-between px-4 pb-3 pt-5">
-            <span className="text-xs font-semibold uppercase tracking-[0.16em] text-neutral-300">{activeSection.label}</span>
-            <button
-              type="button"
-              onClick={togglePanel}
-              title="Скрыть подменю"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-neutral-500 transition-colors hover:bg-neutral-800 hover:text-white"
+            <PanelLeftOpen
+              size={22}
+              aria-hidden="true"
+              className="absolute text-[var(--h-sub)] opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+            />
+            <span
+              role="tooltip"
+              className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-xl bg-neutral-950 px-3 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
             >
-              <ChevronLeft size={20} />
-            </button>
-          </div>
-
-          <nav className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-4">
-            {activeSection.key === "vaultera" && (
-              <div className="flex flex-col gap-0.5">
-                {VAULTERA_ITEMS.map((item) => (
-                  <PanelLink
-                    key={item.href}
-                    href={item.href}
-                    label={item.label}
-                    icon={item.icon}
-                    active={pathname === item.href}
-                  />
-                ))}
-              </div>
-            )}
-
-            {activeSection.key === "doit" && (
-              <div className="flex flex-col gap-0.5">
-                {DOIT_ITEMS.map((item) => (
-                  <PanelLink
-                    key={item.href}
-                    href={item.href}
-                    label={item.label}
-                    icon={item.icon}
-                    active={pathname === item.href}
-                  />
-                ))}
-              </div>
-            )}
-
-            {activeSection.key === "wealthera" && (
-              <div className="flex flex-col gap-0.5">
-                {WEALTHERA_ITEMS.map((item) => (
-                  <PanelLink
-                    key={item.href}
-                    href={item.href}
-                    label={item.label}
-                    icon={item.icon}
-                    active={pathname === item.href}
-                  />
-                ))}
-              </div>
-            )}
-
-            {activeSection.key === "areas" && (
-              <div className="flex flex-col gap-0.5">
-                <PanelLink href="/areas" label="Главный дашборд" icon={LayoutDashboard} active={pathname === "/areas"} />
-                {lifeAreas.map((area) => (
-                  <PanelLink
-                    key={area.id}
-                    href={`/areas/${area.id}`}
-                    label={area.name}
-                    icon={LayoutGrid}
-                    active={pathname === `/areas/${area.id}`}
-                  />
-                ))}
-              </div>
-            )}
-          </nav>
+              Развернуть меню
+            </span>
+          </button>
         </div>
-      </aside>
-    </div>
+      ) : (
+        <div className="flex items-center justify-between px-5 pb-3 pt-4">
+          <Link href="/dashboard" title="Главная" aria-label="LIFERA, главная" className="flex items-center gap-2.5">
+            <Image src="/brand/lifera-mark.svg" alt="" width={30} height={30} className="h-logo h-[30px] w-auto shrink-0" />
+            <span className="text-[15px] font-semibold tracking-[0.2em]">LIFERA</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => setCollapsed(true)}
+            title="Свернуть меню"
+            aria-label="Свернуть меню"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--h-sub)] transition-colors hover:bg-[var(--h-chip)] hover:text-[var(--h-text)]"
+          >
+            <PanelLeftClose size={19} />
+          </button>
+        </div>
+      )}
+
+      {/* Разделы по группам */}
+      <nav ref={nav} className={`min-h-0 flex-1 overflow-y-auto pb-3 pt-2 ${collapsed ? "flex flex-col items-center gap-1 px-2" : "flex flex-col gap-0.5 px-3"}`}>
+        {groups.map((group, index) => (
+          <div key={group.title} className={collapsed ? "flex flex-col items-center gap-1" : "flex flex-col gap-0.5"}>
+            <div className={collapsed ? "flex flex-col items-center gap-1" : "flex flex-col gap-0.5"}>
+              {index === 0 && <NavItem href="/dashboard" label="Главная" icon={Home} active={pathname === "/dashboard"} collapsed={collapsed} />}
+              {group.items.map((section) => (
+                <NavItem
+                  key={section.key}
+                  href={section.href}
+                  label={section.label}
+                  icon={section.icon}
+                  active={section.match(pathname)}
+                  collapsed={collapsed}
+                />
+              ))}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      {/* Низ: профиль, настройки, выход */}
+      <div className={`pb-3 ${collapsed ? "flex flex-col items-center gap-1.5 px-2" : "px-3"}`}>
+        {collapsed ? (
+          <>
+            <Link
+              href="/settings"
+              aria-label="Настройки"
+              className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-colors ${pathname.startsWith("/settings") ? ACTIVE : IDLE}`}
+            >
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--h-pill-bg)] text-xs font-medium text-[var(--h-pill-text)]">{initial}</span>
+            </Link>
+            <form action={signOut}>
+              <button type="submit" aria-label="Выйти" className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-colors ${IDLE}`}>
+                <LogOut size={22} />
+              </button>
+            </form>
+          </>
+        ) : (
+          <div className="flex items-center gap-1">
+            <Link
+              href="/settings"
+              aria-current={pathname.startsWith("/settings") ? "page" : undefined}
+              className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-2xl px-2.5 py-2 transition-colors ${pathname.startsWith("/settings") ? ACTIVE : IDLE}`}
+            >
+              <span
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-medium ${
+                  pathname.startsWith("/settings") ? "bg-[var(--h-pill-text)] text-[var(--h-pill-bg)]" : "bg-[var(--h-pill-bg)] text-[var(--h-pill-text)]"
+                }`}
+                aria-hidden="true"
+              >
+                {initial}
+              </span>
+              <span className="truncate text-[15px] font-medium">{userName || "Настройки"}</span>
+              <Settings size={17} className="ml-auto shrink-0 opacity-60" aria-hidden="true" />
+            </Link>
+            <form action={signOut}>
+              <button type="submit" title="Выйти" aria-label="Выйти" className={`flex h-10 w-10 items-center justify-center rounded-2xl transition-colors ${IDLE}`}>
+                <LogOut size={20} />
+              </button>
+            </form>
+          </div>
+        )}
+      </div>
+    </aside>
   );
 }

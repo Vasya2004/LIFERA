@@ -1,37 +1,15 @@
 'use client';
 
 import Link from 'next/link';
+import { ArrowRightLeft, Coins, DollarSign, Euro, Wallet } from 'lucide-react';
 import { useAccounts, useHoldings, useAllMovements } from '@/hooks/useWealthera';
+import { AreaChart, GlassPanel } from '@/components/home/HomeWidgets';
+import { cumulativeSeries, currencyTotals, formatMoney, formatSigned, movementsByCurrency } from '@/lib/capital';
 
-function formatMoney(amount, currency) {
-  return new Intl.NumberFormat('ru-RU', {
-    style: 'currency',
-    currency,
-    maximumFractionDigits: 2,
-  }).format(amount);
-}
+const CURRENCY_ICON = { RUB: Wallet, USD: DollarSign, EUR: Euro };
 
-function buildSparklinePoints(movements) {
-  if (movements.length === 0) return null;
-  let running = 0;
-  const points = movements.map((m) => {
-    running += m.type === 'deposit' ? m.amount : -m.amount;
-    return running;
-  });
-  const min = Math.min(0, ...points);
-  const max = Math.max(0, ...points);
-  const span = max - min || 1;
-  const width = 100;
-  const height = 32;
-  const step = points.length > 1 ? width / (points.length - 1) : 0;
-
-  const coords = points.map((value, i) => {
-    const x = points.length > 1 ? i * step : width / 2;
-    const y = height - ((value - min) / span) * height;
-    return `${x.toFixed(2)},${y.toFixed(2)}`;
-  });
-
-  return { coords: coords.join(' '), last: points[points.length - 1] };
+function formatDate(dateStr) {
+  return new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' }).format(new Date(dateStr));
 }
 
 export default function WealtheraDashboardPage() {
@@ -43,97 +21,91 @@ export default function WealtheraDashboardPage() {
   const holdings = holdingsData ?? [];
   const movements = movementsData ?? [];
 
-  const totalsByCurrency = new Map();
-
-  for (const account of accounts) {
-    const entry = totalsByCurrency.get(account.currency) ?? { cash: 0, portfolio: 0 };
-    entry.cash += account.balance;
-    totalsByCurrency.set(account.currency, entry);
-  }
-
-  for (const holding of holdings) {
-    const entry = totalsByCurrency.get(holding.currency) ?? { cash: 0, portfolio: 0 };
-    entry.portfolio += holding.quantity * holding.current_price;
-    totalsByCurrency.set(holding.currency, entry);
-  }
-
-  const currencyRows = Array.from(totalsByCurrency.entries()).map(([currency, { cash, portfolio }]) => ({
-    currency,
-    cash,
-    portfolio,
-    total: cash + portfolio,
-  }));
-
+  const currencyRows = currencyTotals(accounts, holdings);
+  const byCurrency = movementsByCurrency(movements, accounts);
   const isLoading = accountsLoading || holdingsLoading;
-
-  const movementsByCurrency = new Map();
-  for (const m of movements) {
-    const account = accounts.find((a) => a.id === m.account_id);
-    const currency = account?.currency ?? 'RUB';
-    if (!movementsByCurrency.has(currency)) movementsByCurrency.set(currency, []);
-    movementsByCurrency.get(currency).push(m);
-  }
+  const accountById = new Map(accounts.map((a) => [a.id, a]));
+  const recent = [...movements].sort((a, b) => String(b.occurred_at).localeCompare(String(a.occurred_at))).slice(0, 5);
 
   return (
     <div>
-      <div className="mb-8"><p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-neutral-400">Финансовая картина</p><h1 className="text-3xl font-semibold tracking-[-0.035em]">Капитал</h1></div>
+      <header className="mb-6">
+        <h1 className="text-[28px] font-medium leading-tight tracking-tight sm:text-[32px]">Капитал</h1>
+        <p className="h-sub mt-1 text-sm">Счета и портфель в одном месте</p>
+      </header>
 
       {isLoading ? (
-        <p className="text-sm text-neutral-500">Загрузка…</p>
+        <p className="h-sub text-sm">Загрузка…</p>
       ) : currencyRows.length === 0 ? (
-        <p className="text-sm text-neutral-500">
-          Пока нет данных — добавь{' '}
-          <Link href="/wealthera/accounts" className="underline">
-            счёт
-          </Link>{' '}
-          или{' '}
-          <Link href="/wealthera/portfolio" className="underline">
-            актив
-          </Link>
-          .
-        </p>
+        <div className="h-glass p-6 text-sm">
+          <p className="h-sub">
+            Пока нет данных. Добавьте{' '}
+            <Link href="/wealthera/accounts" className="text-[var(--h-text)] underline underline-offset-4">
+              счёт
+            </Link>{' '}
+            или{' '}
+            <Link href="/wealthera/portfolio" className="text-[var(--h-text)] underline underline-offset-4">
+              актив
+            </Link>
+            .
+          </p>
+        </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {currencyRows.map((row) => {
-            const sparkline = buildSparklinePoints(movementsByCurrency.get(row.currency) ?? []);
-            return (
-              <div key={row.currency} className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-[0_8px_30px_rgba(24,24,27,0.04)]">
-                <div className="flex items-center justify-between">
-                  <p className="text-sm text-neutral-500">Капитал в {row.currency}</p>
-                  <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-neutral-500">
-                    {row.currency}
-                  </span>
-                </div>
-                <p className="mt-1 text-2xl font-semibold">{formatMoney(row.total, row.currency)}</p>
-                <div className="mt-2 flex gap-4 text-xs text-neutral-500">
-                  <span>Счета: {formatMoney(row.cash, row.currency)}</span>
-                  <span>Портфель: {formatMoney(row.portfolio, row.currency)}</span>
-                </div>
-                {sparkline && (
-                  <svg viewBox="0 0 100 32" className="mt-3 h-8 w-full" preserveAspectRatio="none">
-                    <polyline
-                      points={sparkline.coords}
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      className="text-emerald-600"
-                    />
-                  </svg>
-                )}
-              </div>
-            );
-          })}
+        <div className="space-y-4">
+          <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr))]">
+            {currencyRows.map((row, index) => {
+              const series = cumulativeSeries(byCurrency.get(row.currency) ?? []);
+              const cashShare = row.total > 0 ? Math.max((row.cash / row.total) * 100, 0) : 100;
+              return (
+                <GlassPanel key={row.currency} icon={CURRENCY_ICON[row.currency] ?? Coins} title={`Капитал в ${row.currency}`} period={row.currency} delay={index * 60}>
+                  <p className="text-[30px] font-light leading-none">{formatMoney(row.total, row.currency)}</p>
+                  <div className="mt-4 flex h-2 gap-0.5 overflow-hidden rounded-full" role="img" aria-label="Доля счетов и портфеля">
+                    <span className="rounded-full" style={{ width: `${cashShare}%`, background: 'linear-gradient(90deg, var(--h-accent-2), var(--h-accent))' }} />
+                    {row.portfolio > 0 && <span className="flex-1 rounded-full bg-[var(--h-line)]" />}
+                  </div>
+                  <div className="h-sub mt-1.5 flex justify-between text-xs">
+                    <span>Счета {formatMoney(row.cash, row.currency)}</span>
+                    <span>Портфель {formatMoney(row.portfolio, row.currency)}</span>
+                  </div>
+                  {series.length > 1 && (
+                    <div className="mt-2">
+                      <AreaChart values={series} />
+                      <p className="h-sub mt-1 text-[11px]">накопленные пополнения и снятия</p>
+                    </div>
+                  )}
+                </GlassPanel>
+              );
+            })}
+          </div>
+
+          <GlassPanel icon={ArrowRightLeft} title="Последние движения" delay={120}>
+            {recent.length === 0 ? (
+              <p className="h-sub text-sm">Движений пока нет.</p>
+            ) : (
+              <ul>
+                {recent.map((m) => {
+                  const account = accountById.get(m.account_id);
+                  const deposit = m.type === 'deposit';
+                  return (
+                    <li key={m.id} className="flex items-center justify-between gap-3 border-t border-[var(--h-border)] py-2.5 text-sm first:border-t-0">
+                      <span className="min-w-0 truncate">
+                        {deposit ? 'Пополнение' : 'Снятие'}
+                        {m.note ? <span className="h-sub"> — {m.note}</span> : null}
+                        <span className="h-sub block text-xs">
+                          {account?.name ?? 'Счёт'} · {formatDate(m.occurred_at)}
+                        </span>
+                      </span>
+                      <span className={`shrink-0 font-medium ${deposit ? 'text-[var(--h-ok)]' : 'text-[var(--h-danger)]'}`}>
+                        {formatSigned(deposit ? m.amount : -m.amount, account?.currency ?? 'RUB')}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </GlassPanel>
         </div>
       )}
-
-      <div className="mt-6 flex gap-3 text-sm">
-        <Link href="/wealthera/accounts" className="rounded-xl border border-neutral-200 bg-white px-4 py-2.5 font-medium shadow-sm transition hover:border-neutral-300 hover:shadow-md">
-          Счета
-        </Link>
-        <Link href="/wealthera/portfolio" className="rounded-xl border border-neutral-200 bg-white px-4 py-2.5 font-medium shadow-sm transition hover:border-neutral-300 hover:shadow-md">
-          Портфель
-        </Link>
-      </div>
     </div>
   );
 }

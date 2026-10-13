@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { Lock } from "lucide-react";
+import { Bot, Lock } from "lucide-react";
+import { CARD } from "@/components/ui/styles";
 import { createClient } from "@/lib/supabase/client";
 import { saveAiClosedModules } from "@/app/(app)/settings/actions";
 import { AI_HIDDEN_KEY, closedModules, LOCKED_MODULES, TOGGLEABLE_MODULES } from "@/lib/ai-access";
@@ -44,15 +45,20 @@ export default function AiAccessSettings() {
   }
 
   return (
-    <section className="mt-4 rounded-2xl border p-4">
-      <h2 className="mb-1 text-sm font-semibold">Доступ ИИ</h2>
-      <p className="mb-4 text-sm text-neutral-500">Что ИИ может читать и менять через мост. Закрытый блок для него невидим.</p>
+    <section className={`${CARD} h-rise p-5`}>
+      <h2 className="mb-1 flex items-center gap-2.5 text-[13px] font-medium">
+        <span className="h-tile">
+          <Bot size={17} strokeWidth={1.8} />
+        </span>
+        Доступ ИИ
+      </h2>
+      <p className="h-sub mb-4 text-sm">Что ИИ может читать и менять через мост. Закрытый блок для него невидим.</p>
 
-      <ul className="flex flex-col gap-2">
+      <ul>
         {TOGGLEABLE_MODULES.map(({ key, label }) => {
           const open = !closed.includes(key);
           return (
-            <li key={key} className="flex items-center justify-between rounded-xl border border-neutral-200 px-3 py-2">
+            <li key={key} className="flex items-center justify-between border-t border-[var(--h-border)] py-2.5 first:border-t-0">
               <span className="text-sm font-medium">{label}</span>
               <button
                 type="button"
@@ -61,26 +67,25 @@ export default function AiAccessSettings() {
                 aria-label={`${label}: ${open ? "открыт" : "закрыт"} для ИИ`}
                 disabled={!loaded || pending}
                 onClick={() => toggle(key)}
-                className={`rounded-full px-3 py-1 text-xs font-medium disabled:opacity-40 ${
-                  open ? "bg-emerald-100 text-emerald-800" : "bg-neutral-100 text-neutral-600"
-                }`}
+                className={`h-chip gap-1.5 py-1 pl-1.5 pr-3 text-xs font-medium disabled:opacity-40 ${open ? "text-[var(--h-ok)]" : "text-[var(--h-sub)]"}`}
               >
+                <span className="h-3.5 w-3.5 rounded-full" style={{ background: open ? "var(--h-ok)" : "var(--h-dim)" }} />
                 {open ? "Открыт" : "Закрыт"}
               </button>
             </li>
           );
         })}
         {LOCKED_MODULES.map(({ key, label }) => (
-          <li key={key} className="flex items-center justify-between rounded-xl border border-neutral-200 px-3 py-2">
+          <li key={key} className="flex items-center justify-between border-t border-[var(--h-border)] py-2.5 first:border-t-0">
             <span className="text-sm font-medium">{label}</span>
-            <span className="flex items-center gap-1 text-xs text-neutral-500">
+            <span className="h-sub flex items-center gap-1 text-xs">
               <Lock size={12} /> всегда закрыто
             </span>
           </li>
         ))}
       </ul>
 
-      {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+      {error && <p className="mt-3 text-sm text-[var(--h-danger)]">{error}</p>}
     </section>
   );
 }

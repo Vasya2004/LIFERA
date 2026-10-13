@@ -3,10 +3,12 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Landmark, Pencil, Plus, Trash2, Wallet } from 'lucide-react';
+import { formatMoney } from '@/lib/capital';
 import { useAccounts, useAccountMutations } from '@/hooks/useWealthera';
 import { useMovementMutations } from '@/hooks/useWealthera';
 import WealtheraModal from '@/components/wealthera/WealtheraModal';
 
+import { BUTTON, BUTTON_SIZE } from '@/components/ui/styles';
 const ACCOUNT_TYPES = [
   { value: 'cash', label: 'Наличные' },
   { value: 'bank', label: 'Банковский счёт' },
@@ -17,12 +19,12 @@ const ACCOUNT_TYPES = [
 
 const CURRENCIES = ['RUB', 'USD', 'EUR'];
 
-function formatMoney(amount, currency) {
-  return new Intl.NumberFormat('ru-RU', {
-    style: 'currency',
-    currency,
-    maximumFractionDigits: 2,
-  }).format(amount);
+function accountsWord(n) {
+  const last = n % 10;
+  if (n % 100 >= 11 && n % 100 <= 14) return 'счетов';
+  if (last === 1) return 'счёт';
+  if (last >= 2 && last <= 4) return 'счёта';
+  return 'счетов';
 }
 
 function typeLabel(type) {
@@ -96,7 +98,7 @@ function AccountForm({ initial, onSubmit, onCancel, submitLabel }) {
         <button type="button" onClick={onCancel} className="rounded-lg px-3 py-2 text-sm">
           Отмена
         </button>
-        <button type="submit" className="rounded-lg bg-black px-4 py-2 text-sm text-white">
+        <button type="submit" className={`${BUTTON.primary} ${BUTTON_SIZE.md}`}>
           {submitLabel}
         </button>
       </div>
@@ -125,7 +127,7 @@ function MovementForm({ onSubmit, onCancel }) {
           type="button"
           onClick={() => setType('deposit')}
           className={`flex-1 rounded-lg border px-3 py-2 text-sm ${
-            type === 'deposit' ? 'border-black bg-black text-white' : ''
+            type === 'deposit' ? 'border-transparent bg-[var(--h-accent)] text-white' : ''
           }`}
         >
           Пополнение
@@ -134,7 +136,7 @@ function MovementForm({ onSubmit, onCancel }) {
           type="button"
           onClick={() => setType('withdrawal')}
           className={`flex-1 rounded-lg border px-3 py-2 text-sm ${
-            type === 'withdrawal' ? 'border-black bg-black text-white' : ''
+            type === 'withdrawal' ? 'border-transparent bg-[var(--h-accent)] text-white' : ''
           }`}
         >
           Снятие
@@ -174,7 +176,7 @@ function MovementForm({ onSubmit, onCancel }) {
         <button type="button" onClick={onCancel} className="rounded-lg px-3 py-2 text-sm">
           Отмена
         </button>
-        <button type="submit" className="rounded-lg bg-black px-4 py-2 text-sm text-white">
+        <button type="submit" className={`${BUTTON.primary} ${BUTTON_SIZE.md}`}>
           Сохранить
         </button>
       </div>
@@ -225,54 +227,46 @@ export default function WealtheraAccountsPage() {
 
   return (
     <div>
-      <div className="mb-8 flex items-end justify-between gap-4">
-        <div><p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-neutral-400">Деньги и движение</p><h1 className="text-3xl font-semibold tracking-[-0.035em]">Счета</h1></div>
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <div className="min-w-0">
+          <h1 className="text-[28px] font-medium leading-tight tracking-tight sm:text-[32px]">Счета</h1>
+          {!isLoading && accounts.length > 0 && <p className="h-sub mt-1 text-sm">{accounts.length} {accountsWord(accounts.length)}</p>}
+        </div>
         <button
           type="button"
           onClick={() => {
             setEditAccount(null);
             setFormOpen(true);
           }}
-          className="flex items-center gap-1.5 rounded-lg bg-black px-3 py-2 text-sm text-white"
+          className={`${BUTTON.primary} ${BUTTON_SIZE.md}`}
         >
           <Plus size={16} />
           Добавить счёт
         </button>
-      </div>
+      </header>
 
       {isLoading ? (
-        <p className="text-sm text-neutral-500">Загрузка…</p>
+        <p className="h-sub text-sm">Загрузка…</p>
       ) : accounts.length === 0 ? (
-        <p className="text-sm text-neutral-500">
-          Счетов пока нет — добавь первый, чтобы начать отслеживать капитал.
-        </p>
+        <div className="h-glass p-6">
+          <p className="h-sub text-sm">Счетов пока нет. Добавьте первый, чтобы начать отслеживать капитал.</p>
+        </div>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="grid items-start gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,20rem),1fr))]">
           {accounts.map((account) => (
-            <li key={account.id} className="rounded-3xl border border-neutral-200 bg-white px-5 py-4 shadow-[0_8px_30px_rgba(24,24,27,0.04)]">
-              <div className="flex items-center justify-between gap-3">
-                <Link href={`/wealthera/accounts/${account.id}`} className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    {account.type === 'cash' ? (
-                      <Wallet size={16} className="shrink-0 text-neutral-400" />
-                    ) : (
-                      <Landmark size={16} className="shrink-0 text-neutral-400" />
-                    )}
-                    <span className="truncate font-medium">{account.name}</span>
-                  </div>
-                  <p className="mt-0.5 text-xs text-neutral-500">{typeLabel(account.type)}</p>
-                </Link>
-                <div className="text-right">
-                  <p className="font-semibold">{formatMoney(account.balance, account.currency)}</p>
-                </div>
-              </div>
-
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => setMovementAccount(account)}
-                  className="rounded-lg border px-2.5 py-1.5 text-xs"
-                >
+            <li key={account.id} className="h-glass h-rise p-4">
+              <Link href={`/wealthera/accounts/${account.id}`} className="flex items-center gap-3">
+                <span className="h-tile shrink-0">
+                  {account.type === 'cash' ? <Wallet size={17} strokeWidth={1.8} /> : <Landmark size={17} strokeWidth={1.8} />}
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{account.name}</span>
+                  <span className="h-sub block text-xs">{typeLabel(account.type)}</span>
+                </span>
+              </Link>
+              <p className="mb-4 mt-4 text-[24px] font-light leading-none">{formatMoney(account.balance, account.currency)}</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => setMovementAccount(account)} className={`${BUTTON.secondary} ${BUTTON_SIZE.sm}`}>
                   Пополнить / Снять
                 </button>
                 <button
@@ -281,7 +275,7 @@ export default function WealtheraAccountsPage() {
                     setEditAccount(account);
                     setFormOpen(true);
                   }}
-                  className="flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs"
+                  className={`${BUTTON.secondary} ${BUTTON_SIZE.sm}`}
                 >
                   <Pencil size={13} />
                   Изменить
@@ -289,7 +283,7 @@ export default function WealtheraAccountsPage() {
                 <button
                   type="button"
                   onClick={() => handleDelete(account.id)}
-                  className="flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs text-red-600"
+                  className={`${BUTTON.ghost} ${BUTTON_SIZE.sm} !text-[var(--h-danger)]`}
                 >
                   <Trash2 size={13} />
                   Удалить

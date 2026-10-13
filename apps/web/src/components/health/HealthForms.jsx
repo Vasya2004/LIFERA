@@ -1,11 +1,12 @@
 'use client';
 
+import { INPUT_CLASS, BUTTON, BUTTON_SIZE } from '@/components/ui/styles';
 import { useState } from 'react';
 import { metricApi, mealApi, workoutApi } from '@/lib/health';
 import { METRICS, MEAL_TYPES, WORKOUT_KINDS } from '@/lib/health-catalog';
 import { todayISO } from '@/lib/doit-dates';
 
-const INPUT = 'w-full rounded-lg border px-3 py-2';
+const INPUT = INPUT_CLASS;
 const LABEL = 'mb-1 block text-sm font-medium';
 
 function num(value) {
@@ -46,7 +47,7 @@ function FormShell({ onSubmit, onCancel, error, saving, children }) {
       className="space-y-4"
     >
       {children}
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-[var(--h-danger)]">{error}</p>}
       <div className="flex justify-end gap-2">
         <button type="button" onClick={onCancel} className="rounded-lg px-3 py-2 text-sm">
           Отмена
@@ -54,7 +55,7 @@ function FormShell({ onSubmit, onCancel, error, saving, children }) {
         <button
           type="submit"
           disabled={saving}
-          className="rounded-lg bg-black px-4 py-2 text-sm text-white disabled:opacity-50"
+          className={`${BUTTON.primary} ${BUTTON_SIZE.md}`}
         >
           {saving ? 'Сохраняю…' : 'Сохранить'}
         </button>

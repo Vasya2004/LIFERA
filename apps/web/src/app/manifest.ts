@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "LIFERA",
     short_name: "LIFERA",
     description: "Личная система управления жизнью",
-    start_url: "/character",
+    start_url: "/dashboard",
     display: "standalone",
     background_color: "#000000",
     theme_color: "#000000",

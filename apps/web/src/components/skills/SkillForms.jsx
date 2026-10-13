@@ -1,11 +1,12 @@
 'use client';
 
+import { INPUT_CLASS, BUTTON, BUTTON_SIZE } from '@/components/ui/styles';
 import { useState } from 'react';
 import { sessionApi, skillApi } from '@/lib/skills';
 import { QUICK_MINUTES, SKILL_STATUSES } from '@/lib/skills-catalog';
 import { todayISO } from '@/lib/doit-dates';
 
-const INPUT = 'w-full rounded-lg border px-3 py-2';
+const INPUT = INPUT_CLASS;
 const LABEL = 'mb-1 block text-sm font-medium';
 
 function Field({ label, children }) {
@@ -142,7 +143,7 @@ export function SkillForm({ skill, onSaved, onCancel }) {
         </Field>
       </div>
 
-      {(error || remove.error) && <p className="text-sm text-red-600">{error || remove.error}</p>}
+      {(error || remove.error) && <p className="text-sm text-[var(--h-danger)]">{error || remove.error}</p>}
 
       <div className="flex items-center justify-between gap-2">
         <div>
@@ -162,7 +163,7 @@ export function SkillForm({ skill, onSaved, onCancel }) {
                   });
                 }
               }}
-              className="rounded-lg px-3 py-2 text-sm text-red-600"
+              className="rounded-lg px-3 py-2 text-sm text-[var(--h-danger)]"
             >
               Удалить
             </button>
@@ -175,7 +176,7 @@ export function SkillForm({ skill, onSaved, onCancel }) {
           <button
             type="submit"
             disabled={busy || remove.busy}
-            className="rounded-lg bg-black px-4 py-2 text-sm text-white disabled:opacity-50"
+            className={`${BUTTON.primary} ${BUTTON_SIZE.md}`}
           >
             {busy ? 'Сохраняю…' : 'Сохранить'}
           </button>
@@ -230,7 +231,7 @@ export function PracticeForm({ skill, materials = [], onSaved, onCancel }) {
                 setCustom('');
               }}
               className={`rounded-lg border px-3 py-1.5 text-sm ${
-                custom === '' && minutes === value ? 'border-black bg-black text-white' : 'hover:bg-neutral-50'
+                custom === '' && minutes === value ? 'border-transparent bg-[var(--h-accent)] text-white' : 'hover:bg-[var(--h-chip)]'
               }`}
             >
               {value}
@@ -266,12 +267,12 @@ export function PracticeForm({ skill, materials = [], onSaved, onCancel }) {
       <Field label="Заметка (необязательно)">
         <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Что делал" className={INPUT} />
       </Field>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-[var(--h-danger)]">{error}</p>}
       <div className="flex justify-end gap-2">
         <button type="button" onClick={onCancel} className="rounded-lg px-3 py-2 text-sm">
           Отмена
         </button>
-        <button type="submit" disabled={busy} className="rounded-lg bg-black px-4 py-2 text-sm text-white disabled:opacity-50">
+        <button type="submit" disabled={busy} className={`${BUTTON.primary} ${BUTTON_SIZE.md}`}>
           {busy ? 'Записываю…' : 'Записать'}
         </button>
       </div>

@@ -4,6 +4,7 @@ import { isAuthRoute, isProtectedRoute, redirectPath } from "./auth-routes";
 describe("маршруты авторизации", () => {
   it("защищает корни приложения и вложенные страницы", () => {
     expect(isProtectedRoute("/character")).toBe(true);
+    expect(isProtectedRoute("/achievements")).toBe(true);
     expect(isProtectedRoute("/dashboard")).toBe(true);
     expect(isProtectedRoute("/areas/123")).toBe(true);
     expect(isProtectedRoute("/vaultera/movies")).toBe(true);
@@ -21,9 +22,9 @@ describe("маршруты авторизации", () => {
     expect(redirectPath("/goals/active", false)).toBe("/login");
   });
 
-  it("отправляет вошедшего пользователя со входа на «Персонаж»", () => {
-    expect(redirectPath("/login", true)).toBe("/character");
-    expect(redirectPath("/register", true)).toBe("/character");
+  it("отправляет вошедшего пользователя со входа на «Главную»", () => {
+    expect(redirectPath("/login", true)).toBe("/dashboard");
+    expect(redirectPath("/register", true)).toBe("/dashboard");
   });
 
   it("не перенаправляет допустимые публичные и внутренние страницы", () => {

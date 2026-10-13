@@ -6,6 +6,9 @@ import PageContainer from '@/components/PageContainer';
 import PageHeader from '@/components/PageHeader';
 import PageContent from '@/components/PageContent';
 import FilterTabs from '@/components/FilterTabs';
+import CollectionStats from '@/components/CollectionStats';
+import { statsSubtitle, collectionStats } from '@/lib/collection-stats';
+import { todayISO } from '@/lib/doit-dates';
 import ActivityCard from '@/components/ActivityCard';
 import AddActivityModal from '@/components/AddActivityModal';
 import { useEditModal } from '@/hooks/useEditModal';
@@ -41,7 +44,9 @@ export default function ActivitiesPage() {
 
   return (
     <PageContainer className="py-1 sm:py-2 lg:py-3">
-      <PageHeader title="АКТИВНОСТИ" onAdd={modal.openCreate} />
+      <PageHeader title="Активности" subtitle={statsSubtitle(collectionStats(entries, 'activity_date', todayISO()))} onAdd={modal.openCreate} />
+
+      <CollectionStats entries={entries} dateKey="activity_date" />
 
       {entries.length > 0 && (
         <FilterTabs items={CATEGORY_FILTERS} activeKey={filter} onChange={setFilter} />

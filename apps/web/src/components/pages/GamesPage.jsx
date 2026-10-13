@@ -5,7 +5,7 @@ import MediaArchivePage from '@/components/pages/MediaArchivePage';
 import LoadingState from '@/components/LoadingState';
 
 function GamesArchive() {
-  return <MediaArchivePage title="ИГРЫ" mediaType="game" />;
+  return <MediaArchivePage title="Игры" mediaType="game" />;
 }
 
 export default function GamesPage() {

@@ -9,6 +9,7 @@ const PROTECTED_ROUTES = [
   "/wealthera",
   "/health",
   "/goals",
+  "/achievements",
   "/archive",
   "/skills",
   "/settings",
@@ -28,6 +29,6 @@ export function isProtectedRoute(pathname: string) {
 
 export function redirectPath(pathname: string, isAuthenticated: boolean) {
   if (!isAuthenticated && isProtectedRoute(pathname)) return "/login";
-  if (isAuthenticated && isAuthRoute(pathname)) return "/character";
+  if (isAuthenticated && isAuthRoute(pathname)) return "/dashboard";
   return null;
 }

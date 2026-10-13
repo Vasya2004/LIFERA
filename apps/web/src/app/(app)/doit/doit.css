@@ -1,44 +1,129 @@
-/* Токены doit — активны только внутри .doit-scope. */
+/* «Привычки» на общем стеклянном фоне LIFERA: цвета берутся из переменных стекла (styles/glass.css). */
 
 .doit-scope {
-  --background: #f8f8fa;
-  --surface: #ffffff;
-  --foreground: #16161d;
-  --muted: #6b6b78;
-  --border: #e8e8ef;
-  --accent: #6d5ef8;
-  --accent-foreground: #ffffff;
-  --accent-soft: #efecff;
-  --success: #17b26a;
-  --danger: #f04438;
-
-  --color-background: var(--background);
-  --color-surface: var(--surface);
-  --color-foreground: var(--foreground);
-  --color-muted: var(--muted);
-  --color-border: var(--border);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent-soft: var(--accent-soft);
-  --color-success: var(--success);
-  --color-danger: var(--danger);
-
-  background: var(--background);
-  color: var(--foreground);
   min-height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
-.doit-scope * {
-  border-color: hsl(var(--border));
+.hb-page {
+  color: var(--h-text);
+  --hb-card: var(--h-card);
+  --hb-shadow: var(--h-shadow);
+  --hb-soft: var(--h-chip);
+  --hb-line: var(--h-border);
+  --hb-secondary: var(--h-sub);
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.hb-card {
+  position: relative;
+  background: var(--hb-card);
+  border: 1px solid var(--h-border);
+  border-radius: 26px;
+  box-shadow: var(--hb-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
+}
+
+/* Перелив цвета по карточке при выполнении: заливка появляется сразу, блик идёт один раз слева направо */
+@keyframes hb-sheen {
+  0% { transform: translateX(-60%) skewX(-14deg); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translateX(260%) skewX(-14deg); opacity: 0; }
+}
+.hb-sheen {
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 40%;
+  filter: blur(10px);
+  animation: hb-sheen 1.25s ease-in-out 1 forwards;
+  pointer-events: none;
+}
+
+/* Свет бежит по кромке карточки один круг */
+@property --hb-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes hb-edge {
+  0% { --hb-angle: 0deg; opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { --hb-angle: 360deg; opacity: 0; }
+}
+.hb-edge {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2.5px;
+  background: conic-gradient(from calc(var(--hb-angle) - 90deg), transparent 0 45%, var(--hb-end) 75%, #fff 92%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  filter: drop-shadow(0 0 8px var(--hb-start));
+  animation: hb-edge 1.25s ease-in-out 1 forwards;
+  pointer-events: none;
+}
+
+/* Кнопка: сжатие, пружинный отскок */
+@keyframes hb-squash {
+  0% { transform: scale(1); }
+  15% { transform: scale(0.78); }
+  55% { transform: scale(1.28); }
+  100% { transform: scale(1); }
+}
+.hb-squash { animation: hb-squash 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) 1; }
+
+/* Пульс карточки и подскок значка */
+@keyframes hb-pulse { 0% { transform: scale(1); } 30% { transform: scale(1.03); } 100% { transform: scale(1); } }
+.hb-pulse { animation: hb-pulse 0.4s ease-out 1; }
+@keyframes hb-pop { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.hb-pop { animation: hb-pop 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) 0.25s 1; }
+
+/* Кольцо, расходящееся от значка */
+@keyframes hb-flash {
+  0% { transform: scale(1); opacity: 0; border-width: 4px; }
+  30% { opacity: 0.85; }
+  100% { transform: scale(1.7); opacity: 0; border-width: 0.5px; }
+}
+.hb-flash {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 4px solid var(--hb-start);
+  animation: hb-flash 0.85s ease-out 0.25s 1 both;
+  pointer-events: none;
+}
+
+/* «+10 XP» */
+@keyframes hb-xp {
+  0% { opacity: 0; transform: translate(-40px, -22px) scale(0.6); }
+  15% { opacity: 1; transform: translate(-40px, -28px) scale(1.12); }
+  40% { transform: translate(-40px, -34px) scale(1); }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-40px, -46px) scale(1); }
+}
+.hb-xp { animation: hb-xp 1.2s ease-out 1 forwards; }
+
+/* Салют из частиц */
+@keyframes hb-burst {
+  0% { transform: translate(0, 0) rotate(0deg) scale(0.2); opacity: 1; }
+  12% { transform: translate(calc(var(--dx) * 0.5), calc(var(--dy) * 0.5)) rotate(calc(var(--spin) * 0.3)) scale(1); opacity: 1; }
+  100% { transform: translate(var(--dx), calc(var(--dy) + 90px)) rotate(var(--spin)) scale(0.45); opacity: 0; }
+}
+.hb-particle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: -4px 0 0 -4px;
+  animation: hb-burst var(--life) cubic-bezier(0.1, 0.7, 0.3, 1) 1 forwards;
+  pointer-events: none;
+}
+
+/* Конфетти на «идеальный день» */
+@keyframes hb-fall { from { transform: translateY(-20px) rotate(0); opacity: 1; } to { transform: translateY(105vh) rotate(var(--spin)); opacity: 0.9; } }
+.hb-confetti { position: fixed; top: 0; width: 8px; height: 12px; animation: hb-fall var(--life) linear 1 forwards; z-index: 60; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hb-squash, .hb-pulse, .hb-pop { animation: none !important; }
+  .hb-sheen, .hb-edge, .hb-flash, .hb-xp, .hb-particle, .hb-confetti { display: none !important; }
 }
