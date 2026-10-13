@@ -242,3 +242,33 @@
   color: #fff;
 }
 .glass-root :is(main, .h-modal) .hover\:bg-neutral-50:hover { background: var(--h-chip); }
+
+/* ---------- «Впечатления»: постеры в стеклянной оправе ---------- */
+.glass-root .vaultera-scope .rounded-card {
+  border-radius: 20px;
+  border: 1px solid var(--h-border);
+  box-shadow: var(--h-shadow);
+}
+.glass-root .vaultera-scope .group.rounded-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 36px rgba(60, 35, 15, 0.28);
+}
+.glass-root .vaultera-scope .rating-badge {
+  background: rgba(255, 255, 255, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  color: #fff;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.glass-root .vaultera-scope .glass-badge {
+  background: rgba(20, 15, 10, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.glass-root .vaultera-scope .poster-gradient {
+  background: linear-gradient(to top, rgb(0 0 0 / 0.78), rgb(0 0 0 / 0.1) 55%, transparent);
+}
+@media (min-width: 1536px) {
+  .glass-root .vaultera-scope .poster-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}

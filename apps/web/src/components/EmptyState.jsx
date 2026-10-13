@@ -20,17 +20,14 @@ export default function EmptyState({ type, onAdd }) {
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="flex min-h-80 flex-col items-center justify-center rounded-3xl border border-dashed border-border px-6 py-20 text-center"
+      className="h-glass flex min-h-80 flex-col items-center justify-center px-6 py-16 text-center"
     >
-      <span className="mb-5 block rounded-3xl bg-secondary p-5 text-5xl">{TYPE_EMOJI[type] || TYPE_EMOJI.movie}</span>
-      <p className="mb-5 max-w-sm text-sm leading-6 text-muted-foreground">Здесь пока пусто. Добавьте первую запись, чтобы начать собирать свою коллекцию.</p>
-      <button
-        type="button"
-        onClick={onAdd}
-        className={`${BUTTON.primary} ${BUTTON_SIZE.md}`}
-      >
+      <span className="h-tile mb-5 !h-16 !w-16 !rounded-[20px] text-3xl">{TYPE_EMOJI[type] || TYPE_EMOJI.movie}</span>
+      <p className="mb-1 font-medium">Здесь пока пусто</p>
+      <p className="h-sub mb-5 max-w-sm text-sm leading-6">Добавьте первую запись, чтобы начать вести эту коллекцию.</p>
+      <button type="button" onClick={onAdd} className={`${BUTTON.primary} ${BUTTON_SIZE.md}`}>
         <Plus size={16} />
-        Добавить
+        Добавить запись
       </button>
     </motion.div>
   );
