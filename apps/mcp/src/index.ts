@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { registerDataTools } from "./data-tools.js";
+import { registerWeeklyTools } from "./weekly-tools.js";
 import { registerGoalTools } from "./goal-tools.js";
 import { registerSkillTools } from "./skill-tools.js";
 import { registerTools } from "./tools.js";
@@ -9,6 +10,7 @@ import { registerTools } from "./tools.js";
 const server = new McpServer({ name: "lifera", version: "0.1.0" });
 registerTools(server);
 registerDataTools(server);
+registerWeeklyTools(server);
 registerGoalTools(server);
 registerSkillTools(server);
 

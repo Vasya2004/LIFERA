@@ -1,8 +1,10 @@
 'use client';
 
 import { useMemo } from 'react';
-import { Brain, Footprints, HeartPulse, ListChecks, MoonStar, Target, Trophy, Wallet, Zap } from 'lucide-react';
+import { Brain, CalendarRange, Footprints, HeartPulse, ListChecks, MoonStar, Target, Trophy, Wallet, Zap } from 'lucide-react';
 import HomePortrait from '@/components/home/HomePortrait';
+import { useWeeklyReview } from '@/hooks/useWeekly';
+import { tileWeekOffset, weekLabel } from '@/lib/weekly';
 import { Bars, AreaChart, Empty, GlassCard, TickGauge, Waveform, Waves } from '@/components/home/HomeWidgets';
 import { useArchiveItems } from '@/hooks/useArchive';
 import { useAchievements, useGoalSteps, useGoals } from '@/hooks/useGoals';
@@ -48,6 +50,8 @@ export default function HomePage() {
   const completions = useHomeCompletions();
 
   const today = todayISO();
+  const reviewOffset = tileWeekOffset(today);
+  const review = useWeeklyReview(reviewOffset ?? 0).report;
   const core = [metrics, workouts, skills, sessions, archive, goals, steps, achievements];
   const isLoading = core.some((query) => query.isLoading);
   const hasError = core.some((query) => query.isError);
@@ -201,6 +205,18 @@ export default function HomePage() {
               </GlassCard>
             </div>
             </div>
+
+            {reviewOffset !== null && review && review.hasData && (
+              <GlassCard icon={CalendarRange} title="Итоги недели" period={weekLabel(review.bounds.from, review.bounds.to)} href="/review" delay={330}>
+                <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+                  <div className="min-w-0">
+                    <p className="text-[17px] font-medium">{review.headline.title}</p>
+                    <p className="h-sub mt-1 text-[12px]">{[review.headline.detail, review.headline.weak].filter(Boolean).join(' ')}</p>
+                  </div>
+                  <span className="h-chip px-3 py-1.5 text-xs">Открыть итоги →</span>
+                </div>
+              </GlassCard>
+            )}
 
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             <GlassCard icon={ListChecks} title="Привычки сегодня" href="/doit/dashboard" delay={180}>
