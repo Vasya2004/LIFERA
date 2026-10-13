@@ -13,7 +13,6 @@ import {
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
-  Search,
   Settings,
   Sparkles,
   Trophy,
@@ -22,7 +21,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { signOut } from "@/app/(app)/areas/actions";
-import { useIsMac } from "@/hooks/useIsMac";
 import { useSidebarCollapsed } from "@/hooks/useSidebarCollapsed";
 import { applyOrder } from "@/lib/sidebar-order";
 import { groupSections } from "@/lib/sidebar-groups";
@@ -143,8 +141,6 @@ export default function Sidebar({ sectionOrder, userName }: { sectionOrder?: unk
   const groups = groupSections(applyOrder(SECTIONS, sectionOrder));
   const initial = (userName?.trim().charAt(0) || "?").toUpperCase();
   const nav = useRef<HTMLElement>(null);
-  const isMac = useIsMac();
-  const openPalette = () => window.dispatchEvent(new Event("lifera:palette"));
 
   // Если разделов больше, чем влезает по высоте, активный всегда виден
   useEffect(() => {
@@ -207,28 +203,6 @@ export default function Sidebar({ sectionOrder, userName }: { sectionOrder?: unk
 
       {/* Разделы по группам */}
       <nav ref={nav} className={`min-h-0 flex-1 overflow-y-auto pb-3 pt-2 ${collapsed ? "flex flex-col items-center gap-1 px-2" : "flex flex-col gap-0.5 px-3"}`}>
-        {collapsed ? (
-          <button
-            type="button"
-            onClick={openPalette}
-            aria-label="Поиск и команды"
-            title={`Поиск (${isMac ? "⌘K" : "Ctrl K"})`}
-            className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-[background-color,color,transform] ${FOCUS} ${IDLE}`}
-          >
-            <Search size={22} className="shrink-0" />
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={openPalette}
-            aria-label="Поиск и команды"
-            className={`mb-1 flex items-center gap-3.5 rounded-2xl border border-[var(--h-border)] bg-[var(--h-chip)] px-4 py-2.5 text-[15px] font-medium transition-[background-color,color,transform] ${FOCUS} ${IDLE}`}
-          >
-            <Search size={20} className="shrink-0" />
-            <span className="truncate">Поиск</span>
-            <kbd className="ml-auto shrink-0 text-[11px] opacity-70">{isMac ? "⌘K" : "Ctrl K"}</kbd>
-          </button>
-        )}
         {groups.map((group, index) => (
           <div key={group.title} className={collapsed ? "flex flex-col items-center gap-1" : "flex flex-col gap-0.5"}>
             <div className={collapsed ? "flex flex-col items-center gap-1" : "flex flex-col gap-0.5"}>
