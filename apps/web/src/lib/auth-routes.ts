@@ -1,4 +1,4 @@
-const AUTH_ROUTES = ["/login", "/register"] as const;
+const AUTH_ROUTES = ["/login", "/forgot-password"] as const;
 
 const PROTECTED_ROUTES = [
   "/character",
@@ -13,6 +13,7 @@ const PROTECTED_ROUTES = [
   "/archive",
   "/skills",
   "/settings",
+  "/reset-password",
 ] as const;
 
 function matchesRoute(pathname: string, route: string) {

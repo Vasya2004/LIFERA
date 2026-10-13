@@ -72,7 +72,7 @@ export default function LoginPage() {
       </form>
 
       <p className="auth-footer-link">
-        Нет аккаунта? <Link href="/register">Зарегистрироваться</Link>
+        <Link href="/forgot-password">Забыли пароль?</Link>
       </p>
     </AuthShell>
   );
