@@ -14,6 +14,9 @@ import { archiveStats } from '@/lib/archive-stats';
 import { todayISO } from '@/lib/doit-dates';
 
 import { BUTTON, BUTTON_SIZE } from '@/components/ui/styles';
+
+const ARCHIVE_TABS = TYPES.filter((type) => type.key !== 'knowledge');
+
 export default function ArchivePage() {
   const query = useArchiveItems();
   const skillsQuery = useSkills();
@@ -98,7 +101,7 @@ export default function ArchivePage() {
 
       <SegmentedTabs
         className="mb-4"
-        items={TYPES.map((type) => ({ key: type.key, label: type.tab }))}
+        items={ARCHIVE_TABS.map((type) => ({ key: type.key, label: type.tab }))}
         activeKey={searching ? null : tab}
         onChange={(key) => {
           setTab(key);
