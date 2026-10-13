@@ -7,7 +7,7 @@ import "./auth.css";
 
 type AuthShellProps = {
   children: ReactNode;
-  mode: "login" | "register";
+  mode: "login" | "forgot" | "reset";
 };
 
 const cardCopy = {
@@ -17,11 +17,17 @@ const cardCopy = {
     subtitle: "Вернись в свою систему областей жизни и модулей.",
     title: "Войти в LIFERA",
   },
-  register: {
+  forgot: {
     badge: "Доступ к LIFERA",
-    divider: "Регистрация по email",
-    subtitle: "Заведи свои области жизни и подключи модули.",
-    title: "Создать аккаунт",
+    divider: "Восстановление по email",
+    subtitle: "Укажи почту, мы отправим ссылку для нового пароля.",
+    title: "Забыли пароль",
+  },
+  reset: {
+    badge: "Доступ к LIFERA",
+    divider: "Новый пароль",
+    subtitle: "Придумай новый пароль, он заменит прежний.",
+    title: "Новый пароль",
   },
 };
 
@@ -29,8 +35,11 @@ const decorativeCopy = {
   login: {
     bottomLeft: "СИСТЕМА ГОТОВА",
   },
-  register: {
-    bottomLeft: "НАЧНИ С ОДНОЙ ОБЛАСТИ",
+  forgot: {
+    bottomLeft: "ВОССТАНОВЛЕНИЕ ДОСТУПА",
+  },
+  reset: {
+    bottomLeft: "ПОЧТИ ГОТОВО",
   },
 };
 

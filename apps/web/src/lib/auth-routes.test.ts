@@ -24,7 +24,13 @@ describe("маршруты авторизации", () => {
 
   it("отправляет вошедшего пользователя со входа на «Главную»", () => {
     expect(redirectPath("/login", true)).toBe("/dashboard");
-    expect(redirectPath("/register", true)).toBe("/dashboard");
+    expect(redirectPath("/forgot-password", true)).toBe("/dashboard");
+  });
+
+  it("страница нового пароля требует сессию из письма: гостя отправляет на вход", () => {
+    expect(isProtectedRoute("/reset-password")).toBe(true);
+    expect(redirectPath("/reset-password", false)).toBe("/login");
+    expect(redirectPath("/reset-password", true)).toBeNull();
   });
 
   it("не перенаправляет допустимые публичные и внутренние страницы", () => {
