@@ -220,7 +220,7 @@ export default function DoitHomeView({
   const currentUnlock = unlocked[0] ? ACHIEVEMENTS.find((a) => a.kind === unlocked[0]) : null;
 
   return (
-    <div className="hb-root">
+    <div className="hb-root hb-page">
       <div>
         {celebrate && <Confetti seed={logs.length} />}
 

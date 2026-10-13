@@ -183,3 +183,22 @@
   .hb-squash, .hb-pulse, .hb-pop { animation: none !important; }
   .hb-sheen, .hb-edge, .hb-flash, .hb-xp, .hb-particle, .hb-confetti { display: none !important; }
 }
+
+/* ---------- Стеклянный вид: «Привычки» на общем фоне LIFERA (поверх .home-root) ---------- */
+.home-root .doit-scope { background: transparent; }
+.home-root .hb-page {
+  background: transparent;
+  color: var(--h-text);
+  --hb-card: var(--h-card);
+  --hb-card-stroke: none;
+  --hb-shadow: var(--h-shadow);
+  --hb-soft: var(--h-chip);
+  --hb-line: var(--h-border);
+  --hb-secondary: var(--h-sub);
+}
+.home-root .hb-page .hb-card {
+  border: 1px solid var(--h-border);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
+}
+.home-root .hb-page .hb-card::before { display: none; }
