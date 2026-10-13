@@ -1,9 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { Dumbbell, Moon, Plus, Trash2, Utensils } from 'lucide-react';
+import { Dumbbell, Flame, Footprints, HeartPulse, Moon, MoonStar, Plus, Trash2, Utensils, Zap, CalendarClock } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
 import { MealForm, MetricForm, SleepForm, WorkoutForm } from '@/components/health/HealthForms';
+import { AreaChart, Bars, Empty, GlassPanel, TickGauge } from '@/components/home/HomeWidgets';
 import { clearHealthCache, useHealthMetrics, useMeals, useWorkouts } from '@/hooks/useHealth';
 import { mealApi, workoutApi } from '@/lib/health';
 import { MEAL_TYPES, WORKOUT_KINDS, labelOf } from '@/lib/health-catalog';
@@ -17,15 +18,23 @@ import {
   sleepScore,
   strainScore,
 } from '@/lib/health-scores';
+import { formatCount } from '@/lib/character-format';
+import { ageLabel, latestMetric, recentSeries, weekdayLetter } from '@/lib/home';
 import { WEEKDAY_LABELS, daysAgoISO, todayISO } from '@/lib/doit-dates';
 
-import PageHeader from '@/components/ui/PageHeader';
 const MODALS = {
   sleep: { title: 'Записать сон', Form: SleepForm },
   meal: { title: 'Добавить еду', Form: MealForm },
   workout: { title: 'Добавить тренировку', Form: WorkoutForm },
   metric: { title: 'Добавить показатель', Form: MetricForm },
 };
+
+const ACTIONS = [
+  ['sleep', 'Сон', Moon],
+  ['meal', 'Еда', Utensils],
+  ['workout', 'Тренировка', Dumbbell],
+  ['metric', 'Показатель', Plus],
+];
 
 function weekdayLabel(day) {
   return WEEKDAY_LABELS[new Date(`${day}T00:00:00`).getDay()];
@@ -38,22 +47,19 @@ function relativeDay(day, today) {
   return `${date}.${month}`;
 }
 
-function Stat({ label, value, hint }) {
+function Big({ children, unit }) {
   return (
-    <div className="rounded-3xl border border-neutral-200 bg-white px-5 py-4 shadow-[0_8px_30px_rgba(24,24,27,0.04)]">
-      <p className="text-xs text-neutral-500">{label}</p>
-      <p className="mt-0.5 text-xl font-semibold">{value}</p>
-      <p className="mt-0.5 text-xs text-neutral-400">{hint}</p>
-    </div>
+    <p className="text-[26px] font-light leading-none">
+      {children} {unit && <span className="h-sub text-xs">{unit}</span>}
+    </p>
   );
 }
 
-function Section({ title, children }) {
+function AddHint({ onClick, children }) {
   return (
-    <section className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-[0_8px_30px_rgba(24,24,27,0.04)]">
-      <h2 className="mb-4 text-sm font-semibold">{title}</h2>
+    <button type="button" onClick={onClick} className="h-sub text-left text-sm underline-offset-4 hover:text-[var(--h-text)] hover:underline">
       {children}
-    </section>
+    </button>
   );
 }
 
@@ -121,130 +127,171 @@ export default function HealthPage() {
   const bioDay = lastDay(bioAgeByDay);
   const bioAge = bioDay ? bioAgeByDay.get(bioDay) : null;
 
+  const stepsWeek = recentSeries(metrics, 'steps', today, 7);
+  const sleepWeekSeries = recentSeries(metrics, 'sleep_hours', today, 7);
+  const heartWeek = recentSeries(metrics, 'resting_hr', today, 7);
+  const lastSteps = latestMetric(metrics, 'steps', today);
+  const lastHeart = latestMetric(metrics, 'resting_hr', today);
+  const dayLabels = stepsWeek.map((point) => weekdayLetter(point.day));
+
   const week = Array.from({ length: 7 }, (_, i) => {
     const day = daysAgoISO(6 - i);
     return { day, hours: sleepByDay.get(day) ?? null };
   });
   const weekAverage = average(week.filter((d) => d.hours != null).map((d) => d.hours));
+  const lastSleepIndex = week.reduce((last, d, i) => (d.hours != null ? i : last), -1);
 
   const todayMeals = meals.filter((m) => m.eaten_on === today);
   const totals = mealTotals(todayMeals);
   const weekWorkouts = workouts.filter((w) => w.performed_on >= daysAgoISO(6));
 
   const ActiveForm = modal ? MODALS[modal].Form : null;
+  const dateLine = new Date(`${today}T00:00:00`).toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
 
   return (
     <div>
-      <PageHeader title="Здоровье">
-        <span className="text-sm text-neutral-500">
-          {weekdayLabel(today)}, {new Date(`${today}T00:00:00`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}
-        </span>
-      </PageHeader>
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <div className="min-w-0">
+          <h1 className="text-[28px] font-medium leading-tight tracking-tight sm:text-[32px]">Здоровье</h1>
+          <p className="h-sub mt-1 text-sm first-letter:uppercase">{dateLine}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {ACTIONS.map(([key, label, Icon]) => (
+            <button key={key} type="button" onClick={() => setModal(key)} className="h-chip px-4 py-2 text-sm font-medium transition-transform active:scale-95">
+              <Icon size={15} />
+              {label}
+            </button>
+          ))}
+        </div>
+      </header>
 
       {hasError && (
-        <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-          Не удалось загрузить данные. Обновите страницу.
-        </p>
+        <p className="mb-4 rounded-2xl border border-red-300/60 bg-red-500/15 px-4 py-2 text-sm">Не удалось загрузить данные. Обновите страницу.</p>
       )}
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <Stat
-          label="Сон"
-          value={sleepHours != null ? formatHours(sleepHours) : '—'}
-          hint={sleepPoints != null ? `оценка ${sleepPoints}, ${relativeDay(sleepDay, today)}` : 'нет записей'}
-        />
-        <Stat
-          label="Восстановление"
-          value={recovery != null ? `${recovery}%` : '—'}
-          hint={recovery != null ? 'примерно' : 'нужны пульс покоя и ВСР за 5+ дней'}
-        />
-        <Stat
-          label="Нагрузка"
-          value={`${strain}%`}
-          hint={todayWorkouts.length > 0 ? 'за сегодня, примерно' : 'сегодня тренировок нет'}
-        />
-        <Stat
-          label="Биовозраст"
-          value={bioAge != null ? String(bioAge).replace('.', ',') : '—'}
-          hint={bioAge != null ? `лет, ${relativeDay(bioDay, today)}` : 'вносится вручную'}
-        />
-      </div>
-
-      <div className="my-4 flex flex-wrap gap-2">
-        {[
-          ['sleep', 'Записать сон', Moon],
-          ['meal', 'Добавить еду', Utensils],
-          ['workout', 'Добавить тренировку', Dumbbell],
-          ['metric', 'Показатель', Plus],
-        ].map(([key, label, Icon]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setModal(key)}
-            className="flex items-center gap-2 rounded-2xl border border-neutral-200 bg-white px-3.5 py-2.5 text-sm font-medium shadow-sm transition hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-md"
-          >
-            <Icon size={16} />
-            {label}
-          </button>
-        ))}
-      </div>
-
       {isLoading ? (
-        <p className="text-sm text-neutral-500">Загрузка…</p>
+        <p className="h-sub text-sm">Загрузка…</p>
       ) : (
         <div className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Section title="Сон за неделю">
-              <div className="flex h-24 gap-2">
-                {week.map(({ day, hours }) => (
-                  <div key={day} className="flex flex-1 flex-col">
-                    {/* высота области столбца задана (flex-1 внутри колонки), поэтому процент считается от неё */}
-                    <div className="flex flex-1 items-end">
-                      <div
-                        className={`w-full rounded-t ${hours != null ? 'bg-neutral-900' : 'bg-neutral-200'}`}
-                        style={{ height: `${hours != null ? Math.min(100, (hours / 10) * 100) : 4}%` }}
-                        title={hours != null ? formatHours(hours) : 'нет записи'}
-                      />
-                    </div>
-                    <span className="mt-1 text-center text-xs text-neutral-500">{weekdayLabel(day)}</span>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 2xl:grid-cols-6">
+            <GlassPanel icon={Footprints} title="Шаги" period="7 дней" delay={0}>
+              {lastSteps ? (
+                <>
+                  <Big unit={ageLabel(lastSteps.ageDays)}>{formatCount(lastSteps.value)}</Big>
+                  <Bars values={stepsWeek.map((p) => p.value)} labels={dayLabels} />
+                </>
+              ) : (
+                <Empty>нет данных</Empty>
+              )}
+            </GlassPanel>
+
+            <GlassPanel icon={MoonStar} title="Сон" period="7 дней" delay={50}>
+              {sleepHours != null ? (
+                <>
+                  <Big unit={relativeDay(sleepDay, today)}>{formatHours(sleepHours)}</Big>
+                  <AreaChart values={sleepWeekSeries.map((p) => p.value)} />
+                  <p className="h-sub mt-1 text-[11px]">оценка {sleepPoints}</p>
+                </>
+              ) : (
+                <AddHint onClick={() => setModal('sleep')}>Записать первый сон</AddHint>
+              )}
+            </GlassPanel>
+
+            <GlassPanel icon={HeartPulse} title="Пульс покоя" period="7 дней" delay={100}>
+              {lastHeart ? (
+                <>
+                  <Big unit={`уд/мин · ${ageLabel(lastHeart.ageDays)}`}>{formatCount(Math.round(lastHeart.value))}</Big>
+                  <Bars values={heartWeek.map((p) => p.value)} labels={dayLabels} highlightLast={false} gold />
+                </>
+              ) : (
+                <Empty>нет данных</Empty>
+              )}
+            </GlassPanel>
+
+            <GlassPanel icon={Zap} title="Восстановление" delay={150}>
+              {recovery != null ? (
+                <div className="flex flex-col items-center">
+                  <TickGauge fraction={recovery / 100} value={`${recovery}%`} caption="примерно" />
+                </div>
+              ) : (
+                <Empty>нужны пульс покоя и ВСР за 5+ дней</Empty>
+              )}
+            </GlassPanel>
+
+            <GlassPanel icon={Flame} title="Нагрузка" delay={200}>
+              <Big>{strain}%</Big>
+              <span className="mt-5 block h-1.5 overflow-hidden rounded-full bg-[var(--h-dim)]">
+                <span className="block h-full rounded-full" style={{ width: `${Math.min(strain, 100)}%`, background: 'linear-gradient(90deg, var(--h-accent-2), var(--h-accent))' }} />
+              </span>
+              <p className="h-sub mt-2 text-[11px]">{todayWorkouts.length > 0 ? 'за сегодня, примерно' : 'сегодня тренировок нет'}</p>
+            </GlassPanel>
+
+            <GlassPanel icon={CalendarClock} title="Биовозраст" delay={250}>
+              {bioAge != null ? (
+                <>
+                  <Big unit="лет">{String(bioAge).replace('.', ',')}</Big>
+                  <p className="h-sub mt-3 text-[11px]">{relativeDay(bioDay, today)}</p>
+                </>
+              ) : (
+                <AddHint onClick={() => setModal('metric')}>Внести вручную: «Показатель»</AddHint>
+              )}
+            </GlassPanel>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+            <GlassPanel icon={MoonStar} title="Сон за неделю" period={weekAverage != null ? `в среднем ${formatHours(weekAverage)}` : undefined} delay={300}>
+              <div className="flex h-36 items-end gap-2.5" role="img" aria-label="Сон за 7 дней">
+                {week.map(({ day, hours }, i) => (
+                  <div key={day} className="flex h-full flex-1 items-end" title={hours != null ? formatHours(hours) : 'нет записи'}>
+                    <span
+                      className="w-full rounded-lg"
+                      style={{
+                        height: `${hours != null ? Math.max(Math.min(100, (hours / 10) * 100), 6) : 5}%`,
+                        background: hours != null && i === lastSleepIndex ? 'linear-gradient(180deg, var(--h-accent-2), var(--h-accent))' : 'var(--h-dim)',
+                        opacity: hours == null ? 0.6 : 1,
+                      }}
+                    />
                   </div>
                 ))}
               </div>
-              <p className="mt-2 text-xs text-neutral-500">
-                {weekAverage != null ? `В среднем ${formatHours(weekAverage)}` : 'Пока нет записей за неделю'}
-              </p>
-            </Section>
+              <div className="h-sub mt-1.5 flex gap-2.5 text-[10px]">
+                {week.map(({ day, hours }) => (
+                  <span key={day} className="flex-1 text-center">
+                    {weekdayLabel(day)}
+                    {hours != null && <span className="block text-[var(--h-text)]">{formatHours(hours)}</span>}
+                  </span>
+                ))}
+              </div>
+              {weekAverage == null && <p className="h-sub mt-3 text-sm">Пока нет записей за неделю.</p>}
+            </GlassPanel>
 
-            <Section title="Питание сегодня">
+            <GlassPanel icon={Utensils} title="Питание сегодня" period={todayMeals.length > 0 ? `${totals.kcal} ккал` : undefined} delay={350}>
               {todayMeals.length === 0 ? (
-                <p className="text-sm text-neutral-500">Сегодня ещё ничего не записано.</p>
+                <AddHint onClick={() => setModal('meal')}>Сегодня ещё ничего не записано. Добавить еду</AddHint>
               ) : (
                 <>
-                  <p className="text-sm">
-                    <span className="text-lg font-semibold">{totals.kcal}</span> ккал
-                  </p>
-                  <p className="mt-1 text-xs text-neutral-500">
-                    Белки {totals.protein} г · Жиры {totals.fat} г · Углеводы {totals.carbs} г
-                  </p>
-                  <ul className="mt-3 divide-y">
+                  <div className="mb-2 grid grid-cols-3 gap-3">
+                    {[
+                      ['Белки', totals.protein],
+                      ['Жиры', totals.fat],
+                      ['Углеводы', totals.carbs],
+                    ].map(([label, value]) => (
+                      <div key={label}>
+                        <p className="h-sub text-[10px]">{label}</p>
+                        <p className="text-[15px]">{value} г</p>
+                      </div>
+                    ))}
+                  </div>
+                  <ul>
                     {todayMeals.map((meal) => (
-                      <li key={meal.id} className="flex items-center justify-between gap-2 py-1.5 text-sm">
+                      <li key={meal.id} className="flex items-center justify-between gap-2 border-t border-[var(--h-border)] py-2 text-sm">
                         <span className="min-w-0 truncate">
-                          {meal.meal_type && (
-                            <span className="mr-1.5 text-xs text-neutral-400">
-                              {labelOf(MEAL_TYPES, meal.meal_type)}
-                            </span>
-                          )}
+                          {meal.meal_type && <span className="h-sub mr-1.5 text-xs">{labelOf(MEAL_TYPES, meal.meal_type)}</span>}
                           {meal.description}
                         </span>
-                        <span className="flex shrink-0 items-center gap-2 text-xs text-neutral-500">
+                        <span className="h-sub flex shrink-0 items-center gap-2 text-xs">
                           {meal.kcal != null && `${meal.kcal} ккал`}
-                          <button
-                            type="button"
-                            onClick={() => removeEntry(mealApi, meal.id)}
-                            className="text-neutral-400 hover:text-red-600"
-                            aria-label="Удалить"
-                          >
+                          <button type="button" onClick={() => removeEntry(mealApi, meal.id)} className="hover:text-[var(--h-danger)]" aria-label="Удалить">
                             <Trash2 size={14} />
                           </button>
                         </span>
@@ -253,44 +300,37 @@ export default function HealthPage() {
                   </ul>
                 </>
               )}
-            </Section>
+            </GlassPanel>
           </div>
 
-          <Section title="Тренировки недели">
+          <GlassPanel icon={Dumbbell} title="Тренировки недели" period={weekWorkouts.length > 0 ? `${weekWorkouts.length} за 7 дней` : undefined} delay={400}>
             {weekWorkouts.length === 0 ? (
-              <p className="text-sm text-neutral-500">За последние 7 дней тренировок нет.</p>
+              <AddHint onClick={() => setModal('workout')}>За последние 7 дней тренировок нет. Добавить тренировку</AddHint>
             ) : (
-              <ul className="divide-y">
+              <ul className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))]">
                 {weekWorkouts.map((w) => (
-                  <li key={w.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                    <span className="min-w-0 truncate font-medium">
-                      {w.title || labelOf(WORKOUT_KINDS, w.kind)}
-                    </span>
-                    <span className="shrink-0 text-xs text-neutral-500">
+                  <li key={w.id} className="group rounded-2xl border border-[var(--h-border)] bg-[var(--h-chip)] px-4 py-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="min-w-0 truncate text-[15px] font-medium">{w.title || labelOf(WORKOUT_KINDS, w.kind)}</p>
+                      <button type="button" onClick={() => removeEntry(workoutApi, w.id)} className="h-sub opacity-0 transition-opacity hover:text-[var(--h-danger)] focus:opacity-100 group-hover:opacity-100" aria-label="Удалить">
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                    <p className="h-sub mt-1 text-xs">
                       {[
                         w.duration_min != null && `${w.duration_min} мин`,
                         w.distance_km != null && `${w.distance_km} км`,
                         w.rpe != null && `тяжесть ${w.rpe}`,
                       ]
                         .filter(Boolean)
-                        .join(' · ')}
-                    </span>
-                    <span className="flex shrink-0 items-center gap-2 text-xs text-neutral-500">
-                      {weekdayLabel(w.performed_on)}
-                      <button
-                        type="button"
-                        onClick={() => removeEntry(workoutApi, w.id)}
-                        className="text-neutral-400 hover:text-red-600"
-                        aria-label="Удалить"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </span>
+                        .join(' · ') || '—'}
+                    </p>
+                    <p className="h-sub mt-2 text-[11px]">{weekdayLabel(w.performed_on)}, {relativeDay(w.performed_on, today)}</p>
                   </li>
                 ))}
               </ul>
             )}
-          </Section>
+          </GlassPanel>
         </div>
       )}
 

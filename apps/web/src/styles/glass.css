@@ -236,3 +236,9 @@
 /* «Впечатления» ставят свой цвет текста и рамок на всю ветку: на стекле берём общие */
 .glass-root .vaultera-scope { color: var(--h-text); }
 .glass-root .vaultera-scope * { border-color: var(--h-border); }
+.glass-root :is(main, .h-modal) .bg-black {
+  background: linear-gradient(135deg, var(--h-accent-2), var(--h-accent));
+  border-color: transparent;
+  color: #fff;
+}
+.glass-root :is(main, .h-modal) .hover\:bg-neutral-50:hover { background: var(--h-chip); }

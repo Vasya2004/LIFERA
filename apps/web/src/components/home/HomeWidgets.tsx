@@ -37,6 +37,36 @@ export function GlassCard({
   );
 }
 
+/** Та же стеклянная карточка без ссылки: для страниц разделов. */
+export function GlassPanel({
+  icon: Icon,
+  title,
+  period,
+  className = "",
+  delay = 0,
+  children,
+}: {
+  icon: LucideIcon;
+  title: string;
+  period?: string;
+  className?: string;
+  delay?: number;
+  children: ReactNode;
+}) {
+  return (
+    <section className={`h-glass h-rise p-4 ${className}`} style={{ animationDelay: `${delay}ms` }}>
+      <div className="mb-3 flex items-center gap-2.5 text-[13px]">
+        <span className="h-tile">
+          <Icon size={17} strokeWidth={1.8} />
+        </span>
+        <span className="font-medium">{title}</span>
+        {period && <span className="h-sub ml-auto text-[10px]">{period}</span>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
 export function Empty({ children = "нет данных" }: { children?: ReactNode }) {
   return <p className="h-sub text-sm">{children}</p>;
 }

@@ -1,11 +1,17 @@
 'use client';
 
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+
+/** Окно выносится в корень каркаса: иначе страница с собственным слоем перекрывает его нижней панелью телефона. */
+export function overlayRoot() {
+  return typeof document === 'undefined' ? null : document.querySelector('.glass-root');
+}
 
 export default function Modal({ open, onClose, title, children }) {
   if (!open) return null;
 
-  return (
+  const overlay = (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-4 backdrop-blur-sm sm:items-center"
       onClick={onClose}
@@ -32,4 +38,6 @@ export default function Modal({ open, onClose, title, children }) {
       </div>
     </div>
   );
+  const root = overlayRoot();
+  return root ? createPortal(overlay, root) : overlay;
 }

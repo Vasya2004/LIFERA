@@ -1,10 +1,12 @@
 'use client';
 
 import { motion, AnimatePresence } from 'framer-motion';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { overlayRoot } from '@/components/ui/Modal';
 
 export default function ModalShell({ open, onClose, title, children }) {
-  return (
+  const content = (
     <AnimatePresence>
       {open && (
         <motion.div
@@ -42,4 +44,6 @@ export default function ModalShell({ open, onClose, title, children }) {
       )}
     </AnimatePresence>
   );
+  const root = overlayRoot();
+  return root ? createPortal(content, root) : content;
 }
