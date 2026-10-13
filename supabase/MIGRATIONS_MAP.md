@@ -28,6 +28,7 @@
 | 0020_private_media | private_media (20261011200238) | закрытое хранилище личных фото |
 | 20261012054912_harden_rls_and_data_api_grants | harden_rls_and_data_api_grants (20261012054959) | ужесточение прав и доступа через Data API (файл назван датой, а не номером) |
 | 0021_pin_function_search_path | pin_function_search_path (20261011170714) | закрепляет search_path у шести старых функций |
+| 20261014090000_grant_life_timeline_to_authenticated | grant_life_timeline_to_authenticated (20261013183012) | возвращает authenticated доступ к `life_timeline` и сохраняет его после пересборки view |
 
 ## Правила
 - Новая миграция: следующий номер файла; на сервер применяется под своим именем (без номера).

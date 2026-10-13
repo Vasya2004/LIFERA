@@ -32,3 +32,34 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: test-anon-key
+
+  apple:
+    name: Apple clients
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install XcodeGen
+        run: command -v xcodegen >/dev/null || brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate
+        working-directory: apps/ios
+      - name: Build iPhone app
+        run: >-
+          xcodebuild -project Lifera.xcodeproj -scheme Lifera
+          -sdk iphonesimulator -destination 'generic/platform=iOS Simulator'
+          CODE_SIGNING_ALLOWED=NO build -quiet
+        working-directory: apps/ios
+      - name: Test iPhone app
+        run: |
+          SIMULATOR_ID="$(xcrun simctl list devices available -j | ruby -rjson -e 'data = JSON.parse(STDIN.read); puts data["devices"].values.flatten.find { |device| device["name"].start_with?("iPhone") }&.fetch("udid", "")')"
+          test -n "$SIMULATOR_ID"
+          xcodebuild -project Lifera.xcodeproj -scheme Lifera \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
+            CODE_SIGNING_ALLOWED=NO test -quiet
+        working-directory: apps/ios
+      - name: Build macOS app
+        run: >-
+          xcodebuild -project Lifera.xcodeproj -scheme LiferaMac
+          -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build -quiet
+        working-directory: apps/ios

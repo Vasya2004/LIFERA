@@ -12,6 +12,7 @@ import {
   LayoutGrid,
   Library,
   ListChecks,
+  LoaderCircle,
   Moon,
   Play,
   Search,
@@ -70,6 +71,7 @@ type Row =
   | { key: string; type: "record"; record: TimelineRow; href: string };
 
 const GROUP_TITLES = { record: "Записи", add: "Добавить", go: "Перейти" } as const;
+type SearchState = "idle" | "loading" | "success" | "error";
 
 function formatDay(day: string | null): string {
   return day ? new Date(`${day}T00:00:00`).toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) : "";
@@ -82,58 +84,91 @@ export default function CommandPalette() {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [records, setRecords] = useState<TimelineRow[]>([]);
+  const [searchState, setSearchState] = useState<SearchState>("idle");
+  const [searchError, setSearchError] = useState("");
+  const [retry, setRetry] = useState(0);
   const requestId = useRef(0);
   const itemRefs = useRef<Map<string, HTMLElement>>(new Map());
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const previousFocus = useRef<HTMLElement | null>(null);
+  const openRef = useRef(false);
 
   const close = useCallback(() => {
+    openRef.current = false;
+    requestId.current += 1;
     setOpen(false);
     setQuery("");
     setActive(0);
     setRecords([]);
+    setSearchState("idle");
+    setSearchError("");
+    window.requestAnimationFrame(() => previousFocus.current?.focus());
+  }, []);
+
+  const show = useCallback(() => {
+    previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    openRef.current = true;
+    setOpen(true);
   }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && openRef.current) {
+        e.preventDefault();
+        close();
+        return;
+      }
       if (!isPaletteHotkey(e)) return;
       e.preventDefault();
-      setOpen((value) => {
-        if (value) {
-          setQuery("");
-          setActive(0);
-          setRecords([]);
-        }
-        return !value;
-      });
+      if (openRef.current) close();
+      else show();
     };
-    const onOpen = () => setOpen(true);
+    const onOpen = () => show();
     window.addEventListener("keydown", onKey);
     window.addEventListener("lifera:palette", onOpen);
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("lifera:palette", onOpen);
     };
-  }, []);
+  }, [close, show]);
 
   const term = safeLikeTerm(query);
   const searching = term.length >= MIN_SEARCH_LENGTH;
 
   // Записи из данных: после паузы в наборе, устаревшие ответы отбрасываются
   useEffect(() => {
-    if (!open || !searching) return;
     const id = ++requestId.current;
+    if (!open || !searching) return;
     const timer = setTimeout(async () => {
+      if (id !== requestId.current) return;
+      setRecords([]);
+      setSearchState("loading");
+      setSearchError("");
       const pattern = `%${term}%`;
-      const { data } = await createClient()
-        .from("life_timeline")
-        .select("id, module, kind, title, occurred_on, note, source_table")
-        .or(`title.ilike."${pattern}",note.ilike."${pattern}"`)
-        .in("module", [...SEARCHABLE_MODULES])
-        .order("occurred_on", { ascending: false })
-        .limit(8);
-      if (id === requestId.current) setRecords((data ?? []) as TimelineRow[]);
+      try {
+        const { data, error } = await createClient()
+          .from("life_timeline")
+          .select("id, module, kind, title, occurred_on, note, source_table")
+          .or(`title.ilike."${pattern}",note.ilike."${pattern}"`)
+          .in("module", [...SEARCHABLE_MODULES])
+          .order("occurred_on", { ascending: false })
+          .limit(8);
+        if (error) throw error;
+        if (id === requestId.current) {
+          setRecords((data ?? []) as TimelineRow[]);
+          setSearchState("success");
+        }
+      } catch (error) {
+        console.error("Palette search failed:", error);
+        if (id === requestId.current) {
+          setRecords([]);
+          setSearchState("error");
+          setSearchError("Не удалось найти записи. Проверьте соединение и повторите.");
+        }
+      }
     }, 200);
     return () => clearTimeout(timer);
-  }, [open, searching, term]);
+  }, [open, retry, searching, term]);
 
   const entries = filterEntries(PALETTE_ENTRIES, query);
   const recordRows: Row[] = searching
@@ -144,11 +179,11 @@ export default function CommandPalette() {
     : [];
   const rows: Row[] = [...recordRows, ...entries.map((entry) => ({ key: entry.id, type: "entry" as const, entry }))];
   const current = Math.min(active, Math.max(rows.length - 1, 0));
+  const activeKey = rows[current]?.key;
 
   useEffect(() => {
-    const row = rows[current];
-    if (open && row) itemRefs.current.get(row.key)?.scrollIntoView({ block: "nearest" });
-  });
+    if (open && activeKey) itemRefs.current.get(activeKey)?.scrollIntoView({ block: "nearest" });
+  }, [activeKey, open]);
 
   function run(row: Row | undefined) {
     if (!row) return;
@@ -178,6 +213,21 @@ export default function CommandPalette() {
     }
   }
 
+  function keepFocusInside(e: React.KeyboardEvent<HTMLDivElement>) {
+    if (e.key !== "Tab" || !dialogRef.current) return;
+    const focusable = [...dialogRef.current.querySelectorAll<HTMLElement>('input:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])')];
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last?.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first?.focus();
+    }
+  }
+
   if (!open) return null;
 
   let lastGroup: string | null = null;
@@ -188,7 +238,14 @@ export default function CommandPalette() {
         if (e.target === e.currentTarget) close();
       }}
     >
-      <div role="dialog" aria-modal="true" aria-label="Быстрый поиск" className="h-modal w-full max-w-xl overflow-hidden rounded-3xl">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Быстрый поиск"
+        onKeyDown={keepFocusInside}
+        className="h-modal w-full max-w-xl overflow-hidden rounded-3xl"
+      >
         <div className="flex items-center gap-3 border-b border-[var(--h-border)] px-4 py-3.5">
           <Search size={18} className="h-sub shrink-0" />
           <input
@@ -197,6 +254,9 @@ export default function CommandPalette() {
             onChange={(e) => {
               setQuery(e.target.value);
               setActive(0);
+              setRecords([]);
+              setSearchState("idle");
+              setSearchError("");
             }}
             onKeyDown={onInputKey}
             placeholder="Куда перейти, что добавить или найти…"
@@ -207,8 +267,23 @@ export default function CommandPalette() {
           <kbd className="h-chip shrink-0 px-2 py-0.5 text-[10px]">Esc</kbd>
         </div>
 
-        <ul id="palette-list" role="listbox" className="max-h-[22rem] overflow-y-auto p-2">
-          {rows.length === 0 && <li className="h-sub px-3 py-6 text-center text-sm">Ничего не найдено</li>}
+        <ul id="palette-list" role="listbox" aria-busy={searchState === "loading"} className="max-h-[22rem] overflow-y-auto p-2">
+          {searchState === "loading" && rows.length === 0 && (
+            <li className="h-sub flex items-center justify-center gap-2 px-3 py-6 text-sm" role="status">
+              <LoaderCircle size={16} className="animate-spin" /> Ищем записи…
+            </li>
+          )}
+          {searchState === "error" && (
+            <li className="mx-1 my-2 rounded-xl border border-[var(--h-danger)]/25 bg-[var(--h-danger)]/5 px-3 py-3 text-sm" role="alert">
+              <p className="text-[var(--h-danger)]">{searchError}</p>
+              <button type="button" className="mt-2 text-xs font-medium underline underline-offset-4" onClick={() => setRetry((value) => value + 1)}>
+                Повторить
+              </button>
+            </li>
+          )}
+          {rows.length === 0 && searchState !== "loading" && searchState !== "error" && (
+            <li className="h-sub px-3 py-6 text-center text-sm">Ничего не найдено</li>
+          )}
           {rows.map((row, index) => {
             const group = row.type === "record" ? "record" : row.entry.group;
             const showTitle = group !== lastGroup;
@@ -252,7 +327,7 @@ export default function CommandPalette() {
           <span>↑ ↓ выбрать</span>
           <span>↵ открыть</span>
           <span>Esc закрыть</span>
-          {searching && <span className="ml-auto">ищет по здоровью, целям, навыкам, впечатлениям и привычкам</span>}
+          {searching && <span className="ml-auto">{searchState === "loading" ? "ищем…" : "поиск по записям"}</span>}
         </div>
       </div>
     </div>

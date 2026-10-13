@@ -14,8 +14,7 @@ struct LoginView: View {
                     .font(.title2.bold())
 
                 TextField("Email", text: $email)
-                    .textInputAutocapitalization(.never)
-                    .keyboardType(.emailAddress)
+                    .emailInputBehavior()
                     .textFieldStyle(.roundedBorder)
 
                 SecureField("Пароль", text: $password)

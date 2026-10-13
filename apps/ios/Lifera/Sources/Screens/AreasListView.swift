@@ -73,7 +73,7 @@ struct AreasListView: View {
             }
             .navigationTitle("Мои области жизни")
             .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
+                ToolbarItem(placement: .primaryAction) {
                     Button("Выйти") {
                         Task { try? await auth.signOut() }
                     }

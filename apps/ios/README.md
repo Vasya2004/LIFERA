@@ -1,6 +1,6 @@
-# LIFERA 2.0 — iOS
+# LIFERA — Apple-клиенты
 
-SwiftUI-приложение поверх той же базы Supabase, что и `apps/web`. Схема данных и
+SwiftUI-приложения для iPhone и macOS поверх той же базы Supabase, что и `apps/web`. Схема данных и
 RLS-политики — общие (`supabase/migrations`), UI пока минимальный: вход,
 регистрация, список областей жизни, записи внутри области.
 
@@ -15,7 +15,7 @@ RLS-политики — общие (`supabase/migrations`), UI пока мин�
    ```bash
    xcodegen generate
    ```
-3. Открой `Lifera.xcodeproj` в Xcode и запусти на симуляторе.
+3. Открой `Lifera.xcodeproj` в Xcode. Схема `Lifera` собирает iPhone, `LiferaMac` — нативное macOS-приложение.
 
 Публичные параметры Supabase задаются в `project.yml` как build settings и попадают
 в `Info.plist`; Swift-код от конкретного проекта не зависит. Для другого окружения
