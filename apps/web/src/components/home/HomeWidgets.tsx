@@ -29,8 +29,8 @@ export function GlassCard({
         <span className="h-tile">
           <Icon size={17} strokeWidth={1.8} />
         </span>
-        <span className="font-medium">{title}</span>
-        {period && <span className="h-sub ml-auto text-[10px]">{period}</span>}
+        <span className="min-w-0 truncate font-medium">{title}</span>
+        {period && <span className="h-sub ml-auto shrink-0 whitespace-nowrap text-[10px]">{period}</span>}
       </div>
       {children}
     </Link>
@@ -59,8 +59,8 @@ export function GlassPanel({
         <span className="h-tile">
           <Icon size={17} strokeWidth={1.8} />
         </span>
-        <span className="font-medium">{title}</span>
-        {period && <span className="h-sub ml-auto text-[10px]">{period}</span>}
+        <span className="min-w-0 truncate font-medium">{title}</span>
+        {period && <span className="h-sub ml-auto shrink-0 whitespace-nowrap text-[10px]">{period}</span>}
       </div>
       {children}
     </section>
