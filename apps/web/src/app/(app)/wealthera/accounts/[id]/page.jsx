@@ -2,21 +2,13 @@
 
 import { use, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Trash2 } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
+import { formatMoney, formatSigned } from '@/lib/capital';
 import { useAccounts } from '@/hooks/useWealthera';
 import { useMovements, useMovementMutations } from '@/hooks/useWealthera';
 import WealtheraModal from '@/components/wealthera/WealtheraModal';
 
-import PageHeader from '@/components/ui/PageHeader';
 import { BUTTON, BUTTON_SIZE } from '@/components/ui/styles';
-function formatMoney(amount, currency) {
-  return new Intl.NumberFormat('ru-RU', {
-    style: 'currency',
-    currency: currency ?? 'RUB',
-    maximumFractionDigits: 2,
-  }).format(amount);
-}
-
 function formatDate(dateStr) {
   return new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).format(
     new Date(dateStr),
@@ -131,59 +123,59 @@ export default function AccountMovementsPage({ params }) {
 
   return (
     <div>
-      <Link href="/wealthera/accounts" className="mb-4 flex items-center gap-1.5 text-sm text-neutral-500">
+      <Link href="/wealthera/accounts" className="h-sub mb-4 inline-flex items-center gap-1.5 text-sm transition-colors hover:text-[var(--h-text)]">
         <ArrowLeft size={15} />
         Все счета
       </Link>
-
-      <PageHeader
-        title={account?.name ?? 'Счёт'}
-        subtitle={
-          account && (
-            <>
-              Текущий баланс: <span className="font-medium text-neutral-900">{formatMoney(account.balance, account.currency)}</span>
-            </>
-          )
-        }
-      >
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <div className="min-w-0">
+          <h1 className="text-[28px] font-medium leading-tight tracking-tight sm:text-[32px]">{account?.name ?? 'Счёт'}</h1>
+          {account && (
+            <p className="h-sub mt-1 text-sm">
+              Текущий баланс: <span className="text-[var(--h-text)]">{formatMoney(account.balance, account.currency)}</span>
+            </p>
+          )}
+        </div>
         <button type="button" onClick={() => setFormOpen(true)} className={`${BUTTON.primary} ${BUTTON_SIZE.md}`}>
-          + Движение
+          <Plus size={16} /> Движение
         </button>
-      </PageHeader>
+      </header>
 
       {isLoading ? (
-        <p className="text-sm text-neutral-500">Загрузка…</p>
+        <p className="h-sub text-sm">Загрузка…</p>
       ) : movements.length === 0 ? (
-        <p className="text-sm text-neutral-500">Движений пока нет.</p>
+        <div className="h-glass p-6">
+          <p className="h-sub text-sm">Движений пока нет.</p>
+        </div>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {movements.map((m) => (
-            <li key={m.id} className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white px-4 py-3 shadow-sm">
-              <div className="min-w-0">
-                <p className="text-sm">
-                  {m.type === 'deposit' ? 'Пополнение' : 'Снятие'}
-                  {m.note ? <span className="text-neutral-400"> — {m.note}</span> : null}
-                </p>
-                <p className="text-xs text-neutral-500">{formatDate(m.occurred_at)}</p>
-              </div>
-              <div className="flex items-center gap-3">
-                <span
-                  className={`font-semibold ${m.type === 'deposit' ? 'text-emerald-600' : 'text-red-600'}`}
-                >
-                  {m.type === 'deposit' ? '+' : '−'}
-                  {formatMoney(m.amount, account?.currency)}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(m.id)}
-                  className="text-neutral-400 hover:text-red-600"
-                  aria-label="Удалить движение"
-                >
-                  <Trash2 size={15} />
-                </button>
-              </div>
-            </li>
-          ))}
+        <ul className="h-glass h-rise px-4 py-1">
+          {movements.map((m) => {
+            const deposit = m.type === 'deposit';
+            return (
+              <li key={m.id} className="group flex items-center justify-between gap-3 border-t border-[var(--h-border)] py-3 first:border-t-0">
+                <div className="min-w-0">
+                  <p className="text-sm">
+                    {deposit ? 'Пополнение' : 'Снятие'}
+                    {m.note ? <span className="h-sub"> — {m.note}</span> : null}
+                  </p>
+                  <p className="h-sub text-xs">{formatDate(m.occurred_at)}</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className={`font-medium ${deposit ? 'text-[var(--h-ok)]' : 'text-[var(--h-danger)]'}`}>
+                    {formatSigned(deposit ? m.amount : -m.amount, account?.currency)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(m.id)}
+                    className="h-sub opacity-0 transition-opacity hover:text-[var(--h-danger)] focus:opacity-100 group-hover:opacity-100"
+                    aria-label="Удалить движение"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
 
