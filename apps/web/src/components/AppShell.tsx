@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useHomeTheme } from "@/hooks/useHomeTheme";
+import CommandPalette from "@/components/CommandPalette";
 import "@/styles/glass.css";
 
 /**
@@ -30,6 +31,7 @@ export default function AppShell({
         {children}
       </main>
       {mobile}
+      <CommandPalette />
     </div>
   );
 }
