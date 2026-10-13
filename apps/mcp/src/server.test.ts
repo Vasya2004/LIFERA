@@ -63,6 +63,7 @@ test("сервер отдаёт все инструменты: ядро, цел�
       "update_entry",
       "update_goal",
       "update_skill",
+      "weekly_review",
     ],
   );
 });
@@ -77,6 +78,7 @@ test("деструктивный и читающие инструменты по
   assert.equal(byName.list_skills?.annotations?.readOnlyHint, true);
   assert.equal(byName.health_summary?.annotations?.readOnlyHint, true);
   assert.equal(byName.find_entries?.annotations?.readOnlyHint, true);
+  assert.equal(byName.weekly_review?.annotations?.readOnlyHint, true);
   assert.equal(byName.update_entry?.annotations?.destructiveHint, true);
   assert.equal(byName.reopen_goal?.annotations?.destructiveHint, true);
 });
@@ -188,6 +190,8 @@ test("health_summary, find_entries и update_entry отклоняют невер
   const cases: [string, Record<string, unknown>][] = [
     ["health_summary", { days: 0 }],
     ["health_summary", { days: 91 }],
+    ["weekly_review", { offset: 1 }],
+    ["weekly_review", { offset: -9 }],
     ["find_entries", { query: "" }],
     ["find_entries", { query: "кофе", module: "wealthera" }],
     ["find_entries", { query: "кофе", from: "вчера" }],
@@ -206,6 +210,7 @@ test("корректные вызовы новых инструментов бе
   const id = "3e2ec6cd-dcc6-42ba-8593-a4903e3808d5";
   for (const [name, args] of [
     ["health_summary", {}],
+    ["weekly_review", {}],
     ["find_entries", { query: "кофе" }],
     ["update_entry", { table: "meals", id, fields: { kcal: 450 } }],
   ] as [string, Record<string, unknown>][]) {
