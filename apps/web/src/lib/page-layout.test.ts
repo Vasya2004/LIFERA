@@ -3,7 +3,7 @@ import { PAGE_MAX_WIDTH, isHomePath, managesOwnFrame, pageWidthFor } from "./pag
 
 describe("ширина страницы", () => {
   it("узкая для настроек, областей и персонажа", () => {
-    for (const path of ["/settings", "/areas", "/areas/abc"]) expect(pageWidthFor(path)).toBe("narrow");
+    for (const path of ["/settings", "/areas", "/areas/abc"]) expect(pageWidthFor(path)).toBe("default");
   });
 
   it("широкая для впечатлений", () => {

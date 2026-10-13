@@ -1,32 +1,54 @@
 "use client";
 
-import { HOME_THEME_OPTIONS, useHomeTheme } from "@/hooks/useHomeTheme";
+import { Palette } from "lucide-react";
+import { HOME_THEME_OPTIONS, useHomeTheme, type HomeTheme } from "@/hooks/useHomeTheme";
 import { CARD } from "@/components/ui/styles";
 
-/** Настройка оформления: светлая или тёмная версия (и фон-картинка к ней). */
+/** Мини-превью фона для каждого варианта оформления. */
+const PREVIEW: Record<HomeTheme, string> = {
+  auto: "linear-gradient(90deg, #fbeee0 0 50%, #1a1410 50% 100%)",
+  light: "linear-gradient(160deg, #fff4e6, #efd9c0)",
+  dark: "linear-gradient(160deg, #3a2819, #0b0907)",
+};
+
+/** Настройка оформления: светлая, тёмная или как на устройстве. */
 export default function HomeThemeSettings() {
   const [theme, setTheme] = useHomeTheme();
 
   return (
-    <section className={`${CARD} p-5`}>
-      <h2 className="mb-1 text-sm font-semibold">Оформление</h2>
-      <p className="mb-4 text-sm text-neutral-500">Светлая или тёмная версия всего приложения. Выбор хранится на этом устройстве.</p>
+    <section className={`${CARD} h-rise p-5`}>
+      <h2 className="mb-1 flex items-center gap-2.5 text-[13px] font-medium">
+        <span className="h-tile">
+          <Palette size={17} strokeWidth={1.8} />
+        </span>
+        Оформление
+      </h2>
+      <p className="h-sub mb-4 text-sm">Светлая или тёмная версия всего приложения. Выбор хранится на этом устройстве.</p>
 
-      <div className="flex flex-col gap-2" role="radiogroup" aria-label="Оформление">
-        {HOME_THEME_OPTIONS.map((option) => (
-          <label
-            key={option.value}
-            className={`flex cursor-pointer items-start gap-3 rounded-2xl border px-3.5 py-3 transition-colors ${
-              theme === option.value ? "border-neutral-950 bg-neutral-50" : "border-neutral-200 hover:bg-neutral-50"
-            }`}
-          >
-            <input type="radio" name="home-theme" value={option.value} checked={theme === option.value} onChange={() => setTheme(option.value)} className="mt-1" />
-            <span>
-              <span className="block text-sm font-medium">{option.label}</span>
-              <span className="block text-xs text-neutral-500">{option.hint}</span>
-            </span>
-          </label>
-        ))}
+      <div className="grid grid-cols-3 gap-2.5" role="radiogroup" aria-label="Оформление">
+        {HOME_THEME_OPTIONS.map((option) => {
+          const selected = theme === option.value;
+          return (
+            <label
+              key={option.value}
+              title={option.hint}
+              className={`cursor-pointer rounded-2xl border p-2 text-center transition-colors ${
+                selected ? "border-[var(--h-accent)] bg-[var(--h-chip)]" : "border-[var(--h-border)] hover:bg-[var(--h-chip)]"
+              }`}
+            >
+              <input
+                type="radio"
+                name="home-theme"
+                value={option.value}
+                checked={selected}
+                onChange={() => setTheme(option.value)}
+                className="sr-only"
+              />
+              <span className="mb-1.5 block h-11 rounded-[10px] border border-[var(--h-border)]" style={{ background: PREVIEW[option.value] }} />
+              <span className="block text-xs font-medium">{option.label}</span>
+            </label>
+          );
+        })}
       </div>
     </section>
   );
