@@ -12,7 +12,7 @@ export default function TravelCard({ entry, onEdit, onDelete }) {
 
   return (
     <motion.div
-      className="group relative aspect-[2/3] cursor-pointer overflow-hidden rounded-card border border-border bg-card"
+      className="group relative aspect-[2/3] cursor-pointer overflow-hidden rounded-card border border-[var(--h-border)] bg-[var(--h-raise)]"
       {...bindCard}
     >
       <TravelCollage photos={entry.photos || []} title={entry.title} />

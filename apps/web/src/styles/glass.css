@@ -14,6 +14,8 @@
   --h-line: rgba(29, 24, 19, 0.2);
   --h-chip: rgba(255, 255, 255, 0.6);
   --h-raise: rgba(255, 255, 255, 0.92);
+  --h-menu-bg: rgba(255, 255, 255, 0.5);
+  --h-logo-filter: none;
   --h-pill-bg: #17120d;
   --h-pill-text: #ffffff;
   --h-danger: #d92d20;
@@ -47,6 +49,8 @@
   --h-line: rgba(255, 255, 255, 0.28);
   --h-chip: rgba(255, 255, 255, 0.08);
   --h-raise: rgba(255, 255, 255, 0.16);
+  --h-menu-bg: rgba(255, 255, 255, 0.07);
+  --h-logo-filter: brightness(0) invert(1);
   --h-pill-bg: #f6f1ea;
   --h-pill-text: #15110e;
   --h-danger: #ff8a7a;
@@ -71,6 +75,8 @@
     --h-line: rgba(255, 255, 255, 0.28);
     --h-chip: rgba(255, 255, 255, 0.08);
     --h-raise: rgba(255, 255, 255, 0.16);
+    --h-menu-bg: rgba(255, 255, 255, 0.07);
+    --h-logo-filter: brightness(0) invert(1);
     --h-pill-bg: #f6f1ea;
     --h-pill-text: #15110e;
     --h-danger: #ff8a7a;
@@ -140,52 +146,16 @@
   .h-rise { animation: none; }
 }
 
-/* меню поверх фона главной: матовое стекло */
-.glass-root aside[aria-label="Основная навигация"] {
-  background: var(--h-menu-bg, rgba(255, 255, 255, 0.5));
+/* Меню поверх фона: матовое стекло */
+.h-menu {
+  background: var(--h-menu-bg);
   border: 1px solid var(--h-border);
+  color: var(--h-text);
   -webkit-backdrop-filter: blur(28px) saturate(1.4);
   backdrop-filter: blur(28px) saturate(1.4);
   box-shadow: var(--h-shadow);
 }
-.glass-root[data-theme="dark"] aside[aria-label="Основная навигация"] {
-  --h-menu-bg: rgba(255, 255, 255, 0.07);
-  color: var(--h-text);
-}
-.glass-root[data-theme="dark"] aside[aria-label="Основная навигация"] :is(a, button):not([aria-current="page"]) {
-  color: rgba(246, 241, 234, 0.72);
-}
-.glass-root[data-theme="dark"] aside[aria-label="Основная навигация"] :is(a, button):not([aria-current="page"]):hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-}
-.glass-root[data-theme="dark"] aside[aria-label="Основная навигация"] img {
-  filter: brightness(0) invert(1);
-}
-.glass-root[data-theme="dark"] aside[aria-label="Основная навигация"] [aria-current="page"] {
-  background: #f6f1ea;
-  color: #15110e;
-}
-@media (prefers-color-scheme: dark) {
-  .glass-root[data-theme="auto"] aside[aria-label="Основная навигация"] {
-    --h-menu-bg: rgba(255, 255, 255, 0.07);
-    color: var(--h-text);
-  }
-  .glass-root[data-theme="auto"] aside[aria-label="Основная навигация"] :is(a, button):not([aria-current="page"]) {
-    color: rgba(246, 241, 234, 0.72);
-  }
-  .glass-root[data-theme="auto"] aside[aria-label="Основная навигация"] :is(a, button):not([aria-current="page"]):hover {
-    background: rgba(255, 255, 255, 0.1);
-    color: #fff;
-  }
-  .glass-root[data-theme="auto"] aside[aria-label="Основная навигация"] img {
-    filter: brightness(0) invert(1);
-  }
-  .glass-root[data-theme="auto"] aside[aria-label="Основная навигация"] [aria-current="page"] {
-    background: #f6f1ea;
-    color: #15110e;
-  }
-}
+.h-logo { filter: var(--h-logo-filter); }
 
 /* ---------- Общая основа для всех страниц ---------- */
 .glass-root { color: var(--h-text); }
@@ -199,29 +169,6 @@
 }
 .glass-root :is(main, .h-modal) :is(input, textarea)::placeholder { color: var(--h-sub); }
 .glass-root :is(main, .h-modal) :is(input, select, textarea):focus { outline: none; border-color: var(--h-accent); }
-
-/* ---------- Слой совместимости (временный) ----------
-   Страницы, которые ещё не переделаны, написаны на серых и белых классах Tailwind.
-   Пока они не переведены на общий набор, эти правила перекрашивают их в стекло.
-   Удаляется после перевода последнего раздела. */
-.glass-root :is(main, .h-modal) :is(.bg-white, .bg-surface, .bg-card) {
-  background: var(--h-card);
-  border-color: var(--h-border);
-  -webkit-backdrop-filter: blur(18px) saturate(1.2);
-  backdrop-filter: blur(18px) saturate(1.2);
-}
-.glass-root :is(main, .h-modal) :is(.bg-neutral-50, .bg-neutral-100, .bg-neutral-200, .bg-secondary, .bg-muted) { background: var(--h-chip); }
-.glass-root :is(main, .h-modal) :is(.hover\:bg-neutral-100:hover, .hover\:bg-neutral-200:hover) { background: var(--h-raise); }
-.glass-root :is(main, .h-modal) :is(.border-neutral-100, .border-neutral-200, .border-neutral-300, .border-border) { border-color: var(--h-border); }
-.glass-root :is(main, .h-modal) :is(.text-neutral-900, .text-neutral-950, .text-foreground, .text-card-foreground) { color: var(--h-text); }
-.glass-root :is(main, .h-modal) :is(.text-neutral-300, .text-neutral-400, .text-neutral-500, .text-neutral-600, .text-muted-foreground, .text-muted) { color: var(--h-sub); }
-.glass-root :is(main, .h-modal) :is(.bg-neutral-900, .bg-neutral-950):not(aside *) {
-  background: var(--h-pill-bg);
-  color: var(--h-pill-text);
-}
-.glass-root :is(main, .h-modal) .text-red-600, .glass-root :is(main, .h-modal) .text-red-700 { color: var(--h-danger); }
-.glass-root :is(main, .h-modal) :is(.bg-red-50) { background: color-mix(in srgb, var(--h-danger) 14%, transparent); }
-.glass-root :is(main, .h-modal) :is(.border-red-200, .border-red-300\/60) { border-color: color-mix(in srgb, var(--h-danger) 40%, transparent); }
 
 /* Окна поверх страницы: плотное матовое стекло */
 .h-modal {

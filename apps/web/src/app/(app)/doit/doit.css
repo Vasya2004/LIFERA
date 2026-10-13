@@ -1,80 +1,28 @@
-/* Токены doit — активны только внутри .doit-scope. */
+/* «Привычки» на общем стеклянном фоне LIFERA: цвета берутся из переменных стекла (styles/glass.css). */
 
 .doit-scope {
-  --background: #f8f8fa;
-  --surface: #ffffff;
-  --foreground: #16161d;
-  --muted: #6b6b78;
-  --border: #e8e8ef;
-  --accent: #6d5ef8;
-  --accent-foreground: #ffffff;
-  --accent-soft: #efecff;
-  --success: #17b26a;
-  --danger: #f04438;
-
-  --color-background: var(--background);
-  --color-surface: var(--surface);
-  --color-foreground: var(--foreground);
-  --color-muted: var(--muted);
-  --color-border: var(--border);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent-soft: var(--accent-soft);
-  --color-success: var(--success);
-  --color-danger: var(--danger);
-
-  background: var(--background);
-  color: var(--foreground);
   min-height: 100%;
   display: flex;
   flex-direction: column;
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* ---------- Дизайн Habitly: тёмный экран «Привычки» ---------- */
-
-/* Светлая тема, как во всём LIFERA. Цвета интерфейса экрана — через переменные ниже. */
-.hb-root {
-  background: #fff;
-  color: #171717;
-  --hb-card: #f5f5f7;
-  --hb-card-stroke: linear-gradient(135deg, rgba(0, 0, 0, 0.09), rgba(0, 0, 0, 0.02));
-  --hb-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-  --hb-soft: rgba(0, 0, 0, 0.06);
-  --hb-line: rgba(0, 0, 0, 0.16);
-  min-height: 100%;
-  flex: 1 1 auto;
-  font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --hb-secondary: rgba(23, 23, 23, 0.55);
+.hb-page {
+  color: var(--h-text);
+  --hb-card: var(--h-card);
+  --hb-shadow: var(--h-shadow);
+  --hb-soft: var(--h-chip);
+  --hb-line: var(--h-border);
+  --hb-secondary: var(--h-sub);
 }
 
 .hb-card {
   position: relative;
   background: var(--hb-card);
+  border: 1px solid var(--h-border);
   border-radius: 26px;
   box-shadow: var(--hb-shadow);
-}
-.hb-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: var(--hb-card-stroke);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
 }
 
 /* Перелив цвета по карточке при выполнении: заливка появляется сразу, блик идёт один раз слева направо */
@@ -179,22 +127,3 @@
   .hb-squash, .hb-pulse, .hb-pop { animation: none !important; }
   .hb-sheen, .hb-edge, .hb-flash, .hb-xp, .hb-particle, .hb-confetti { display: none !important; }
 }
-
-/* ---------- Стеклянный вид: «Привычки» на общем фоне LIFERA (поверх .glass-root) ---------- */
-.glass-root .doit-scope { background: transparent; }
-.glass-root .hb-page {
-  background: transparent;
-  color: var(--h-text);
-  --hb-card: var(--h-card);
-  --hb-card-stroke: none;
-  --hb-shadow: var(--h-shadow);
-  --hb-soft: var(--h-chip);
-  --hb-line: var(--h-border);
-  --hb-secondary: var(--h-sub);
-}
-.glass-root .hb-page .hb-card {
-  border: 1px solid var(--h-border);
-  -webkit-backdrop-filter: blur(18px) saturate(1.2);
-  backdrop-filter: blur(18px) saturate(1.2);
-}
-.glass-root .hb-page .hb-card::before { display: none; }

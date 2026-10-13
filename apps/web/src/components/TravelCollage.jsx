@@ -8,8 +8,8 @@ export default function TravelCollage({ photos = [], title }) {
 
   if (photos.length === 0) {
     return (
-      <div className="absolute inset-0 bg-secondary flex items-center justify-center">
-        <span className="text-5xl font-semibold text-muted-foreground opacity-30">
+      <div className="absolute inset-0 bg-[var(--h-chip)] flex items-center justify-center">
+        <span className="text-5xl font-semibold text-[var(--h-sub)] opacity-30">
           {title?.[0] || '?'}
         </span>
       </div>
@@ -51,7 +51,7 @@ export default function TravelCollage({ photos = [], title }) {
         p ? (
           <UserMediaImage key={i} src={p} alt="" className="w-full h-full object-cover" />
         ) : (
-          <div key={i} className="bg-secondary" />
+          <div key={i} className="bg-[var(--h-chip)]" />
         )
       )}
     </div>

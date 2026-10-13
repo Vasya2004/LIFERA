@@ -19,7 +19,7 @@ import { greeting, levelInfo, xpFromCompletions } from '@/lib/habitly';
 import { ageLabel, habitsToday, latestAchievement, latestMetric, nearestGoal, practiceSeries, recentSeries, weekdayLetter } from '@/lib/home';
 import { formatSpan } from '@/lib/skills-catalog';
 
-const TREND_COLOR = { up: 'text-emerald-500', down: 'text-red-500', flat: 'h-sub' };
+const TREND_COLOR = { up: 'text-[var(--h-ok)]', down: 'text-[var(--h-danger)]', flat: 'h-sub' };
 
 function Stat({ label, children }) {
   return (
@@ -261,7 +261,7 @@ export default function HomePage() {
                 {goal ? (
                   <>
                     <p className="truncate text-[17px]">{goal.title}</p>
-                    <p className={`mt-1 text-[11px] ${goal.overdue ? 'text-red-500' : 'h-sub'}`}>
+                    <p className={`mt-1 text-[11px] ${goal.overdue ? 'text-[var(--h-danger)]' : 'h-sub'}`}>
                       {goal.percent}%{goal.overdue ? ' · срок прошёл' : ''}
                     </p>
                     <div className="mt-3 h-1.5 overflow-hidden rounded-full" style={{ background: 'var(--h-dim)' }}>

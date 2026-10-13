@@ -87,7 +87,7 @@ export default function QuickAdd() {
 
         {step === 'pick' &&
           (activeSkills.length === 0 ? (
-            <p className="text-sm text-neutral-500">
+            <p className="text-sm text-[var(--h-sub)]">
               Пока нет активных навыков.{' '}
               <Link href="/skills" onClick={close} className="underline">
                 Добавьте навык

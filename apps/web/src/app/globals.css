@@ -76,9 +76,12 @@ select {
   font: inherit;
 }
 
-* {
-  scrollbar-color: #c9c9cf transparent;
-  scrollbar-width: thin;
+/* В слое base, чтобы утилиты вроде [scrollbar-width:none] могли это переопределить */
+@layer base {
+  * {
+    scrollbar-color: #c9c9cf transparent;
+    scrollbar-width: thin;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

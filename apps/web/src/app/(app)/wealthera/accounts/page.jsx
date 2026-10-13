@@ -98,7 +98,7 @@ function AccountForm({ initial, onSubmit, onCancel, submitLabel }) {
         <button type="button" onClick={onCancel} className="rounded-lg px-3 py-2 text-sm">
           Отмена
         </button>
-        <button type="submit" className="rounded-lg bg-black px-4 py-2 text-sm text-white">
+        <button type="submit" className={`${BUTTON.primary} ${BUTTON_SIZE.md}`}>
           {submitLabel}
         </button>
       </div>
@@ -127,7 +127,7 @@ function MovementForm({ onSubmit, onCancel }) {
           type="button"
           onClick={() => setType('deposit')}
           className={`flex-1 rounded-lg border px-3 py-2 text-sm ${
-            type === 'deposit' ? 'border-black bg-black text-white' : ''
+            type === 'deposit' ? 'border-transparent bg-[var(--h-accent)] text-white' : ''
           }`}
         >
           Пополнение
@@ -136,7 +136,7 @@ function MovementForm({ onSubmit, onCancel }) {
           type="button"
           onClick={() => setType('withdrawal')}
           className={`flex-1 rounded-lg border px-3 py-2 text-sm ${
-            type === 'withdrawal' ? 'border-black bg-black text-white' : ''
+            type === 'withdrawal' ? 'border-transparent bg-[var(--h-accent)] text-white' : ''
           }`}
         >
           Снятие
@@ -176,7 +176,7 @@ function MovementForm({ onSubmit, onCancel }) {
         <button type="button" onClick={onCancel} className="rounded-lg px-3 py-2 text-sm">
           Отмена
         </button>
-        <button type="submit" className="rounded-lg bg-black px-4 py-2 text-sm text-white">
+        <button type="submit" className={`${BUTTON.primary} ${BUTTON_SIZE.md}`}>
           Сохранить
         </button>
       </div>

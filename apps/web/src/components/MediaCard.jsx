@@ -19,7 +19,7 @@ export default function MediaCard({ entry, onEdit, onDelete }) {
 
   return (
     <motion.div
-      className="group relative aspect-[2/3] cursor-pointer overflow-hidden rounded-card border border-border bg-card"
+      className="group relative aspect-[2/3] cursor-pointer overflow-hidden rounded-card border border-[var(--h-border)] bg-[var(--h-raise)]"
       {...bindCard}
     >
       {entry.cover_url ? (
@@ -29,8 +29,8 @@ export default function MediaCard({ entry, onEdit, onDelete }) {
           className="absolute inset-0 h-full w-full object-cover"
         />
       ) : (
-        <div className="absolute inset-0 flex items-center justify-center bg-secondary">
-          <span className="text-5xl font-semibold text-muted-foreground/30">
+        <div className="absolute inset-0 flex items-center justify-center bg-[var(--h-chip)]">
+          <span className="text-5xl font-semibold text-[var(--h-sub)]/30">
             {entry.title?.[0] || '?'}
           </span>
         </div>

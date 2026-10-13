@@ -94,8 +94,8 @@ export const SECTIONS: Section[] = [
 ];
 
 const FOCUS = "focus-visible:outline-offset-[-2px] active:scale-[0.985]";
-const ACTIVE = "bg-neutral-950 text-white";
-const IDLE = "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950";
+const ACTIVE = "bg-[var(--h-pill-bg)] text-[var(--h-pill-text)]";
+const IDLE = "text-[var(--h-sub)] hover:bg-[var(--h-chip)] hover:text-[var(--h-text)]";
 
 /** Пункт меню-таблетка. В свёрнутом виде — только иконка с подсказкой. */
 function NavItem({
@@ -149,7 +149,7 @@ export default function Sidebar({ sectionOrder, userName }: { sectionOrder?: unk
 
   return (
     <aside
-      className={`flex h-full shrink-0 flex-col ${collapsed ? "overflow-visible" : "overflow-hidden"} rounded-[1.75rem] bg-white text-neutral-950 shadow-[0_1px_0_rgba(0,0,0,0.04)] transition-[width] duration-200 ease-out ${
+      className={`flex h-full shrink-0 flex-col ${collapsed ? "overflow-visible" : "overflow-hidden"} rounded-[1.75rem] h-menu transition-[width] duration-200 ease-out ${
         collapsed ? "w-[4.75rem]" : "w-[16rem]"
       }`}
       aria-label="Основная навигация"
@@ -161,19 +161,19 @@ export default function Sidebar({ sectionOrder, userName }: { sectionOrder?: unk
             type="button"
             onClick={() => setCollapsed(false)}
             aria-label="Развернуть меню"
-            className="group relative flex h-12 w-12 items-center justify-center rounded-2xl transition-colors hover:bg-neutral-100 focus-visible:bg-neutral-100"
+            className="group relative flex h-12 w-12 items-center justify-center rounded-2xl transition-colors hover:bg-[var(--h-chip)] focus-visible:bg-[var(--h-chip)]"
           >
             <Image
               src="/brand/lifera-mark.svg"
               alt=""
               width={30}
               height={30}
-              className="h-[30px] w-auto transition-opacity duration-150 group-hover:opacity-0 group-focus-visible:opacity-0"
+              className="h-logo h-[30px] w-auto transition-opacity duration-150 group-hover:opacity-0 group-focus-visible:opacity-0"
             />
             <PanelLeftOpen
               size={22}
               aria-hidden="true"
-              className="absolute text-neutral-500 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+              className="absolute text-[var(--h-sub)] opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
             />
             <span
               role="tooltip"
@@ -186,7 +186,7 @@ export default function Sidebar({ sectionOrder, userName }: { sectionOrder?: unk
       ) : (
         <div className="flex items-center justify-between px-5 pb-3 pt-4">
           <Link href="/dashboard" title="Главная" aria-label="LIFERA, главная" className="flex items-center gap-2.5">
-            <Image src="/brand/lifera-mark.svg" alt="" width={30} height={30} className="h-[30px] w-auto shrink-0" />
+            <Image src="/brand/lifera-mark.svg" alt="" width={30} height={30} className="h-logo h-[30px] w-auto shrink-0" />
             <span className="text-[15px] font-semibold tracking-[0.2em]">LIFERA</span>
           </Link>
           <button
@@ -194,7 +194,7 @@ export default function Sidebar({ sectionOrder, userName }: { sectionOrder?: unk
             onClick={() => setCollapsed(true)}
             title="Свернуть меню"
             aria-label="Свернуть меню"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-950"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--h-sub)] transition-colors hover:bg-[var(--h-chip)] hover:text-[var(--h-text)]"
           >
             <PanelLeftClose size={19} />
           </button>
@@ -231,7 +231,7 @@ export default function Sidebar({ sectionOrder, userName }: { sectionOrder?: unk
               aria-label="Настройки"
               className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-colors ${pathname.startsWith("/settings") ? ACTIVE : IDLE}`}
             >
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-neutral-950 text-xs font-medium text-white">{initial}</span>
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--h-pill-bg)] text-xs font-medium text-[var(--h-pill-text)]">{initial}</span>
             </Link>
             <form action={signOut}>
               <button type="submit" aria-label="Выйти" className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-colors ${IDLE}`}>
@@ -248,7 +248,7 @@ export default function Sidebar({ sectionOrder, userName }: { sectionOrder?: unk
             >
               <span
                 className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-medium ${
-                  pathname.startsWith("/settings") ? "bg-white text-neutral-950" : "bg-neutral-950 text-white"
+                  pathname.startsWith("/settings") ? "bg-[var(--h-pill-text)] text-[var(--h-pill-bg)]" : "bg-[var(--h-pill-bg)] text-[var(--h-pill-text)]"
                 }`}
                 aria-hidden="true"
               >

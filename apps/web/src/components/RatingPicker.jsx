@@ -43,10 +43,10 @@ export default function RatingPicker({ value, onChange }) {
       <button
         type="button"
         onClick={handleOpen}
-        className="flex items-center gap-2 px-4 py-2 rounded-lg bg-secondary border border-border hover:border-primary transition-colors"
+        className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--h-chip)] border border-[var(--h-border)] hover:border-[var(--h-accent)] transition-colors"
       >
-        <span className="text-2xl font-semibold text-primary leading-none">{displayValue}</span>
-        <span className="text-xs text-muted-foreground">/ 10</span>
+        <span className="text-2xl font-semibold text-[var(--h-accent)] leading-none">{displayValue}</span>
+        <span className="text-xs text-[var(--h-sub)]">/ 10</span>
       </button>
 
       <AnimatePresence>
@@ -55,11 +55,11 @@ export default function RatingPicker({ value, onChange }) {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
-            className="absolute bottom-full mb-2 left-0 z-50 bg-card border border-border rounded-xl p-4 shadow-2xl"
+            className="absolute bottom-full mb-2 left-0 z-50 bg-[var(--h-raise)] border border-[var(--h-border)] rounded-xl p-4 shadow-2xl"
             style={{ minWidth: 220 }}
           >
             <div className="mb-3 flex justify-end">
-              <button type="button" onClick={handleClose} className="text-sm text-muted-foreground hover:text-foreground">✕</button>
+              <button type="button" onClick={handleClose} className="text-sm text-[var(--h-sub)] hover:text-[var(--h-text)]">✕</button>
             </div>
 
             <div className="grid grid-cols-5 gap-1.5">
@@ -67,7 +67,7 @@ export default function RatingPicker({ value, onChange }) {
                 <button
                   key={d}
                   onClick={() => handleFirstDigit(d)}
-                  className="h-9 w-full rounded-lg bg-secondary hover:bg-primary hover:text-primary-foreground transition-colors font-medium text-lg leading-none"
+                  className="h-9 w-full rounded-lg bg-[var(--h-chip)] hover:bg-[var(--h-accent)] hover:text-white transition-colors font-medium text-lg leading-none"
                 >
                   {d}
                 </button>
@@ -77,7 +77,7 @@ export default function RatingPicker({ value, onChange }) {
                 <button
                   key={d}
                   onClick={() => handleSecondDigit(d)}
-                  className="h-9 w-full rounded-lg bg-secondary hover:bg-primary hover:text-primary-foreground transition-colors font-medium text-lg leading-none"
+                  className="h-9 w-full rounded-lg bg-[var(--h-chip)] hover:bg-[var(--h-accent)] hover:text-white transition-colors font-medium text-lg leading-none"
                 >
                   {d}
                 </button>
@@ -87,7 +87,7 @@ export default function RatingPicker({ value, onChange }) {
             {step === 'second' && (
               <button
                 onClick={() => setStep('first')}
-                className="mt-3 text-xs text-muted-foreground hover:text-foreground w-full text-center"
+                className="mt-3 text-xs text-[var(--h-sub)] hover:text-[var(--h-text)] w-full text-center"
               >
                 ← назад
               </button>

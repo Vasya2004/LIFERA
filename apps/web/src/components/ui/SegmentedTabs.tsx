@@ -71,7 +71,7 @@ export default function SegmentedTabs({
     }`;
 
   return (
-    <div className={`max-w-full overflow-x-auto [scrollbar-width:none] ${className}`}>
+    <div className={`max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}>
       <div ref={root} role={onChange ? "group" : undefined} aria-label={ariaLabel} className="relative inline-flex rounded-full border border-[var(--h-border)] bg-[var(--h-chip)] p-1 backdrop-blur-xl">
         <span
           ref={indicator}

@@ -7,7 +7,6 @@ import { WEEKDAY_LABELS } from "@/lib/doit-dates";
 import { DEFAULT_DAILY_HABITS } from "@/lib/doit-default-habits";
 import {
   ACHIEVEMENTS,
-  BRAND,
   HABIT_PALETTE,
   type AchievementKind,
   addDaysISO,
@@ -22,12 +21,13 @@ import {
   xpFromCompletions,
 } from "@/lib/habitly";
 import type { DailyHabit, DailyHabitLog } from "@/lib/doit/database.types";
+import { createPortal } from "react-dom";
+import Modal, { overlayRoot } from "@/components/ui/Modal";
+import { BUTTON, BUTTON_SIZE } from "@/components/ui/styles";
 import { Bars, TickGauge } from "@/components/home/HomeWidgets";
 import WeekStrip from "@/components/doit/WeekStrip";
 import HabitCard from "@/components/doit/HabitCard";
 import { Confetti } from "@/components/doit/Particles";
-
-const BRAND_GRADIENT = `linear-gradient(135deg, ${BRAND.start}, ${BRAND.end})`;
 
 function weekdayOf(iso: string): number {
   return new Date(`${iso}T00:00:00Z`).getUTCDay();
@@ -457,55 +457,48 @@ export default function DoitHomeView({
         </div>
       </div>
 
-      {showAchievements && (
-        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Достижения" onClick={() => setShowAchievements(false)}>
-          <div className="hb-root max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[28px] p-5 sm:rounded-[28px]" onClick={(e) => e.stopPropagation()}>
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-2xl font-bold">Достижения</h2>
-              <button type="button" onClick={() => setShowAchievements(false)} aria-label="Закрыть" className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--hb-soft)]">
-                <X size={16} />
+      <Modal open={showAchievements} onClose={() => setShowAchievements(false)} title="Достижения">
+        <ul className="flex flex-col gap-2">
+          {ACHIEVEMENTS.map((a) => {
+            const has = earned.has(a.kind);
+            return (
+              <li
+                key={a.kind}
+                className="flex items-center gap-3 rounded-2xl border border-[var(--h-border)] bg-[var(--h-chip)] p-3"
+                style={{ opacity: has ? 1 : 0.55 }}
+              >
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl" style={{ background: has ? ACCENT_GRADIENT : "var(--h-dim)" }}>
+                  {has ? a.icon : "🔒"}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-medium">{a.title}</span>
+                  <span className="h-sub block text-xs">{a.subtitle}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </Modal>
+
+      {currentUnlock && (() => {
+        const dialog = (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Новое достижение">
+            <div className="h-modal w-full max-w-sm rounded-3xl p-6 text-center">
+              <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full text-5xl" style={{ background: ACCENT_GRADIENT }}>
+                {currentUnlock.icon}
+              </div>
+              <p className="h-sub mt-4 text-xs font-medium uppercase tracking-widest">Новое достижение</p>
+              <h2 className="mt-1 text-2xl font-medium">{currentUnlock.title}</h2>
+              <p className="h-sub mt-1 text-sm">{currentUnlock.subtitle}</p>
+              <button type="button" onClick={() => setUnlocked((queue) => queue.slice(1))} className={`${BUTTON.primary} ${BUTTON_SIZE.md} mt-6 w-full`}>
+                Продолжить
               </button>
             </div>
-            <ul className="flex flex-col gap-2">
-              {ACHIEVEMENTS.map((a) => {
-                const has = earned.has(a.kind);
-                return (
-                  <li key={a.kind} className="hb-card flex items-center gap-3 p-3" style={{ opacity: has ? 1 : 0.5 }}>
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl" style={{ background: has ? BRAND_GRADIENT : "var(--hb-soft)" }}>
-                      {has ? a.icon : "🔒"}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[15px] font-semibold">{a.title}</span>
-                      <span className="block text-xs" style={{ color: "var(--hb-secondary)" }}>{a.subtitle}</span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
           </div>
-        </div>
-      )}
-
-      {currentUnlock && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6" role="dialog" aria-modal="true" aria-label="Новое достижение">
-          <div className="hb-root w-full max-w-sm rounded-[28px] p-6 text-center">
-            <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full text-5xl" style={{ background: BRAND_GRADIENT }}>
-              {currentUnlock.icon}
-            </div>
-            <p className="mt-4 text-xs font-semibold uppercase tracking-widest" style={{ color: "var(--hb-secondary)" }}>Новое достижение</p>
-            <h2 className="mt-1 text-2xl font-bold">{currentUnlock.title}</h2>
-            <p className="mt-1 text-sm" style={{ color: "var(--hb-secondary)" }}>{currentUnlock.subtitle}</p>
-            <button
-              type="button"
-              onClick={() => setUnlocked((queue) => queue.slice(1))}
-              className="mt-6 w-full rounded-full py-3 text-base font-semibold"
-              style={{ background: BRAND_GRADIENT }}
-            >
-              Продолжить
-            </button>
-          </div>
-        </div>
-      )}
+        );
+        const root = overlayRoot();
+        return root ? createPortal(dialog, root) : dialog;
+      })()}
     </div>
   );
 }

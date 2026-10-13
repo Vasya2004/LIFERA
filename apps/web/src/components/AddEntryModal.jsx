@@ -26,13 +26,13 @@ const GENRES = {
 const PLATFORMS = ['PC', 'PS5', 'PS4', 'Xbox', 'Nintendo Switch', 'Mobile'];
 
 const fieldClass =
-  'w-full rounded-lg border border-border bg-secondary px-3 py-2.5 font-inter text-sm outline-none transition-colors focus:border-primary';
+  'w-full rounded-lg border border-[var(--h-border)] bg-[var(--h-chip)] px-3 py-2.5 font-inter text-sm outline-none transition-colors focus:border-[var(--h-accent)]';
 
 const chipClass = (active) =>
   `rounded-lg px-2.5 py-1 font-inter text-xs transition-colors ${
     active
-      ? 'bg-primary text-primary-foreground'
-      : 'bg-secondary text-secondary-foreground hover:bg-muted'
+      ? 'bg-[var(--h-accent)] text-white'
+      : 'bg-[var(--h-chip)] text-[var(--h-text)] hover:bg-[var(--h-raise)]'
   }`;
 
 export default function AddEntryModal({ open, onClose, onSaved, activeTab, editEntry }) {
@@ -96,7 +96,7 @@ export default function AddEntryModal({ open, onClose, onSaved, activeTab, editE
   return (
     <ModalShell open={open} onClose={onClose} title={title}>
       <div>
-        <label className="mb-2 block text-xs uppercase tracking-wider text-muted-foreground">Название *</label>
+        <label className="mb-2 block text-xs uppercase tracking-wider text-[var(--h-sub)]">Название *</label>
         <input
           type="text"
           value={form.title || ''}
@@ -107,7 +107,7 @@ export default function AddEntryModal({ open, onClose, onSaved, activeTab, editE
       </div>
 
       <div>
-        <label className="mb-2 block text-xs uppercase tracking-wider text-muted-foreground">Обложка</label>
+        <label className="mb-2 block text-xs uppercase tracking-wider text-[var(--h-sub)]">Обложка</label>
         <div className="flex gap-2">
           <input
             type="text"
@@ -116,9 +116,9 @@ export default function AddEntryModal({ open, onClose, onSaved, activeTab, editE
             placeholder="Вставь URL изображения..."
             className={`flex-1 ${fieldClass}`}
           />
-          <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-secondary px-3 py-2.5 text-sm transition-colors hover:border-primary">
+          <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--h-border)] bg-[var(--h-chip)] px-3 py-2.5 text-sm transition-colors hover:border-[var(--h-accent)]">
             {uploading ? (
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+              <div className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--h-accent)] border-t-transparent" />
             ) : (
               <Upload size={14} />
             )}
@@ -126,20 +126,20 @@ export default function AddEntryModal({ open, onClose, onSaved, activeTab, editE
           </label>
         </div>
         {form.cover_url && (
-          <div className="relative mt-2 h-24 w-16 overflow-hidden rounded-lg border border-border">
+          <div className="relative mt-2 h-24 w-16 overflow-hidden rounded-lg border border-[var(--h-border)]">
             <UserMediaImage src={form.cover_url} alt="Предпросмотр обложки" className="h-full w-full object-cover" />
           </div>
         )}
       </div>
 
       <div>
-        <label className="mb-2 block text-xs uppercase tracking-wider text-muted-foreground">Оценка</label>
+        <label className="mb-2 block text-xs uppercase tracking-wider text-[var(--h-sub)]">Оценка</label>
         <RatingPicker value={form.rating} onChange={(v) => set('rating', v)} />
       </div>
 
       {config.fields.includes('genre') && (
         <div>
-          <label className="mb-2 block text-xs uppercase tracking-wider text-muted-foreground">Жанр</label>
+          <label className="mb-2 block text-xs uppercase tracking-wider text-[var(--h-sub)]">Жанр</label>
           <div className="flex flex-wrap gap-1.5">
             {genres.map((g) => (
               <button key={g} type="button" onClick={() => set('genre', g)} className={chipClass(form.genre === g)}>
@@ -152,7 +152,7 @@ export default function AddEntryModal({ open, onClose, onSaved, activeTab, editE
 
       {config.fields.includes('platform') && (
         <div>
-          <label className="mb-2 block text-xs uppercase tracking-wider text-muted-foreground">Платформа</label>
+          <label className="mb-2 block text-xs uppercase tracking-wider text-[var(--h-sub)]">Платформа</label>
           <div className="flex flex-wrap gap-1.5">
             {PLATFORMS.map((p) => (
               <button key={p} type="button" onClick={() => set('platform', p)} className={chipClass(form.platform === p)}>
@@ -165,7 +165,7 @@ export default function AddEntryModal({ open, onClose, onSaved, activeTab, editE
 
       {config.fields.includes('season_count') && (
         <div>
-          <label className="mb-2 block text-xs uppercase tracking-wider text-muted-foreground">Кол-во сезонов</label>
+          <label className="mb-2 block text-xs uppercase tracking-wider text-[var(--h-sub)]">Кол-во сезонов</label>
           <input
             type="number"
             min={1}
@@ -179,7 +179,7 @@ export default function AddEntryModal({ open, onClose, onSaved, activeTab, editE
 
       {config.fields.includes('hours_played') && (
         <div>
-          <label className="mb-2 block text-xs uppercase tracking-wider text-muted-foreground">Часов потрачено</label>
+          <label className="mb-2 block text-xs uppercase tracking-wider text-[var(--h-sub)]">Часов потрачено</label>
           <input
             type="number"
             min={0}
@@ -193,7 +193,7 @@ export default function AddEntryModal({ open, onClose, onSaved, activeTab, editE
       )}
 
       <div>
-        <label className="mb-2 block text-xs uppercase tracking-wider text-muted-foreground">Заметка</label>
+        <label className="mb-2 block text-xs uppercase tracking-wider text-[var(--h-sub)]">Заметка</label>
         <textarea
           value={form.note || ''}
           onChange={(e) => set('note', e.target.value)}
@@ -204,7 +204,7 @@ export default function AddEntryModal({ open, onClose, onSaved, activeTab, editE
       </div>
 
       <div className="overflow-hidden">
-        <label className="mb-2 block text-xs uppercase tracking-wider text-muted-foreground">Дата просмотра</label>
+        <label className="mb-2 block text-xs uppercase tracking-wider text-[var(--h-sub)]">Дата просмотра</label>
         <input
           type="date"
           value={form.watched_date || ''}
@@ -213,13 +213,13 @@ export default function AddEntryModal({ open, onClose, onSaved, activeTab, editE
         />
       </div>
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p className="text-sm text-[var(--h-danger)]">{error}</p>}
 
       <button
         type="button"
         onClick={handleSave}
         disabled={save.isPending || uploading || !form.title?.trim()}
-        className="w-full rounded-full bg-primary py-3 font-inter text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+        className="w-full rounded-full bg-[linear-gradient(135deg,var(--h-accent-2),var(--h-accent))] py-3 font-inter text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
       >
         {save.isPending ? 'Сохраняем...' : editEntry ? 'Сохранить изменения' : 'Добавить в архив'}
       </button>

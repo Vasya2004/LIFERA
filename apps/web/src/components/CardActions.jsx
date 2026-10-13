@@ -46,7 +46,7 @@ export default function CardActions({
             event.stopPropagation();
             onEdit();
           }}
-          className="grid h-12 w-12 place-items-center rounded-full bg-white/85 text-[#1d1813] shadow-lg backdrop-blur-md transition-colors hover:bg-primary hover:text-primary-foreground active:scale-95"
+          className="grid h-12 w-12 place-items-center rounded-full bg-white/85 text-[#1d1813] shadow-lg backdrop-blur-md transition-colors hover:bg-[var(--h-accent)] hover:text-white active:scale-95"
         >
           <Pencil size={18} />
         </button>
@@ -57,7 +57,7 @@ export default function CardActions({
             event.stopPropagation();
             onDelete();
           }}
-          className="grid h-12 w-12 place-items-center rounded-full bg-white/85 text-[#1d1813] shadow-lg backdrop-blur-md transition-colors hover:bg-destructive hover:text-white active:scale-95"
+          className="grid h-12 w-12 place-items-center rounded-full bg-white/85 text-[#1d1813] shadow-lg backdrop-blur-md transition-colors hover:bg-[var(--h-danger)] hover:text-white active:scale-95"
         >
           <Trash2 size={18} />
         </button>

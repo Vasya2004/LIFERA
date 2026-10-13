@@ -1,6 +1,6 @@
 'use client';
 
-import { INPUT_CLASS } from '@/components/ui/styles';
+import { INPUT_CLASS, BUTTON, BUTTON_SIZE } from '@/components/ui/styles';
 import { useState } from 'react';
 import { archiveApi } from '@/lib/archive';
 import { STATUS_ORDER, formatTags, parseTags, statusLabel, typeDef } from '@/lib/archive-catalog';
@@ -225,12 +225,12 @@ export function ArchiveForm({ type, item, sourceOptions = [], skills = [], onSav
         />
       </Field>
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-[var(--h-danger)]">{error}</p>}
 
       <div className="flex items-center justify-between gap-2">
         <div>
           {editing && (
-            <button type="button" onClick={remove} disabled={busy} className="rounded-lg px-3 py-2 text-sm text-red-600">
+            <button type="button" onClick={remove} disabled={busy} className="rounded-lg px-3 py-2 text-sm text-[var(--h-danger)]">
               Удалить
             </button>
           )}
@@ -242,7 +242,7 @@ export function ArchiveForm({ type, item, sourceOptions = [], skills = [], onSav
           <button
             type="submit"
             disabled={busy}
-            className="rounded-lg bg-black px-4 py-2 text-sm text-white disabled:opacity-50"
+            className={`${BUTTON.primary} ${BUTTON_SIZE.md}`}
           >
             {busy ? 'Сохраняю…' : 'Сохранить'}
           </button>

@@ -151,7 +151,7 @@ function HoldingForm({ initial, onSubmit, onCancel, submitLabel }) {
         <button type="button" onClick={onCancel} className="rounded-lg px-3 py-2 text-sm">
           Отмена
         </button>
-        <button type="submit" className="rounded-lg bg-black px-4 py-2 text-sm text-white">
+        <button type="submit" className={`${BUTTON.primary} ${BUTTON_SIZE.md}`}>
           {submitLabel}
         </button>
       </div>
