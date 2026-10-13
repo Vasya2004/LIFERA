@@ -11,7 +11,7 @@ export default function ModalShell({ open, onClose, title, children }) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-4 backdrop-blur-sm sm:items-center"
           onClick={onClose}
         >
           <motion.div
@@ -19,18 +19,18 @@ export default function ModalShell({ open, onClose, title, children }) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 40, scale: 0.97 }}
             transition={{ type: 'spring', damping: 28, stiffness: 300 }}
-            className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-card border border-border bg-card shadow-2xl"
+            className="max-h-[90vh] w-full max-w-md overflow-y-auto h-modal rounded-3xl"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-label={title}
           >
-            <div className="flex items-center justify-between border-b border-border p-5">
-              <h2 className="text-2xl font-semibold tracking-wide text-foreground">{title}</h2>
+            <div className="flex items-center justify-between border-b border-[var(--h-border)] p-5">
+              <h2 className="text-2xl font-semibold tracking-wide">{title}</h2>
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                className="rounded-lg p-1.5 text-[var(--h-sub)] transition-colors hover:bg-[var(--h-chip)] hover:text-[var(--h-text)]"
                 aria-label="Закрыть"
               >
                 <X size={18} />

@@ -1,12 +1,13 @@
 'use client';
 
+import { INPUT_CLASS } from '@/components/ui/styles';
 import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { achievementApi, goalApi } from '@/lib/goals';
 import { AREAS, MANUAL_STATUSES } from '@/lib/goals-catalog';
 import { todayISO } from '@/lib/doit-dates';
 
-const INPUT = 'w-full rounded-lg border px-3 py-2';
+const INPUT = INPUT_CLASS;
 const LABEL = 'mb-1 block text-sm font-medium';
 
 function num(value) {

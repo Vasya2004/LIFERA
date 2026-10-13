@@ -5,8 +5,8 @@ export type PageWidth = "narrow" | "default" | "wide";
 /** Максимальная ширина содержимого. */
 export const PAGE_MAX_WIDTH: Record<PageWidth, string> = {
   narrow: "max-w-3xl",
-  default: "max-w-6xl",
-  wide: "max-w-[90rem]",
+  default: "max-w-[120rem]",
+  wide: "max-w-[120rem]",
 };
 
 /** Совпадение по границе сегмента: «/areas» и «/areas/1», но не «/areas-old». */
@@ -32,7 +32,7 @@ export function managesOwnFrame(pathname: string): boolean {
 }
 
 /**
- * Отступы контейнера: по бокам 20 / 32 / 40 px, сверху 24, снизу 40.
+ * Отступы контейнера: по бокам 20 / 32 / 40 / 48 px, сверху 24, снизу 40.
  * Вкладки раздела (если есть) стоят над контейнером и имеют свой отступ.
  */
-export const PAGE_PADDING = "px-5 pb-10 pt-6 sm:px-8 lg:px-10";
+export const PAGE_PADDING = "px-5 pb-10 pt-6 sm:px-8 lg:px-10 2xl:px-12";

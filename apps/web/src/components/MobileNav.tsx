@@ -23,13 +23,13 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
 
   const itemClass = (active: boolean) =>
     `flex min-w-0 flex-1 flex-col items-center gap-0.5 px-1 py-2 text-[10px] tracking-tight transition-colors ${
-      active ? "text-white" : "text-neutral-500"
+      active ? "text-[var(--h-text)]" : "text-[var(--h-sub)]"
     }`;
 
   return (
     <>
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 flex border-t border-neutral-800 bg-black pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 flex h-modal rounded-none border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)] md:hidden"
         aria-label="Основная навигация"
       >
         <Link href="/dashboard" className={itemClass(pathname === "/dashboard")}>
@@ -54,7 +54,7 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
       {open && (
         <div className="fixed inset-0 z-50 flex items-end bg-black/50 md:hidden" onClick={() => setOpen(false)}>
           <div
-            className="w-full rounded-t-2xl bg-neutral-950 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-neutral-100"
+            className="w-full h-modal rounded-b-none rounded-t-3xl p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
             onClick={(event) => event.stopPropagation()}
             role="dialog"
             aria-label="Все разделы"
@@ -67,7 +67,7 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
                     <Link
                       href={section.href}
                       onClick={() => setOpen(false)}
-                      className="flex h-20 flex-col items-center justify-center gap-1.5 rounded-xl bg-neutral-900 text-[11px] tracking-tight"
+                      className="flex h-20 flex-col items-center justify-center gap-1.5 rounded-xl bg-[var(--h-chip)] text-[11px] tracking-tight"
                     >
                       <Icon size={22} />
                       {section.label}
@@ -79,7 +79,7 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
                 <Link
                   href="/areas"
                   onClick={() => setOpen(false)}
-                  className="flex h-20 flex-col items-center justify-center gap-1.5 rounded-xl bg-neutral-900 text-[11px] tracking-tight"
+                  className="flex h-20 flex-col items-center justify-center gap-1.5 rounded-xl bg-[var(--h-chip)] text-[11px] tracking-tight"
                 >
                   <LayoutGrid size={22} />
                   ОБЛАСТИ
@@ -89,7 +89,7 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
                 <Link
                   href="/settings"
                   onClick={() => setOpen(false)}
-                  className="flex h-20 flex-col items-center justify-center gap-1.5 rounded-xl bg-neutral-900 text-[11px] tracking-tight"
+                  className="flex h-20 flex-col items-center justify-center gap-1.5 rounded-xl bg-[var(--h-chip)] text-[11px] tracking-tight"
                 >
                   <Settings size={22} />
                   НАСТРОЙКИ
@@ -99,7 +99,7 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
                 <form action={signOut}>
                   <button
                     type="submit"
-                    className="flex h-20 w-full flex-col items-center justify-center gap-1.5 rounded-xl bg-neutral-900 text-[11px] tracking-tight text-neutral-400"
+                    className="flex h-20 w-full flex-col items-center justify-center gap-1.5 rounded-xl bg-[var(--h-chip)] text-[11px] tracking-tight text-[var(--h-sub)]"
                   >
                     <LogOut size={22} />
                     ВЫЙТИ

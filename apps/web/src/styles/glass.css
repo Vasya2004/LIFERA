@@ -1,0 +1,238 @@
+/* Общий стеклянный стиль LIFERA: фон-картинка на всё окно и стеклянные карточки. Две версии оформления: светлая и тёмная.
+   Картинки лежат в public/home: bg-light.jpg и bg-dark.jpg. Если файла нет, виден запасной градиент. */
+
+.glass-root {
+  /* светлая версия */
+  --h-text: #1d1813;
+  --h-sub: rgba(29, 24, 19, 0.58);
+  --h-card: linear-gradient(150deg, rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.44));
+  --h-border: rgba(255, 255, 255, 0.85);
+  --h-shadow: 0 12px 32px rgba(90, 60, 30, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --h-tile: linear-gradient(145deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.55));
+  --h-tile-border: rgba(255, 255, 255, 0.9);
+  --h-dim: rgba(29, 24, 19, 0.13);
+  --h-line: rgba(29, 24, 19, 0.2);
+  --h-chip: rgba(255, 255, 255, 0.6);
+  --h-raise: rgba(255, 255, 255, 0.92);
+  --h-pill-bg: #17120d;
+  --h-pill-text: #ffffff;
+  --h-danger: #d92d20;
+  --h-ok: #12805c;
+  --h-accent: #f26a1b;
+  --h-accent-2: #ffb36b;
+  --h-gold: #f5a524;
+  --h-scrim: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.28));
+  --h-image: url("/home/bg-light.jpg");
+  --h-fallback: radial-gradient(120% 90% at 15% 0%, #fbeee0 0%, #f0dfcc 45%, #e6d2bb 100%);
+  --h-orb-1: rgba(255, 138, 61, 0.38);
+  --h-orb-2: rgba(255, 196, 120, 0.4);
+
+  position: relative;
+  min-height: 100%;
+  overflow: hidden;
+  color: var(--h-text);
+  background: var(--h-scrim), var(--h-image) center / cover no-repeat, var(--h-fallback);
+}
+
+/* тёмная версия: явный выбор или «как на устройстве» при тёмной системной теме */
+.glass-root[data-theme="dark"] {
+  --h-text: #f6f1ea;
+  --h-sub: rgba(246, 241, 234, 0.6);
+  --h-card: linear-gradient(150deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.035));
+  --h-border: rgba(255, 255, 255, 0.11);
+  --h-shadow: 0 16px 38px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --h-tile: linear-gradient(145deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.05));
+  --h-tile-border: rgba(255, 255, 255, 0.14);
+  --h-dim: rgba(255, 255, 255, 0.16);
+  --h-line: rgba(255, 255, 255, 0.28);
+  --h-chip: rgba(255, 255, 255, 0.08);
+  --h-raise: rgba(255, 255, 255, 0.16);
+  --h-pill-bg: #f6f1ea;
+  --h-pill-text: #15110e;
+  --h-danger: #ff8a7a;
+  --h-ok: #5fd3a0;
+  color-scheme: dark;
+  --h-scrim: linear-gradient(180deg, rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.34));
+  --h-image: url("/home/bg-dark.jpg");
+  --h-fallback: radial-gradient(120% 90% at 20% 0%, #2d2118 0%, #15110e 50%, #0a0908 100%);
+  --h-orb-1: rgba(255, 122, 40, 0.34);
+  --h-orb-2: rgba(255, 176, 70, 0.16);
+}
+@media (prefers-color-scheme: dark) {
+  .glass-root[data-theme="auto"] {
+    --h-text: #f6f1ea;
+    --h-sub: rgba(246, 241, 234, 0.6);
+    --h-card: linear-gradient(150deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.035));
+    --h-border: rgba(255, 255, 255, 0.11);
+    --h-shadow: 0 16px 38px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    --h-tile: linear-gradient(145deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.05));
+    --h-tile-border: rgba(255, 255, 255, 0.14);
+    --h-dim: rgba(255, 255, 255, 0.16);
+    --h-line: rgba(255, 255, 255, 0.28);
+    --h-chip: rgba(255, 255, 255, 0.08);
+    --h-raise: rgba(255, 255, 255, 0.16);
+    --h-pill-bg: #f6f1ea;
+    --h-pill-text: #15110e;
+    --h-danger: #ff8a7a;
+    --h-ok: #5fd3a0;
+    color-scheme: dark;
+    --h-scrim: linear-gradient(180deg, rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.34));
+    --h-image: url("/home/bg-dark.jpg");
+    --h-fallback: radial-gradient(120% 90% at 20% 0%, #2d2118 0%, #15110e 50%, #0a0908 100%);
+    --h-orb-1: rgba(255, 122, 40, 0.34);
+    --h-orb-2: rgba(255, 176, 70, 0.16);
+  }
+}
+
+/* мягкое свечение позади стекла: даёт карточкам глубину, пока фон — запасной градиент */
+.glass-root::before,
+.glass-root::after {
+  content: "";
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(60px);
+  pointer-events: none;
+}
+.glass-root::before { width: 260px; height: 260px; right: -60px; top: 80px; background: var(--h-orb-1); }
+.glass-root::after { width: 220px; height: 220px; left: -50px; top: 340px; background: var(--h-orb-2); }
+
+.home-content { position: relative; z-index: 1; }
+
+.h-glass {
+  position: relative;
+  color: var(--h-text);
+  background: var(--h-card);
+  border: 1px solid var(--h-border);
+  border-radius: 24px;
+  box-shadow: var(--h-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
+}
+.h-tile {
+  display: flex;
+  height: 32px;
+  width: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  background: var(--h-tile);
+  border: 1px solid var(--h-tile-border);
+}
+.h-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 9999px;
+  background: var(--h-chip);
+  border: 1px solid var(--h-border);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.h-sub { color: var(--h-sub); }
+.h-accent { color: var(--h-accent); }
+
+@keyframes h-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.h-rise { animation: h-rise 0.5s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .h-rise { animation: none; }
+}
+
+/* меню поверх фона главной: матовое стекло */
+.glass-root aside[aria-label="Основная навигация"] {
+  background: var(--h-menu-bg, rgba(255, 255, 255, 0.5));
+  border: 1px solid var(--h-border);
+  -webkit-backdrop-filter: blur(28px) saturate(1.4);
+  backdrop-filter: blur(28px) saturate(1.4);
+  box-shadow: var(--h-shadow);
+}
+.glass-root[data-theme="dark"] aside[aria-label="Основная навигация"] {
+  --h-menu-bg: rgba(255, 255, 255, 0.07);
+  color: var(--h-text);
+}
+.glass-root[data-theme="dark"] aside[aria-label="Основная навигация"] :is(a, button):not([aria-current="page"]) {
+  color: rgba(246, 241, 234, 0.72);
+}
+.glass-root[data-theme="dark"] aside[aria-label="Основная навигация"] :is(a, button):not([aria-current="page"]):hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+.glass-root[data-theme="dark"] aside[aria-label="Основная навигация"] img {
+  filter: brightness(0) invert(1);
+}
+.glass-root[data-theme="dark"] aside[aria-label="Основная навигация"] [aria-current="page"] {
+  background: #f6f1ea;
+  color: #15110e;
+}
+@media (prefers-color-scheme: dark) {
+  .glass-root[data-theme="auto"] aside[aria-label="Основная навигация"] {
+    --h-menu-bg: rgba(255, 255, 255, 0.07);
+    color: var(--h-text);
+  }
+  .glass-root[data-theme="auto"] aside[aria-label="Основная навигация"] :is(a, button):not([aria-current="page"]) {
+    color: rgba(246, 241, 234, 0.72);
+  }
+  .glass-root[data-theme="auto"] aside[aria-label="Основная навигация"] :is(a, button):not([aria-current="page"]):hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+  }
+  .glass-root[data-theme="auto"] aside[aria-label="Основная навигация"] img {
+    filter: brightness(0) invert(1);
+  }
+  .glass-root[data-theme="auto"] aside[aria-label="Основная навигация"] [aria-current="page"] {
+    background: #f6f1ea;
+    color: #15110e;
+  }
+}
+
+/* ---------- Общая основа для всех страниц ---------- */
+.glass-root { color: var(--h-text); }
+.glass-root ::selection { background: color-mix(in srgb, var(--h-accent) 28%, transparent); }
+
+/* Поля ввода на стекле */
+.glass-root :is(main, .h-modal) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+  background: var(--h-chip);
+  border-color: var(--h-border);
+  color: var(--h-text);
+}
+.glass-root :is(main, .h-modal) :is(input, textarea)::placeholder { color: var(--h-sub); }
+.glass-root :is(main, .h-modal) :is(input, select, textarea):focus { outline: none; border-color: var(--h-accent); }
+
+/* ---------- Слой совместимости (временный) ----------
+   Страницы, которые ещё не переделаны, написаны на серых и белых классах Tailwind.
+   Пока они не переведены на общий набор, эти правила перекрашивают их в стекло.
+   Удаляется после перевода последнего раздела. */
+.glass-root :is(main, .h-modal) :is(.bg-white, .bg-surface, .bg-card) {
+  background: var(--h-card);
+  border-color: var(--h-border);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
+}
+.glass-root :is(main, .h-modal) :is(.bg-neutral-50, .bg-neutral-100, .bg-neutral-200, .bg-secondary, .bg-muted) { background: var(--h-chip); }
+.glass-root :is(main, .h-modal) :is(.hover\:bg-neutral-100:hover, .hover\:bg-neutral-200:hover) { background: var(--h-raise); }
+.glass-root :is(main, .h-modal) :is(.border-neutral-100, .border-neutral-200, .border-neutral-300, .border-border) { border-color: var(--h-border); }
+.glass-root :is(main, .h-modal) :is(.text-neutral-900, .text-neutral-950, .text-foreground, .text-card-foreground) { color: var(--h-text); }
+.glass-root :is(main, .h-modal) :is(.text-neutral-300, .text-neutral-400, .text-neutral-500, .text-neutral-600, .text-muted-foreground, .text-muted) { color: var(--h-sub); }
+.glass-root :is(main, .h-modal) :is(.bg-neutral-900, .bg-neutral-950):not(aside *) {
+  background: var(--h-pill-bg);
+  color: var(--h-pill-text);
+}
+.glass-root :is(main, .h-modal) .text-red-600, .glass-root :is(main, .h-modal) .text-red-700 { color: var(--h-danger); }
+.glass-root :is(main, .h-modal) :is(.bg-red-50) { background: color-mix(in srgb, var(--h-danger) 14%, transparent); }
+.glass-root :is(main, .h-modal) :is(.border-red-200, .border-red-300\/60) { border-color: color-mix(in srgb, var(--h-danger) 40%, transparent); }
+
+/* Окна поверх страницы: плотное матовое стекло */
+.h-modal {
+  background: color-mix(in srgb, var(--h-pill-text) 82%, transparent);
+  border: 1px solid var(--h-border);
+  color: var(--h-text);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
+  -webkit-backdrop-filter: blur(28px) saturate(1.3);
+  backdrop-filter: blur(28px) saturate(1.3);
+}
+
+/* «Впечатления» ставят свой цвет текста и рамок на всю ветку: на стекле берём общие */
+.glass-root .vaultera-scope { color: var(--h-text); }
+.glass-root .vaultera-scope * { border-color: var(--h-border); }

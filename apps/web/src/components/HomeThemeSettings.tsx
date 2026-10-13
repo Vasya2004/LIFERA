@@ -3,16 +3,16 @@
 import { HOME_THEME_OPTIONS, useHomeTheme } from "@/hooks/useHomeTheme";
 import { CARD } from "@/components/ui/styles";
 
-/** Настройка оформления главной: светлая или тёмная версия (и фон-картинка к ней). */
+/** Настройка оформления: светлая или тёмная версия (и фон-картинка к ней). */
 export default function HomeThemeSettings() {
   const [theme, setTheme] = useHomeTheme();
 
   return (
     <section className={`${CARD} p-5`}>
-      <h2 className="mb-1 text-sm font-semibold">Оформление главной</h2>
-      <p className="mb-4 text-sm text-neutral-500">Светлая или тёмная версия главной страницы. Выбор хранится на этом устройстве.</p>
+      <h2 className="mb-1 text-sm font-semibold">Оформление</h2>
+      <p className="mb-4 text-sm text-neutral-500">Светлая или тёмная версия всего приложения. Выбор хранится на этом устройстве.</p>
 
-      <div className="flex flex-col gap-2" role="radiogroup" aria-label="Оформление главной">
+      <div className="flex flex-col gap-2" role="radiogroup" aria-label="Оформление">
         {HOME_THEME_OPTIONS.map((option) => (
           <label
             key={option.value}

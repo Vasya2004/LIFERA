@@ -1,11 +1,12 @@
 'use client';
 
+import { INPUT_CLASS } from '@/components/ui/styles';
 import { useState } from 'react';
 import { sessionApi, skillApi } from '@/lib/skills';
 import { QUICK_MINUTES, SKILL_STATUSES } from '@/lib/skills-catalog';
 import { todayISO } from '@/lib/doit-dates';
 
-const INPUT = 'w-full rounded-lg border px-3 py-2';
+const INPUT = INPUT_CLASS;
 const LABEL = 'mb-1 block text-sm font-medium';
 
 function Field({ label, children }) {

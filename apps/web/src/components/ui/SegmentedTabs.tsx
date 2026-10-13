@@ -67,17 +67,17 @@ export default function SegmentedTabs({
 
   const itemClass = (active: boolean) =>
     `relative z-10 shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-[13px] font-medium transition-colors ${
-      active ? "text-neutral-950" : "text-neutral-500 hover:text-neutral-900"
+      active ? "text-[var(--h-text)]" : "text-[var(--h-sub)] hover:text-[var(--h-text)]"
     }`;
 
   return (
     <div className={`max-w-full overflow-x-auto [scrollbar-width:none] ${className}`}>
-      <div ref={root} role={onChange ? "group" : undefined} aria-label={ariaLabel} className="relative inline-flex rounded-full bg-neutral-100 p-1">
+      <div ref={root} role={onChange ? "group" : undefined} aria-label={ariaLabel} className="relative inline-flex rounded-full border border-[var(--h-border)] bg-[var(--h-chip)] p-1 backdrop-blur-xl">
         <span
           ref={indicator}
           aria-hidden="true"
           data-seg-indicator
-          className="pointer-events-none absolute bottom-1 left-0 top-1 rounded-full border-[1.5px] border-neutral-950 bg-white opacity-0 shadow-sm"
+          className="pointer-events-none absolute bottom-1 left-0 top-1 rounded-full border-[1.5px] border-[var(--h-text)] bg-[var(--h-raise)] opacity-0 shadow-sm"
         />
         {items.map((item) => {
           const active = item.key === activeKey;

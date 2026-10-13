@@ -59,7 +59,7 @@ export default function QuickAdd() {
         type="button"
         onClick={() => setStep('menu')}
         aria-label="Быстрая запись"
-        className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-black text-white shadow-lg md:hidden"
+        className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-[linear-gradient(135deg,var(--h-accent-2),var(--h-accent))] text-white shadow-lg md:hidden"
       >
         <Plus size={26} />
       </button>
