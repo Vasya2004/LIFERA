@@ -3,6 +3,8 @@
 import { INPUT_CLASS, BUTTON, BUTTON_SIZE } from '@/components/ui/styles';
 import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
+import Medal3D, { EMBLEM_ICONS } from '@/components/medal/Medal3D';
+import { EMBLEMS, TIERS, resolveEmblem, tierStyle } from '@/lib/medals';
 import { achievementApi, goalApi } from '@/lib/goals';
 import { AREAS, MANUAL_STATUSES } from '@/lib/goals-catalog';
 import { todayISO } from '@/lib/doit-dates';
@@ -316,11 +318,15 @@ export function GoalForm({ goal, skills = [], onSaved, onCancel }) {
   );
 }
 
-/** Своё достижение, не связанное с целью. */
+/** Своё достижение, не связанное с целью. Металл и эмблему можно выбрать: их видно на живой медали сверху. */
 export function AchievementForm({ onSaved, onCancel }) {
   const [form, setForm] = useState({ title: '', description: '', area: 'other', achieved_on: todayISO() });
+  // Пока не выбрано, в базу уходит пусто и показывается золото с эмблемой по сфере
+  const [medal, setMedal] = useState(null);
+  const [emblem, setEmblem] = useState(null);
   const set = (key) => (value) => setForm((prev) => ({ ...prev, [key]: value }));
   const { error, busy, run } = useAction(onSaved);
+  const shownEmblem = resolveEmblem(emblem, form.area);
 
   return (
     <form
@@ -333,12 +339,19 @@ export function AchievementForm({ onSaved, onCancel }) {
             description: form.description.trim() || null,
             area: form.area,
             achieved_on: form.achieved_on,
+            medal: medal ?? undefined,
+            emblem: emblem ?? undefined,
           });
           return null;
         });
       }}
       className="space-y-4"
     >
+      <div data-medal-host className="flex flex-col items-center gap-2 rounded-2xl border border-[var(--h-border)] bg-[var(--h-chip)] px-4 pb-4 pt-5">
+        <Medal3D tier={medal} emblem={shownEmblem} area={form.area} size={104} />
+        <p className="h-sub mt-1 max-w-full truncate text-sm">{form.title.trim() || 'Так будет выглядеть ваша медаль'}</p>
+      </div>
+
       <Field label="Что достигнуто">
         <input
           value={form.title}
@@ -348,6 +361,56 @@ export function AchievementForm({ onSaved, onCancel }) {
           autoFocus
         />
       </Field>
+
+      <Field label="Металл">
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Металл медали">
+          {TIERS.map((tier) => {
+            const active = tierStyle(medal).key === tier.key;
+            return (
+              <button
+                key={tier.key}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => setMedal(tier.key)}
+                className="flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors"
+                style={{ borderColor: active ? 'var(--h-accent)' : 'var(--h-border)', background: active ? 'var(--h-chip)' : 'transparent' }}
+              >
+                <span
+                  className="h-4 w-4 rounded-full"
+                  style={{ background: `conic-gradient(from 200deg, ${tier.light}, ${tier.mid}, ${tier.dark}, ${tier.mid}, ${tier.light})`, boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.2)' }}
+                />
+                {tier.label}
+              </button>
+            );
+          })}
+        </div>
+      </Field>
+
+      <Field label="Эмблема">
+        <div className="grid grid-cols-6 gap-2" role="radiogroup" aria-label="Эмблема медали">
+          {EMBLEMS.map((item) => {
+            const Icon = EMBLEM_ICONS[item.key];
+            const active = shownEmblem === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                aria-label={item.label}
+                title={item.label}
+                onClick={() => setEmblem(item.key)}
+                className="flex h-10 items-center justify-center rounded-xl border transition-colors"
+                style={{ borderColor: active ? 'var(--h-accent)' : 'var(--h-border)', background: active ? 'var(--h-chip)' : 'transparent', color: active ? 'var(--h-accent)' : 'var(--h-sub)' }}
+              >
+                <Icon size={18} strokeWidth={1.9} />
+              </button>
+            );
+          })}
+        </div>
+      </Field>
+
       <div className="grid grid-cols-2 gap-3">
         <Field label="Сфера">
           <AreaSelect value={form.area} onChange={set('area')} />
