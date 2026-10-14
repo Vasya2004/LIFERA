@@ -6,6 +6,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   GraduationCap,
+  Gift,
   HeartPulse,
   Home,
   Library,
@@ -13,7 +14,6 @@ import {
   LogOut,
   NotebookPen,
   PanelLeft,
-  PanelLeftOpen,
   Settings,
   Sparkles,
   Trophy,
@@ -56,6 +56,13 @@ export const SECTIONS: Section[] = [
     icon: Wallet,
     href: "/wealthera/dashboard",
     match: (pathname) => pathname.startsWith("/wealthera"),
+  },
+  {
+    key: "wishlist",
+    label: "Вишлист",
+    icon: Gift,
+    href: "/wishlist",
+    match: (pathname) => pathname.startsWith("/wishlist"),
   },
   {
     key: "journal",
@@ -146,7 +153,13 @@ function NavItem({
 export default function Sidebar({ sectionOrder, userName }: { sectionOrder?: unknown; userName?: string | null }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useSidebarCollapsed();
-  const groups = groupSections(placeNewSection(applyOrder(SECTIONS, sectionOrder), sectionOrder, "journal", "wealthera"));
+  const ordered = placeNewSection(
+    placeNewSection(applyOrder(SECTIONS, sectionOrder), sectionOrder, "journal", "wealthera"),
+    sectionOrder,
+    "wishlist",
+    "vaultera",
+  );
+  const groups = groupSections(ordered);
   const initial = (userName?.trim().charAt(0) || "?").toUpperCase();
   const nav = useRef<HTMLElement>(null);
 
@@ -178,8 +191,9 @@ export default function Sidebar({ sectionOrder, userName }: { sectionOrder?: unk
               height={30}
               className="h-logo h-[30px] w-auto transition-opacity duration-150 group-hover:opacity-0 group-focus-visible:opacity-0"
             />
-            <PanelLeftOpen
-              size={22}
+            <PanelLeft
+              size={19}
+              strokeWidth={1.8}
               aria-hidden="true"
               className="absolute text-[var(--h-sub)] opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
             />

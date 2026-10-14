@@ -26,7 +26,14 @@ export default function SidebarOrderSettings() {
       .maybeSingle()
       .then(({ data }) => {
         if (cancelled || !data) return;
-        setOrder(placeNewSection(applyOrder(REORDERABLE, data.value), data.value, "journal", "wealthera").map((section) => section.key));
+        setOrder(
+          placeNewSection(
+            placeNewSection(applyOrder(REORDERABLE, data.value), data.value, "journal", "wealthera"),
+            data.value,
+            "wishlist",
+            "vaultera",
+          ).map((section) => section.key),
+        );
       });
     return () => {
       cancelled = true;

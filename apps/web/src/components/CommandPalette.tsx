@@ -7,6 +7,7 @@ import {
   CalendarRange,
   Dumbbell,
   GraduationCap,
+  Gift,
   HeartPulse,
   Home,
   LayoutGrid,
@@ -53,6 +54,7 @@ const ENTRY_ICONS: Record<string, LucideIcon> = {
   "go-achievements": Trophy,
   "go-skills": GraduationCap,
   "go-vaultera": Sparkles,
+  "go-wishlist": Gift,
   "go-capital": Wallet,
   "go-journal": NotebookPen,
   "go-archive": Library,
@@ -67,6 +69,7 @@ const MODULE_ICONS: Record<string, LucideIcon> = {
   vaultera: Sparkles,
   doit: ListChecks,
   journal: NotebookPen,
+  wishlist: Gift,
 };
 
 type Row =

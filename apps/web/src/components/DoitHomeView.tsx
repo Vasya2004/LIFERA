@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { BarChart3, CalendarDays, Check, Flame, ListChecks, Plus, Trophy, X } from "lucide-react";
+import { BarChart3, Check, Flame, ListChecks, Plus, Trophy, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { WEEKDAY_LABELS } from "@/lib/doit-dates";
 import { DEFAULT_DAILY_HABITS } from "@/lib/doit-default-habits";
@@ -28,6 +28,7 @@ import { BUTTON, BUTTON_SIZE } from "@/components/ui/styles";
 import { Bars, TickGauge } from "@/components/home/HomeWidgets";
 import WeekStrip from "@/components/doit/WeekStrip";
 import HabitCard from "@/components/doit/HabitCard";
+import HabitHeatmapCard from "@/components/doit/HabitHeatmapCard";
 import { Confetti } from "@/components/doit/Particles";
 import { playComplete, playPerfect, playUndo } from "@/lib/sound";
 
@@ -377,33 +378,7 @@ export default function DoitHomeView({
               </button>
             )}
 
-            <section className="h-glass h-rise p-4" style={{ animationDelay: "700ms" }}>
-              <div className="mb-3 flex items-center gap-2.5 text-[13px]">
-                <span className="h-tile"><CalendarDays size={17} strokeWidth={1.8} /></span>
-                <span className="font-medium">Последние 12 недель</span>
-                <span className="h-sub ml-auto text-[10px]">доля выполненного по дням</span>
-              </div>
-              <div className="grid grid-flow-col grid-rows-7 gap-1" role="img" aria-label="Выполнение привычек за 12 недель">
-                {heat.map((iso) => {
-                  const ratio = iso > today ? -1 : dayRatio(iso);
-                  return (
-                    <span
-                      key={iso}
-                      title={iso}
-                      className="h-5 rounded-[5px]"
-                      style={{
-                        background:
-                          ratio < 0
-                            ? "transparent"
-                            : ratio === 0
-                              ? "var(--h-dim)"
-                              : `color-mix(in srgb, var(--h-accent) ${Math.round(30 + ratio * 70)}%, transparent)`,
-                      }}
-                    />
-                  );
-                })}
-              </div>
-            </section>
+            <HabitHeatmapCard heat={heat} today={today} dayRatio={dayRatio} />
           </div>
 
           <aside className="flex flex-col gap-4">

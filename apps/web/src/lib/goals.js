@@ -51,7 +51,7 @@ const GOAL_FIELDS = [
   'target_value',
   'skill_id',
 ];
-const ACHIEVEMENT_FIELDS = ['title', 'description', 'area', 'achieved_on', 'medal', 'emblem'];
+const ACHIEVEMENT_FIELDS = ['title', 'description', 'area', 'achieved_on', 'award', 'medal', 'emblem'];
 
 export const goalApi = {
   async list() {

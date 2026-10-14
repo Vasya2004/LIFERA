@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import Medal3D from '@/components/medal/Medal3D';
-import { tierCounts } from '@/lib/medals';
+import { tierCounts, tierStyle } from '@/lib/medals';
 import Modal from '@/components/ui/Modal';
 import { BUTTON, BUTTON_SIZE } from '@/components/ui/styles';
 import { AchievementForm } from '@/components/goals/GoalForms';
@@ -124,9 +124,12 @@ export default function AchievementsPage() {
                       key={a.id}
                       data-medal-host
                       className="group h-glass h-rise relative flex flex-col items-center px-4 pb-4 pt-6 text-center"
-                      style={{ animationDelay: `${Math.min(index, 10) * 70}ms` }}
+                      style={{
+                        animationDelay: `${Math.min(index, 10) * 70}ms`,
+                        backgroundImage: `radial-gradient(ellipse 80% 55% at 50% 24%, color-mix(in srgb, ${tierStyle(a.medal).glow} 26%, transparent), transparent 70%)`,
+                      }}
                     >
-                      <Medal3D tier={a.medal} emblem={a.emblem} area={a.area} size={96} />
+                      <Medal3D award={a.award} tier={a.medal} emblem={a.emblem} area={a.area} size={104} />
                       <p className="mt-2 text-sm font-medium leading-snug">{a.title}</p>
                       {a.description && <p className="h-sub mt-1 line-clamp-2 text-xs">{a.description}</p>}
                       <p className="h-sub mt-1 text-xs">

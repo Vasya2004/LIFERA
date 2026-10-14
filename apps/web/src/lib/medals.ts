@@ -26,6 +26,24 @@ export const TIERS: readonly TierStyle[] = [
 
 export const DEFAULT_TIER: MedalTier = "gold";
 
+/** Форма награды: медаль, кубок, щит, звезда, корона, кристалл. */
+export type AwardShape = "medal" | "cup" | "shield" | "star" | "crown" | "gem";
+
+export const AWARDS: readonly { key: AwardShape; label: string }[] = [
+  { key: "medal", label: "Медаль" },
+  { key: "cup", label: "Кубок" },
+  { key: "shield", label: "Щит" },
+  { key: "star", label: "Звезда" },
+  { key: "crown", label: "Корона" },
+  { key: "gem", label: "Кристалл" },
+];
+
+export const DEFAULT_AWARD: AwardShape = "medal";
+
+export function awardShape(value: unknown): AwardShape {
+  return AWARDS.some((a) => a.key === value) ? (value as AwardShape) : DEFAULT_AWARD;
+}
+
 export type EmblemKey = "trophy" | "star" | "flame" | "heart" | "rocket" | "crown" | "mountain" | "book" | "dumbbell" | "wallet" | "target" | "bolt";
 
 export const EMBLEMS: readonly { key: EmblemKey; label: string }[] = [

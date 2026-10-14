@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_TIER, isTier, resolveEmblem, tierCounts, tierStyle } from "./medals";
+import { awardShape, DEFAULT_TIER, isTier, resolveEmblem, tierCounts, tierStyle } from "./medals";
 
 describe("медали", () => {
   it("пустое или неизвестное значение даёт золото", () => {
@@ -19,5 +19,11 @@ describe("медали", () => {
   it("счёт по металлам от высшего к низшему, без пустых", () => {
     const rows = tierCounts([{ medal: "silver" }, { medal: null }, { medal: "gold" }, { medal: "silver" }]);
     expect(rows.map((r) => [r.tier.key, r.count])).toEqual([["gold", 2], ["silver", 2]]);
+  });
+
+  it("форма награды: неизвестная даёт медаль", () => {
+    expect(awardShape("cup")).toBe("cup");
+    expect(awardShape(null)).toBe("medal");
+    expect(awardShape("box")).toBe("medal");
   });
 });

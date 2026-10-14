@@ -4,11 +4,11 @@
   --s: 88px;
   position: relative;
   width: var(--s);
-  height: calc(var(--s) * 1.5);
+  height: calc(var(--s) * var(--mh, 1.5));
   perspective: calc(var(--s) * 7);
 }
 .md-glow {
-  position: absolute; left: 50%; top: calc(var(--s) * 0.5 + var(--s) * 0.5); width: calc(var(--s) * 1.6); height: calc(var(--s) * 1.6);
+  position: absolute; left: 50%; top: calc(var(--s) * var(--gy, 1)); width: calc(var(--s) * 1.6); height: calc(var(--s) * 1.6);
   transform: translate(-50%, -50%); border-radius: 50%;
   background: radial-gradient(circle, color-mix(in srgb, var(--md-glow) 38%, transparent), transparent 66%);
   pointer-events: none; opacity: 0.8;
@@ -52,3 +52,13 @@
   .md-sway, .md-sheen { animation: none; }
   .md-stage { transition: none; }
 }
+
+/* Награды-фигуры (кубок, щит, звезда, корона, кристалл): плоский рисунок размножается слоями по глубине */
+.md-shape { position: absolute; left: 0; top: calc(var(--s) * 0.04); width: var(--s); height: calc(var(--s) * 1.2); transform-style: preserve-3d; }
+.md-shape svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.md-shape-icon { position: absolute; display: grid; place-items: center; transform: translate(-50%, -50%) translateZ(calc(var(--s) * 0.05)); }
+.md-shape-icon .md-icon { width: 100%; height: 100%; transform: none; }
+.md-sheen-bar { animation: mdp-sheen 5.5s ease-in-out infinite; mix-blend-mode: soft-light; }
+.md-live .md-sheen-bar { animation: none; transform: translateX(var(--sx, -80px)); }
+@keyframes mdp-sheen { 0%, 55% { transform: translateX(-90px); } 85%, 100% { transform: translateX(170px); } }
+@media (prefers-reduced-motion: reduce) { .md-sheen-bar { animation: none; transform: translateX(-90px); } }

@@ -16,7 +16,12 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
-  const sections = placeNewSection(applyOrder(SECTIONS, sectionOrder), sectionOrder, "journal", "wealthera");
+  const sections = placeNewSection(
+    placeNewSection(applyOrder(SECTIONS, sectionOrder), sectionOrder, "journal", "wealthera"),
+    sectionOrder,
+    "wishlist",
+    "vaultera",
+  );
   const bar = BAR_KEYS.map((key) => sections.find((s) => s.key === key)).filter((s) => s !== undefined);
   const more = sections.filter((s) => !BAR_KEYS.includes(s.key));
   const moreActive = more.some((s) => s.match(pathname)) || pathname.startsWith("/settings") || pathname.startsWith("/areas");
