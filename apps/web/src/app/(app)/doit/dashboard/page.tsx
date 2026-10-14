@@ -12,27 +12,29 @@ export default async function DoitDashboardPage() {
   const today = todayISO();
   const historyFrom = daysAgoISO(HISTORY_DAYS);
 
-  const [{ data }, { data: userData }] = await Promise.all([
+  // Личность берём из подписанного токена, затем данные и имя запрашиваем одновременно
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const claims = claimsData?.claims;
+  const userId = typeof claims?.sub === "string" ? claims.sub : null;
+  const userEmail = typeof claims?.email === "string" ? claims.email : undefined;
+
+  const [{ data }, { data: profile }] = await Promise.all([
     supabase
       .rpc("doit_home_page_data", {
         p_today: today,
         p_history_from: historyFrom,
       })
       .single<{ habits: DailyHabit[]; logs: DailyHabitLog[] }>(),
-    supabase.auth.getUser(),
+    userId ? supabase.from("profiles").select("display_name").eq("id", userId).maybeSingle() : Promise.resolve({ data: null }),
   ]);
-
-  const user = userData.user;
-  const { data: profile } = user
-    ? await supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle()
-    : { data: null };
 
   return (
     <DoitHomeView
       initialHabits={data?.habits ?? []}
       initialLogs={data?.logs ?? []}
       today={today}
-      userName={user ? characterName(profile?.display_name, user.email) : null}
+      userId={userId}
+      userName={userId ? characterName(profile?.display_name, userEmail) : null}
     />
   );
 }

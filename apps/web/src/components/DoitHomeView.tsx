@@ -49,11 +49,14 @@ export default function DoitHomeView({
   initialHabits,
   initialLogs,
   today,
+  userId,
   userName,
 }: {
   initialHabits: DailyHabit[];
   initialLogs: DailyHabitLog[];
   today: string;
+  /** Идентификатор пользователя с сервера: отметка срабатывает мгновенно, без запроса к Supabase Auth. */
+  userId: string | null;
   userName?: string | null;
 }) {
   const supabase = createClient();
@@ -142,46 +145,47 @@ export default function DoitHomeView({
     const isDone = doneOnSelected.has(habit.id);
 
     if (isDone) {
-      playUndo();
-      haptic("light");
       const log = logs.find((l) => l.habit_id === habit.id && l.log_date === selected);
       if (!log) return;
-      setLogs(logs.filter((l) => l.id !== log.id));
-      await supabase.from("daily_habit_logs").delete().eq("id", log.id);
-    } else {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const optimistic: DailyHabitLog = {
-        id: crypto.randomUUID(),
-        habit_id: habit.id,
-        user_id: user.id,
-        log_date: selected,
-        completed_at: new Date().toISOString(),
-        note: null,
-      };
-      setLogs([...logs, optimistic]);
-      if (scheduled.length > 0 && doneCount + 1 === scheduled.length) {
-        setCelebrate(true);
-        playPerfect();
-        haptic("success");
-      } else {
-        playComplete();
-        haptic("medium");
-      }
-
-      const { data } = await supabase
-        .from("daily_habit_logs")
-        .insert({ habit_id: habit.id, user_id: user.id, log_date: selected })
-        .select()
-        .single();
-
-      if (data) {
-        setLogs((prev) => prev.map((l) => (l.id === optimistic.id ? data : l)));
-      }
+      playUndo();
+      haptic("light");
+      setLogs((prev) => prev.filter((l) => l.id !== log.id));
+      const { error } = await supabase.from("daily_habit_logs").delete().eq("id", log.id);
+      if (error) setLogs((prev) => (prev.some((l) => l.id === log.id) ? prev : [...prev, log])); // не удалось: возвращаем отметку
+      return;
     }
+
+    if (!userId) return;
+    // Отметка появляется сразу, запись в базу идёт следом в фоне
+    const optimistic: DailyHabitLog = {
+      id: crypto.randomUUID(),
+      habit_id: habit.id,
+      user_id: userId,
+      log_date: selected,
+      completed_at: new Date().toISOString(),
+      note: null,
+    };
+    setLogs((prev) => [...prev, optimistic]);
+    if (scheduled.length > 0 && doneCount + 1 === scheduled.length) {
+      setCelebrate(true);
+      playPerfect();
+      haptic("success");
+    } else {
+      playComplete();
+      haptic("medium");
+    }
+
+    const { data, error } = await supabase
+      .from("daily_habit_logs")
+      .insert({ habit_id: habit.id, user_id: userId, log_date: selected })
+      .select()
+      .single();
+
+    if (error || !data) {
+      setLogs((prev) => prev.filter((l) => l.id !== optimistic.id)); // не удалось: убираем отметку
+      return;
+    }
+    setLogs((prev) => prev.map((l) => (l.id === optimistic.id ? data : l)));
   }
 
   async function addHabit(e: React.FormEvent) {
@@ -189,10 +193,7 @@ export default function DoitHomeView({
     if (!title.trim()) return;
     setSubmitting(true);
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
+    if (!userId) {
       setSubmitting(false);
       return;
     }
@@ -204,7 +205,7 @@ export default function DoitHomeView({
         title: title.trim(),
         icon: icon.trim() || null,
         color: color.start,
-        user_id: user.id,
+        user_id: userId,
       })
       .select()
       .single();
