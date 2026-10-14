@@ -25,8 +25,7 @@ struct RegisterView: View {
                     .font(.title2.bold())
 
                 TextField("Email", text: $email)
-                    .textInputAutocapitalization(.never)
-                    .keyboardType(.emailAddress)
+                    .emailInputBehavior()
                     .textFieldStyle(.roundedBorder)
 
                 SecureField("Пароль (минимум 6 символов)", text: $password)

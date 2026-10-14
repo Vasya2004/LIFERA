@@ -3,6 +3,7 @@ options:
   bundleIdPrefix: app.lifera
   deploymentTarget:
     iOS: "17.0"
+    macOS: "15.0"
 
 packages:
   Supabase:
@@ -21,6 +22,8 @@ targets:
       properties:
         UILaunchScreen: {}
         CFBundleDisplayName: LIFERA
+        SupabaseURL: $(SUPABASE_URL)
+        SupabaseAnonKey: $(SUPABASE_ANON_KEY)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.lifera.lifera
@@ -40,3 +43,25 @@ targets:
       - path: LiferaTests
     dependencies:
       - target: Lifera
+  LiferaMac:
+    type: application
+    platform: macOS
+    sources:
+      - path: Lifera/Sources
+    info:
+      path: LiferaMac/Info.plist
+      properties:
+        CFBundleDisplayName: LIFERA
+        SupabaseURL: $(SUPABASE_URL)
+        SupabaseAnonKey: $(SUPABASE_ANON_KEY)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.lifera.macos
+        PRODUCT_NAME: LIFERA
+        SWIFT_VERSION: "5.0"
+        CODE_SIGN_ENTITLEMENTS: LiferaMac/LiferaMac.entitlements
+        SUPABASE_URL: https://bhawpttoahwnjeznwsyi.supabase.co
+        SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJoYXdwdHRvYWh3bmplem53c3lpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA0MDY4MjAsImV4cCI6MjEwNTk4MjgyMH0.MedNlfno7bWNHD6pFcdZRSj4tmhiG_qemAE8pQsbT2s
+    dependencies:
+      - package: Supabase
+        product: Supabase

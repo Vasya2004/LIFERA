@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Dumbbell, Moon, Play, Plus, Utensils } from 'lucide-react';
@@ -38,6 +38,17 @@ export default function QuickAdd() {
 
   const activeSkills = (skills.data ?? []).filter((s) => s.status === 'active');
   const materials = (archive.data ?? []).filter((item) => item.type === 'book' || item.type === 'podcast');
+
+  // Быстрый поиск (⌘K) просит открыть нужную форму тем же окном, что и кнопка «+»
+  useEffect(() => {
+    function onQuick(event) {
+      const quick = event.detail?.quick;
+      if (quick === 'practice') setStep('pick');
+      else if (quick === 'meal' || quick === 'workout' || quick === 'sleep') setStep(quick);
+    }
+    window.addEventListener('lifera:quick-add', onQuick);
+    return () => window.removeEventListener('lifera:quick-add', onQuick);
+  }, []);
 
   function close() {
     setStep(null);

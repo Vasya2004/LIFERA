@@ -1,0 +1,64 @@
+/* 3D-медаль: слои с глубиной (translateZ), металл из конусных градиентов, блик и наклон за указателем. Только CSS. */
+.md-wrap { position: relative; display: inline-block; filter: drop-shadow(0 calc(var(--s) * 0.09) calc(var(--s) * 0.1) rgba(0, 0, 0, 0.32)); }
+.md {
+  --s: 88px;
+  position: relative;
+  width: var(--s);
+  height: calc(var(--s) * var(--mh, 1.5));
+  perspective: calc(var(--s) * 7);
+}
+.md-glow {
+  position: absolute; left: 50%; top: calc(var(--s) * var(--gy, 1)); width: calc(var(--s) * 1.6); height: calc(var(--s) * 1.6);
+  transform: translate(-50%, -50%); border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--md-glow) 38%, transparent), transparent 66%);
+  pointer-events: none; opacity: 0.8;
+}
+.md-sway, .md-stage, .md-coin, .md-face { transform-style: preserve-3d; }
+.md-sway { position: absolute; inset: 0; animation: md-sway 7s ease-in-out infinite; }
+.md-stage { position: absolute; inset: 0; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.md-live .md-stage { transition: transform 0.09s linear; }
+.md-live .md-sway { animation-play-state: paused; }
+@keyframes md-sway { 0%, 100% { transform: rotateY(-9deg) rotateX(2deg); } 50% { transform: rotateY(9deg) rotateX(-2deg); } }
+
+.md-ribbon { position: absolute; left: 50%; top: 0; width: calc(var(--s) * 0.66); height: calc(var(--s) * 0.72); transform: translateX(-50%) translateZ(calc(var(--s) * -0.04)); }
+.md-ribbon i { position: absolute; inset: 0; background: linear-gradient(90deg, var(--md-rb2), var(--md-rb1) 45%, var(--md-rb2)); }
+.md-ribbon i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), transparent 40%, rgba(0, 0, 0, 0.25)); }
+.md-ribbon i:first-child { clip-path: polygon(0 0, 36% 0, 68% 100%, 30% 100%); }
+.md-ribbon i:last-child { clip-path: polygon(64% 0, 100% 0, 70% 100%, 32% 100%); filter: brightness(0.82); }
+
+.md-coin { position: absolute; left: 0; top: calc(var(--s) * 0.5); width: var(--s); height: var(--s); }
+.md-edge { position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(160deg, var(--md-dark), var(--md-deep)); }
+.md-face { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; transform: translateZ(calc(var(--s) * 0.02)); background: conic-gradient(from 200deg, var(--md-light), var(--md-mid) 14%, var(--md-dark) 30%, var(--md-mid) 46%, var(--md-light) 56%, var(--md-mid) 70%, var(--md-dark) 86%, var(--md-light)); }
+.md-reeds { position: absolute; inset: 0; background: repeating-conic-gradient(rgba(0, 0, 0, 0.28) 0 2.5deg, rgba(255, 255, 255, 0.22) 2.5deg 5deg); -webkit-mask: radial-gradient(circle closest-side, transparent 91%, #000 92%); mask: radial-gradient(circle closest-side, transparent 91%, #000 92%); }
+.md-rim { position: absolute; inset: 7%; border-radius: 50%; background: conic-gradient(from 20deg, var(--md-dark), var(--md-light) 25%, var(--md-mid) 45%, var(--md-deep) 70%, var(--md-light) 88%, var(--md-dark)); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18), inset 0 1px 2px rgba(255, 255, 255, 0.7); }
+.md-inner {
+  position: absolute; inset: 14%; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 32% 26%, var(--md-mid), var(--md-dark) 78%);
+  box-shadow: inset 0 calc(var(--s) * 0.03) calc(var(--s) * 0.06) rgba(0, 0, 0, 0.5), inset 0 calc(var(--s) * -0.025) calc(var(--s) * 0.04) rgba(255, 255, 255, 0.45);
+  transform: translateZ(calc(var(--s) * 0.01));
+}
+.md-icon { width: 46%; height: 46%; color: var(--md-light); filter: drop-shadow(0 calc(var(--s) * 0.014) 0 rgba(0, 0, 0, 0.45)) drop-shadow(0 calc(var(--s) * -0.008) 0 rgba(255, 255, 255, 0.5)); transform: translateZ(calc(var(--s) * 0.03)); }
+.md-sheen {
+  position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.85) 46%, rgba(255, 255, 255, 0.1) 54%, transparent 66%);
+  background-size: 260% 100%; background-position: var(--mx, 130%) 0; mix-blend-mode: soft-light; opacity: 0.95;
+  animation: md-sheen 5.5s ease-in-out infinite;
+}
+.md-live .md-sheen { animation: none; }
+@keyframes md-sheen { 0%, 55% { background-position: 130% 0; } 85%, 100% { background-position: -30% 0; } }
+.md-gloss { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: radial-gradient(ellipse 70% 45% at 36% 14%, rgba(255, 255, 255, 0.5), transparent 70%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .md-sway, .md-sheen { animation: none; }
+  .md-stage { transition: none; }
+}
+
+/* Награды-фигуры (кубок, щит, звезда, корона, кристалл): плоский рисунок размножается слоями по глубине */
+.md-shape { position: absolute; left: 0; top: calc(var(--s) * 0.04); width: var(--s); height: calc(var(--s) * 1.2); transform-style: preserve-3d; }
+.md-shape svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.md-shape-icon { position: absolute; display: grid; place-items: center; transform: translate(-50%, -50%) translateZ(calc(var(--s) * 0.05)); }
+.md-shape-icon .md-icon { width: 100%; height: 100%; transform: none; }
+.md-sheen-bar { animation: mdp-sheen 5.5s ease-in-out infinite; mix-blend-mode: soft-light; }
+.md-live .md-sheen-bar { animation: none; transform: translateX(var(--sx, -80px)); }
+@keyframes mdp-sheen { 0%, 55% { transform: translateX(-90px); } 85%, 100% { transform: translateX(170px); } }
+@media (prefers-reduced-motion: reduce) { .md-sheen-bar { animation: none; transform: translateX(-90px); } }

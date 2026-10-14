@@ -9,7 +9,7 @@
 
 - `apps/web` — Next.js-приложение.
 - `apps/mcp` — локальный MCP-сервер, импорт Apple Health и резервное копирование.
-- `apps/ios` — SwiftUI-клиент поверх той же Supabase-базы.
+- `apps/ios` — общий SwiftUI-код и нативные клиенты для iPhone и macOS.
 - `supabase/migrations` — источник правды для схемы, RLS и RPC.
 - `docs` — архитектурные решения и описание MCP.
 
@@ -31,6 +31,7 @@ MCP устанавливается отдельно по инструкции в
 После установки зависимостей в `apps/web` и `apps/mcp` полная проверка запускается
 из корня командой `npm run check`. Она выполняет lint, web unit-тесты, production
 build, затем сборку и тесты MCP. Та же проверка работает в GitHub Actions.
+Отдельная macOS-job генерирует Xcode-проект и собирает оба Apple target.
 
 Миграция `0020_private_media.sql` переводит личные фотографии в приватный bucket.
 Применяйте миграции по порядку и никогда не включайте service-role key в клиенты.

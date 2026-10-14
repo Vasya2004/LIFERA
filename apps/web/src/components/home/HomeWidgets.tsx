@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { areaPath, barFractions, gaugeTicks, linePoints, smoothPath, waveHeights } from "@/lib/home-charts";
 
@@ -24,7 +24,7 @@ export function GlassCard({
   children: ReactNode;
 }) {
   return (
-    <Link href={href} className={`h-glass h-rise block p-4 transition-transform duration-200 hover:-translate-y-0.5 ${className}`} style={{ animationDelay: `${delay}ms` }}>
+    <Link href={href} className={`h-glass h-rise block p-4 transition-transform duration-200 hover:-translate-y-0.5 ${className}`} style={{ animationDelay: `${Math.round(delay * 1.8)}ms` }}>
       <div className="mb-3 flex items-center gap-2.5 text-[13px]">
         <span className="h-tile">
           <Icon size={17} strokeWidth={1.8} />
@@ -54,7 +54,7 @@ export function GlassPanel({
   children: ReactNode;
 }) {
   return (
-    <section className={`h-glass h-rise p-4 ${className}`} style={{ animationDelay: `${delay}ms` }}>
+    <section className={`h-glass h-rise p-4 ${className}`} style={{ animationDelay: `${Math.round(delay * 1.8)}ms` }}>
       <div className="mb-3 flex items-center gap-2.5 text-[13px]">
         <span className="h-tile">
           <Icon size={17} strokeWidth={1.8} />
@@ -86,8 +86,9 @@ export function Bars({ values, labels, highlightLast = true, gold = false }: { v
           return (
             <span
               key={i}
-              className="flex-1 rounded-md"
+              className="h-grow flex-1 rounded-md"
               style={{
+                ["--i" as string]: i,
                 height: `${Math.max(f * 100, f === 0 ? 8 : 0)}%`,
                 background: f === 0 ? "var(--h-dim)" : hot ? `linear-gradient(180deg, ${from}, ${to})` : "var(--h-dim)",
                 opacity: f === 0 ? 0.6 : 1,
@@ -108,15 +109,15 @@ export function Bars({ values, labels, highlightLast = true, gold = false }: { v
 }
 
 /** Плавная линия с заливкой (сон за неделю). */
-export function AreaChart({ values }: { values: (number | null)[] }) {
+export function AreaChart({ values, className = "mt-3 h-[46px] w-full overflow-visible" }: { values: (number | null)[]; className?: string }) {
   const id = useId();
   const width = 120;
   const height = 46;
   const points = linePoints(values, width, height, 5);
-  if (points.length < 2) return <div className="mt-3 h-[46px]" aria-hidden="true" />;
+  if (points.length < 2) return <div className={className.replace("w-full", "").replace("overflow-visible", "")} aria-hidden="true" />;
   const last = points[points.length - 1];
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className="mt-3 h-[46px] w-full overflow-visible" role="img" aria-label="Сон за 7 дней">
+    <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className={`h-reveal ${className}`} role="img" aria-label="График за 7 дней">
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="var(--h-accent-2)" stopOpacity="0.5" />
@@ -125,7 +126,7 @@ export function AreaChart({ values }: { values: (number | null)[] }) {
       </defs>
       <path d={areaPath(points, height)} fill={`url(#${id})`} />
       <path d={smoothPath(points)} fill="none" stroke="var(--h-accent)" strokeWidth="2" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-      <circle cx={last.x} cy={last.y} r="2.8" fill="var(--h-text)" />
+      <circle cx={last.x} cy={last.y} r="2.8" fill="var(--h-text)" className="h-fade" />
     </svg>
   );
 }
@@ -133,7 +134,7 @@ export function AreaChart({ values }: { values: (number | null)[] }) {
 /** Две волны (восстановление): декоративный фон показателя. */
 export function Waves() {
   return (
-    <svg viewBox="0 0 220 44" preserveAspectRatio="none" className="h-11 w-full" aria-hidden="true">
+    <svg viewBox="0 0 220 44" preserveAspectRatio="none" className="h-reveal h-11 w-full" aria-hidden="true">
       <path d="M0 26 C30 6 62 6 92 24 S150 42 220 16" fill="none" stroke="var(--h-line)" strokeWidth="1.4" vectorEffect="non-scaling-stroke" />
       <path d="M0 20 C40 42 76 40 108 22 S168 2 220 24" fill="none" stroke="var(--h-accent)" strokeWidth="1.9" vectorEffect="non-scaling-stroke" />
       <path d="M0 30 C36 14 80 18 114 30 S176 40 220 26" fill="none" stroke="var(--h-gold)" strokeWidth="1.4" opacity="0.8" vectorEffect="non-scaling-stroke" />
@@ -147,7 +148,7 @@ export function Waveform({ values }: { values: number[] }) {
   return (
     <div className="my-3 flex h-9 items-center gap-[3px]" role="img" aria-label="Практика по дням">
       {heights.map((h, i) => (
-        <span key={i} className="flex-1 rounded-full" style={{ height: `${Math.round(h * 100)}%`, background: values[i] > 0 ? "var(--h-accent)" : "var(--h-dim)" }} />
+        <span key={i} className="h-grow flex-1 rounded-full" style={{ ["--i" as string]: i, height: `${Math.round(h * 100)}%`, background: values[i] > 0 ? "var(--h-accent)" : "var(--h-dim)" }} />
       ))}
     </div>
   );
@@ -162,6 +163,8 @@ export function TickGauge({ fraction, value, caption }: { fraction: number; valu
         {ticks.map((t, i) => (
           <line
             key={i}
+            className="h-tick"
+            style={{ ["--i" as string]: i }}
             x1={t.x1}
             y1={t.y1}
             x2={t.x2}
@@ -176,6 +179,60 @@ export function TickGauge({ fraction, value, caption }: { fraction: number; valu
         <p className="text-[30px] font-light leading-none">{value}</p>
         <p className="h-sub mt-1 text-[11px]">{caption}</p>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Число, которое при появлении плавно «набегает» до значения. Меняет текст напрямую, без перерисовки React,
+ * а ширину резервирует по итоговому значению: соседние подписи не прыгают. При «уменьшить движение» сразу показывает итог.
+ */
+export function CountUp({ value, format, duration = 1700 }: { value: number; format: (n: number) => string; duration?: number }) {
+  const out = useRef<HTMLSpanElement>(null);
+  const from = useRef(0);
+  const formatRef = useRef(format);
+  useEffect(() => {
+    formatRef.current = format;
+  });
+  useEffect(() => {
+    const node = out.current;
+    if (!node) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const start = performance.now();
+    const origin = from.current;
+    let frame = 0;
+    const tick = (now: number) => {
+      const t = reduced || duration === 0 ? 1 : Math.min((now - start) / duration, 1);
+      const next = origin + (value - origin) * (1 - Math.pow(1 - t, 3));
+      from.current = next;
+      node.textContent = formatRef.current(next);
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [value, duration]);
+  return (
+    <span className="relative inline-block tabular-nums">
+      <span className="invisible">{format(value)}</span>
+      <span ref={out} className="absolute left-0 top-0 whitespace-nowrap" aria-hidden="true" />
+      <span className="sr-only">{format(value)}</span>
+    </span>
+  );
+}
+
+/** Кардиограмма: линия прорисовывается, по ней бежит точка. Рисунок условный, числа рядом настоящие. */
+const ECG = "M0 24 H26 L31 24 L35 9 L40 37 L45 17 L49 24 H78 L83 24 L87 7 L92 37 L97 15 L101 24 H130 L135 24 L139 10 L144 36 L149 18 L153 24 H180";
+
+export function HeartLine({ className = "mt-3 h-11 w-full" }: { className?: string }) {
+  return (
+    <div className={className} aria-hidden="true">
+      <svg viewBox="0 0 180 44" preserveAspectRatio="none" className="h-full w-full overflow-visible">
+        <path d={ECG} fill="none" stroke="var(--h-accent)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" className="h-reveal" />
+        <circle r="2.6" fill="var(--h-gold)" className="h-dot" opacity="0">
+          <animateMotion dur="3.6s" begin="2.6s" repeatCount="indefinite" path={ECG} />
+          <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.08;0.92;1" dur="3.6s" begin="2.6s" repeatCount="indefinite" />
+        </circle>
+      </svg>
     </div>
   );
 }

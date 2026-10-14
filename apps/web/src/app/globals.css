@@ -107,3 +107,26 @@ select {
     transition: none;
   }
 }
+
+/* Ощущение приложения на телефоне: без резинового «отскока» страницы, без увеличения шрифта и без выделения кнопок */
+html {
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior-y: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  button,
+  a,
+  [role="button"] {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* iOS приближает страницу при фокусе на поле меньше 16 px */
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+}

@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { Plus, Trash2, Trophy } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
+import Medal3D from '@/components/medal/Medal3D';
+import { tierCounts, tierStyle } from '@/lib/medals';
 import Modal from '@/components/ui/Modal';
 import { BUTTON, BUTTON_SIZE } from '@/components/ui/styles';
 import { AchievementForm } from '@/components/goals/GoalForms';
@@ -73,8 +75,9 @@ export default function AchievementsPage() {
       {query.isLoading ? (
         <p className="h-sub text-sm">Загрузка…</p>
       ) : achievements.length === 0 ? (
-        <div className="h-glass p-6">
-          <p className="h-sub text-sm">Достижений пока нет. Отметьте цель достигнутой или добавьте своё.</p>
+        <div className="h-glass flex flex-col items-center p-8 text-center">
+          <Medal3D emblem="trophy" size={110} />
+          <p className="h-sub mt-3 text-sm">Достижений пока нет. Отметьте цель достигнутой или добавьте своё.</p>
           <button type="button" onClick={() => setOpen(true)} className={`${BUTTON.primary} ${BUTTON_SIZE.sm} mt-3`}>
             <Plus size={15} /> Добавить достижение
           </button>
@@ -84,6 +87,17 @@ export default function AchievementsPage() {
           <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(9rem,1fr))]">
             <Stat label="Всего" value={achievements.length} />
             <Stat label="В этом году" value={achievements.filter((a) => a.achieved_on.startsWith(thisYear)).length} />
+            <div className="h-glass h-rise p-4">
+              <p className="h-sub mb-2 text-xs">Медали</p>
+              <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+                {tierCounts(achievements).map(({ tier, count }) => (
+                  <span key={tier.key} className="flex items-center gap-1.5 text-sm">
+                    <span className="h-3.5 w-3.5 rounded-full" style={{ background: `conic-gradient(from 200deg, ${tier.light}, ${tier.mid}, ${tier.dark}, ${tier.mid}, ${tier.light})`, boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.2)' }} />
+                    {count}
+                  </span>
+                ))}
+              </div>
+            </div>
             <div className="h-glass h-rise p-4 sm:col-span-2">
               <p className="h-sub mb-2 text-xs">По областям</p>
               <div className="flex flex-wrap gap-1.5">
@@ -96,42 +110,47 @@ export default function AchievementsPage() {
             </div>
           </div>
 
-          <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr))]">
-            {years.map((year) => {
-              const items = achievements.filter((a) => a.achieved_on.startsWith(year));
-              return (
-                <section key={year} className="h-glass h-rise p-4">
-                  <div className="mb-1 flex items-center justify-between">
-                    <h2 className="font-medium">{year}</h2>
-                    <span className="h-sub text-xs">{items.length}</span>
-                  </div>
-                  <ul>
-                    {items.map((a) => (
-                      <li key={a.id} className="group flex items-center gap-3 border-t border-[var(--h-border)] py-2.5 first:border-t-0 text-sm">
-                        <span className="h-tile shrink-0">
-                          <Trophy size={16} strokeWidth={1.8} />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          {a.title}
-                          {a.goal_id && <span className="h-sub ml-1.5 text-xs">(из цели)</span>}
-                          <span className="h-sub block text-xs">{formatDay(a.achieved_on)}</span>
-                        </span>
-                        <span className="h-chip whitespace-nowrap px-2.5 py-1 text-[11px] text-[var(--h-sub)]">{areaLabel(a.area)}</span>
-                        <button
-                          type="button"
-                          onClick={() => remove(a.id)}
-                          className="h-sub opacity-0 transition-opacity hover:text-[var(--h-danger)] focus:opacity-100 group-hover:opacity-100"
-                          aria-label="Удалить достижение"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              );
-            })}
-          </div>
+          {years.map((year) => {
+            const items = achievements.filter((a) => a.achieved_on.startsWith(year));
+            return (
+              <section key={year}>
+                <div className="mb-3 flex items-baseline gap-2 px-1">
+                  <h2 className="text-lg font-medium">{year}</h2>
+                  <span className="h-sub text-xs">{items.length}</span>
+                </div>
+                <ul className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(12.5rem,1fr))]">
+                  {items.map((a, index) => (
+                    <li
+                      key={a.id}
+                      data-medal-host
+                      className="group h-glass h-rise relative flex flex-col items-center px-4 pb-4 pt-6 text-center"
+                      style={{
+                        animationDelay: `${Math.min(index, 10) * 70}ms`,
+                        backgroundImage: `radial-gradient(ellipse 80% 55% at 50% 24%, color-mix(in srgb, ${tierStyle(a.medal).glow} 26%, transparent), transparent 70%)`,
+                      }}
+                    >
+                      <Medal3D award={a.award} tier={a.medal} emblem={a.emblem} area={a.area} size={104} />
+                      <p className="mt-2 text-sm font-medium leading-snug">{a.title}</p>
+                      {a.description && <p className="h-sub mt-1 line-clamp-2 text-xs">{a.description}</p>}
+                      <p className="h-sub mt-1 text-xs">
+                        {formatDay(a.achieved_on)}
+                        {a.goal_id && ' · из цели'}
+                      </p>
+                      <span className="h-chip mt-3 whitespace-nowrap px-2.5 py-1 text-[11px] text-[var(--h-sub)]">{areaLabel(a.area)}</span>
+                      <button
+                        type="button"
+                        onClick={() => remove(a.id)}
+                        className="h-sub absolute right-3 top-3 opacity-0 transition-opacity hover:text-[var(--h-danger)] focus:opacity-100 group-hover:opacity-100"
+                        aria-label="Удалить достижение"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
         </div>
       )}
 

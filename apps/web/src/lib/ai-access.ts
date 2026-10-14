@@ -1,10 +1,11 @@
 // Доступ ИИ к блокам: хранится в user_settings['ai.hidden_modules'] (список закрытых блоков).
-// Правила те же, что в мосте (apps/mcp/src/util.ts): нет настройки — закрыт архив; деньги и настройки закрыты всегда.
+// Правила те же, что в мосте (apps/mcp/src/util.ts): нет настройки — закрыты дневник и архив;
+// деньги и настройки закрыты всегда.
 
 export const AI_HIDDEN_KEY = "ai.hidden_modules";
 
 /** Закрыто, пока владелец ничего не сохранял. */
-export const DEFAULT_HIDDEN: readonly string[] = ["archive"];
+export const DEFAULT_HIDDEN: readonly string[] = ["journal", "archive"];
 
 /** Блоки, которые владелец может открывать и закрывать для ИИ. */
 export const TOGGLEABLE_MODULES: readonly { key: string; label: string }[] = [

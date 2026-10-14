@@ -5,7 +5,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { CARD } from "@/components/ui/styles";
 import { createClient } from "@/lib/supabase/client";
 import { saveSidebarOrder } from "@/app/(app)/settings/actions";
-import { applyOrder, SIDEBAR_ORDER_KEY } from "@/lib/sidebar-order";
+import { applyOrder, placeNewSection, SIDEBAR_ORDER_KEY } from "@/lib/sidebar-order";
 import { SECTIONS } from "@/components/Sidebar";
 
 const REORDERABLE = SECTIONS;
@@ -26,7 +26,14 @@ export default function SidebarOrderSettings() {
       .maybeSingle()
       .then(({ data }) => {
         if (cancelled || !data) return;
-        setOrder(applyOrder(REORDERABLE, data.value).map((section) => section.key));
+        setOrder(
+          placeNewSection(
+            placeNewSection(applyOrder(REORDERABLE, data.value), data.value, "journal", "wealthera"),
+            data.value,
+            "wishlist",
+            "vaultera",
+          ).map((section) => section.key),
+        );
       });
     return () => {
       cancelled = true;
