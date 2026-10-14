@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { areaPath, barFractions, gaugeTicks, linePoints, smoothPath, waveHeights } from "@/lib/home-charts";
 
@@ -183,27 +183,41 @@ export function TickGauge({ fraction, value, caption }: { fraction: number; valu
   );
 }
 
-/** Число, которое при появлении плавно «набегает» до значения. При включённом «уменьшить движение» сразу показывает итог. */
-export function CountUp({ value, format, duration = 1000 }: { value: number; format: (n: number) => string; duration?: number }) {
-  const [shown, setShown] = useState(0);
+/**
+ * Число, которое при появлении плавно «набегает» до значения. Меняет текст напрямую, без перерисовки React,
+ * а ширину резервирует по итоговому значению: соседние подписи не прыгают. При «уменьшить движение» сразу показывает итог.
+ */
+export function CountUp({ value, format, duration = 900 }: { value: number; format: (n: number) => string; duration?: number }) {
+  const out = useRef<HTMLSpanElement>(null);
   const from = useRef(0);
+  const formatRef = useRef(format);
   useEffect(() => {
+    formatRef.current = format;
+  });
+  useEffect(() => {
+    const node = out.current;
+    if (!node) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const start = performance.now();
     const origin = from.current;
     let frame = 0;
     const tick = (now: number) => {
       const t = reduced || duration === 0 ? 1 : Math.min((now - start) / duration, 1);
-      const eased = 1 - Math.pow(1 - t, 3);
-      const next = origin + (value - origin) * eased;
+      const next = origin + (value - origin) * (1 - Math.pow(1 - t, 3));
       from.current = next;
-      setShown(next);
+      node.textContent = formatRef.current(next);
       if (t < 1) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [value, duration]);
-  return <>{format(shown)}</>;
+  return (
+    <span className="relative inline-block tabular-nums">
+      <span className="invisible">{format(value)}</span>
+      <span ref={out} className="absolute left-0 top-0 whitespace-nowrap" aria-hidden="true" />
+      <span className="sr-only">{format(value)}</span>
+    </span>
+  );
 }
 
 /** Кардиограмма: линия прорисовывается, по ней бежит точка. Рисунок условный, числа рядом настоящие. */
