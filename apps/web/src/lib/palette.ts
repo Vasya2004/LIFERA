@@ -25,6 +25,7 @@ export const PALETTE_ENTRIES: readonly PaletteEntry[] = [
   { id: "go-skills", group: "go", label: "Навыки", keywords: "практика уровень занятия", action: { type: "go", href: "/skills" } },
   { id: "go-vaultera", group: "go", label: "Впечатления", keywords: "кино фильмы сериалы игры путешествия вещи активности", action: { type: "go", href: "/vaultera/movies" } },
   { id: "go-capital", group: "go", label: "Капитал", keywords: "деньги счета портфель активы баланс", action: { type: "go", href: "/wealthera/dashboard" } },
+  { id: "go-journal", group: "go", label: "Дневник", keywords: "мысли настроение рефлексия день запись", action: { type: "go", href: "/journal" } },
   { id: "go-archive", group: "go", label: "Архив", keywords: "книги подкасты заметки знания", action: { type: "go", href: "/archive" } },
   { id: "go-areas", group: "go", label: "Области жизни", keywords: "свои разделы поля", action: { type: "go", href: "/areas" } },
   { id: "go-settings", group: "go", label: "Настройки", keywords: "профиль имя тема оформление доступ ии порядок блоков", action: { type: "go", href: "/settings" } },
@@ -61,7 +62,7 @@ export type TimelineRow = {
 };
 
 /** Блоки, записи которых показываем в быстром поиске. Деньги, архив и настройки сюда не входят. */
-export const SEARCHABLE_MODULES = ["health", "goals", "skills", "vaultera", "doit"] as const;
+export const SEARCHABLE_MODULES = ["health", "goals", "skills", "vaultera", "doit", "journal"] as const;
 
 const VAULTERA_PAGES: Record<string, string> = {
   media_entries: "/vaultera/movies",
@@ -81,6 +82,8 @@ export function timelineHref(row: Pick<TimelineRow, "module" | "source_table">):
       return "/skills";
     case "doit":
       return "/doit/dashboard";
+    case "journal":
+      return "/journal";
     case "vaultera":
       return (row.source_table && VAULTERA_PAGES[row.source_table]) || "/vaultera/movies";
     default:
@@ -88,7 +91,7 @@ export function timelineHref(row: Pick<TimelineRow, "module" | "source_table">):
   }
 }
 
-const MODULE_LABELS: Record<string, string> = { health: "Здоровье", goals: "Цели", skills: "Навыки", vaultera: "Впечатления", doit: "Привычки" };
+const MODULE_LABELS: Record<string, string> = { health: "Здоровье", goals: "Цели", skills: "Навыки", vaultera: "Впечатления", doit: "Привычки", journal: "Дневник" };
 
 export function moduleLabel(module: string): string {
   return MODULE_LABELS[module] ?? module;

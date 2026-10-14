@@ -11,7 +11,8 @@ import {
   Library,
   ListChecks,
   LogOut,
-  PanelLeftClose,
+  NotebookPen,
+  PanelLeft,
   PanelLeftOpen,
   Settings,
   Sparkles,
@@ -22,7 +23,7 @@ import {
 } from "lucide-react";
 import { signOut } from "@/app/(app)/areas/actions";
 import { useSidebarCollapsed } from "@/hooks/useSidebarCollapsed";
-import { applyOrder } from "@/lib/sidebar-order";
+import { applyOrder, placeNewSection } from "@/lib/sidebar-order";
 import { groupSections } from "@/lib/sidebar-groups";
 
 type Section = {
@@ -55,6 +56,13 @@ export const SECTIONS: Section[] = [
     icon: Wallet,
     href: "/wealthera/dashboard",
     match: (pathname) => pathname.startsWith("/wealthera"),
+  },
+  {
+    key: "journal",
+    label: "Дневник",
+    icon: NotebookPen,
+    href: "/journal",
+    match: (pathname) => pathname.startsWith("/journal"),
   },
   {
     key: "health",
@@ -138,7 +146,7 @@ function NavItem({
 export default function Sidebar({ sectionOrder, userName }: { sectionOrder?: unknown; userName?: string | null }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useSidebarCollapsed();
-  const groups = groupSections(applyOrder(SECTIONS, sectionOrder));
+  const groups = groupSections(placeNewSection(applyOrder(SECTIONS, sectionOrder), sectionOrder, "journal", "wealthera"));
   const initial = (userName?.trim().charAt(0) || "?").toUpperCase();
   const nav = useRef<HTMLElement>(null);
 
@@ -196,7 +204,7 @@ export default function Sidebar({ sectionOrder, userName }: { sectionOrder?: unk
             aria-label="Свернуть меню"
             className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--h-sub)] transition-colors hover:bg-[var(--h-chip)] hover:text-[var(--h-text)]"
           >
-            <PanelLeftClose size={19} />
+            <PanelLeft size={19} strokeWidth={1.8} />
           </button>
         </div>
       )}

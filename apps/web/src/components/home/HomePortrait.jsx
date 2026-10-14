@@ -20,7 +20,7 @@ export default function HomePortrait({ name, level, habits }) {
         fill
         priority
         sizes="(min-width: 1536px) 20rem, (min-width: 1024px) 17rem, 100vw"
-        className="object-cover object-[50%_12%]"
+        className="h-zoom object-cover object-[50%_12%]"
       />
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(14,8,4,0.72)_0%,rgba(14,8,4,0.18)_38%,transparent_60%)]" />
 

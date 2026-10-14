@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyOrder, parseOrder } from "./sidebar-order";
+import { applyOrder, parseOrder, placeNewSection } from "./sidebar-order";
 
 describe("sidebar order", () => {
   it("ignores malformed values", () => {
@@ -21,5 +21,17 @@ describe("sidebar order", () => {
     const order = (saved: unknown) => applyOrder(all, saved).map((s) => s.key).join(",");
     expect(order(["character", "b", "a"])).toBe("b,a");
     expect(order(undefined)).toBe("a,b");
+  });
+
+  it("ставит новый дневник после капитала только для старого порядка", () => {
+    const sections = [{ key: "wealthera" }, { key: "archive" }, { key: "journal" }];
+    const oldOrder = ["wealthera", "archive"];
+    expect(placeNewSection(applyOrder(sections, oldOrder), oldOrder, "journal", "wealthera").map((item) => item.key)).toEqual([
+      "wealthera",
+      "journal",
+      "archive",
+    ]);
+    const custom = ["archive", "journal", "wealthera"];
+    expect(placeNewSection(applyOrder(sections, custom), custom, "journal", "wealthera").map((item) => item.key)).toEqual(custom);
   });
 });

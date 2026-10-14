@@ -14,6 +14,7 @@ import {
   ListChecks,
   LoaderCircle,
   Moon,
+  NotebookPen,
   Play,
   Search,
   Settings,
@@ -53,6 +54,7 @@ const ENTRY_ICONS: Record<string, LucideIcon> = {
   "go-skills": GraduationCap,
   "go-vaultera": Sparkles,
   "go-capital": Wallet,
+  "go-journal": NotebookPen,
   "go-archive": Library,
   "go-areas": LayoutGrid,
   "go-settings": Settings,
@@ -64,6 +66,7 @@ const MODULE_ICONS: Record<string, LucideIcon> = {
   skills: GraduationCap,
   vaultera: Sparkles,
   doit: ListChecks,
+  journal: NotebookPen,
 };
 
 type Row =

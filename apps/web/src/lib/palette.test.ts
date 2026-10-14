@@ -27,7 +27,7 @@ describe("быстрый поиск", () => {
     expect(timelineHref({ module: "goals", source_table: "achievements" })).toBe("/achievements");
     expect(timelineHref({ module: "wealthera", source_table: "wealthera_accounts" })).toBeNull();
     expect(timelineHref({ module: "archive", source_table: "archive_items" })).toBeNull();
-    expect(timelineHref({ module: "journal", source_table: "events" })).toBeNull();
+    expect(timelineHref({ module: "journal", source_table: "events" })).toBe("/journal");
   });
 
   it("горячая клавиша: ⌘K и Ctrl+K, но не Shift и не Alt", () => {

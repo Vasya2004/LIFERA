@@ -1,11 +1,12 @@
 'use client';
 
 import { useMemo } from 'react';
-import { Brain, CalendarRange, Footprints, HeartPulse, ListChecks, MoonStar, Target, Trophy, Wallet, Zap } from 'lucide-react';
+import { Brain, CalendarRange, Footprints, Heart, HeartPulse, ListChecks, MoonStar, Target, Trophy, Wallet, Zap } from 'lucide-react';
 import HomePortrait from '@/components/home/HomePortrait';
 import { useWeeklyReview } from '@/hooks/useWeekly';
 import { tileWeekOffset, weekLabel } from '@/lib/weekly';
-import { Bars, AreaChart, Empty, GlassCard, TickGauge, Waveform, Waves } from '@/components/home/HomeWidgets';
+import { Bars, AreaChart, CountUp, Empty, GlassCard, HeartLine, TickGauge, Waveform, Waves } from '@/components/home/HomeWidgets';
+import { cumulativeSeries, currencyTotals, movementsByCurrency } from '@/lib/capital';
 import { useArchiveItems } from '@/hooks/useArchive';
 import { useAchievements, useGoalSteps, useGoals } from '@/hooks/useGoals';
 import { useHealthMetrics, useWorkouts } from '@/hooks/useHealth';
@@ -84,6 +85,11 @@ export default function HomePage() {
   const stepsWeek = recentSeries(metricRows, 'steps', today, 7);
   const sleepWeek = recentSeries(metricRows, 'sleep_hours', today, 7);
   const heartWeek = recentSeries(metricRows, 'resting_hr', today, 7);
+  const heartValues = heartWeek.map((p) => p.value).filter((v) => v !== null);
+  const heartRange =
+    heartValues.length >= 2
+      ? { min: Math.round(Math.min(...heartValues)), max: Math.round(Math.max(...heartValues)), avg: Math.round(heartValues.reduce((sum, v) => sum + v, 0) / heartValues.length) }
+      : null;
   const lastSteps = latestMetric(metricRows, 'steps', today);
   const lastSleep = latestMetric(metricRows, 'sleep_hours', today);
   const lastHeart = latestMetric(metricRows, 'resting_hr', today);
@@ -101,6 +107,14 @@ export default function HomePage() {
 
   const dateLine = capitalize(new Date(`${today}T00:00:00`).toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }));
   const { health, capital, skills: skillsSphere } = character;
+  const movementsByCur = useMemo(
+    () =>
+      movementsByCurrency(
+        [...(movements.data ?? [])].sort((a, b) => String(a.occurred_at).localeCompare(String(b.occurred_at))),
+        accounts.data ?? [],
+      ),
+    [movements.data, accounts.data],
+  );
   const sleepDelta = (hours) => formatSpan(hours * 60);
   const sleepChange = health.sleepHours.value === null || health.sleepHours.previous === null ? null : health.sleepHours.value - health.sleepHours.previous;
   const sleepChangeLabel = deltaLabel(health.sleepHours.trend, sleepChange, sleepDelta);
@@ -132,7 +146,7 @@ export default function HomePage() {
                 {lastSteps ? (
                   <>
                     <p className="text-[26px] font-light leading-none">
-                      {formatCount(lastSteps.value)} <span className="h-sub text-xs">{ageLabel(lastSteps.ageDays)}</span>
+                      <CountUp value={lastSteps.value} format={(n) => formatCount(n)} /> <span className="h-sub text-xs">{ageLabel(lastSteps.ageDays)}</span>
                     </p>
                     <Bars values={stepsWeek.map((p) => p.value)} labels={labels} />
                   </>
@@ -160,10 +174,19 @@ export default function HomePage() {
               <GlassCard icon={HeartPulse} title="Пульс покоя" period="7 дней" href="/health" className="lg:col-span-2" delay={120}>
                 {lastHeart ? (
                   <>
-                    <p className="text-[26px] font-light leading-none">
-                      {formatCount(Math.round(lastHeart.value))} <span className="h-sub text-xs">уд/мин · {ageLabel(lastHeart.ageDays)}</span>
+                    <p className="flex items-center gap-2 text-[26px] font-light leading-none">
+                      <Heart size={18} fill="var(--h-accent)" stroke="none" className="h-beat shrink-0" style={{ animationDuration: `${60 / Math.max(lastHeart.value, 30)}s` }} />
+                      <span>
+                        <CountUp value={Math.round(lastHeart.value)} format={(n) => formatCount(n)} />{' '}
+                        <span className="h-sub text-xs">уд/мин · {ageLabel(lastHeart.ageDays)}</span>
+                      </span>
                     </p>
-                    <Bars values={heartWeek.map((p) => p.value)} labels={labels} highlightLast={false} gold />
+                    <HeartLine />
+                    {heartRange && (
+                      <p className="h-sub mt-1 text-[11px]">
+                        за неделю {heartRange.min}–{heartRange.max} · в среднем {heartRange.avg}
+                      </p>
+                    )}
                   </>
                 ) : (
                   <Empty />
@@ -175,7 +198,9 @@ export default function HomePage() {
                   <Empty>нет данных: нужны пульс покоя и вариабельность пульса за несколько дней</Empty>
                 ) : (
                   <div className="text-center">
-                    <p className="h-accent text-[34px] font-light leading-none">{recovery}%</p>
+                    <p className="h-accent text-[34px] font-light leading-none">
+                      <CountUp value={recovery} format={(n) => `${Math.round(n)}%`} />
+                    </p>
                     <p className="h-sub mt-1 text-[11px]">по пульсу и сну, к вашей норме</p>
                   </div>
                 )}
@@ -248,23 +273,43 @@ export default function HomePage() {
                 ) : wealthError || capital.totals.length === 0 ? (
                   <Empty />
                 ) : (
-                  <>
-                    <div className="space-y-0.5">
-                      {capital.totals.map((entry) => (
-                        <p key={entry.currency} className="text-[22px] font-light leading-tight">
-                          {formatMoney(entry.total, entry.currency)}
-                        </p>
-                      ))}
-                    </div>
-                    {capital.contribution.length > 0 && (
-                      <p className="h-sub mt-2 text-[11px]">
-                        вклад за 30 дней:{' '}
-                        {capital.contribution
-                          .map((entry) => `${entry.value > 0 ? '+' : entry.value < 0 ? '−' : ''}${formatMoney(Math.abs(entry.value), entry.currency)}`)
-                          .join(', ')}
-                      </p>
-                    )}
-                  </>
+                  <div className="space-y-4">
+                    {currencyTotals(accounts.data ?? [], holdings.data ?? []).map((entry) => {
+                      const series = cumulativeSeries(movementsByCur.get(entry.currency) ?? []);
+                      const change = capital.contribution.find((c) => c.currency === entry.currency)?.value ?? 0;
+                      const cashShare = entry.total > 0 ? Math.max(0, Math.min(100, (entry.cash / entry.total) * 100)) : 100;
+                      return (
+                        <div key={entry.currency}>
+                          <div className="flex items-end justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="truncate text-[22px] font-light leading-tight">
+                                <CountUp value={entry.total} format={(n) => formatMoney(n, entry.currency)} />
+                              </p>
+                              {change !== 0 && (
+                                <span className={`h-chip mt-1 px-2 py-0.5 text-[11px] ${change > 0 ? 'text-[var(--h-ok)]' : 'text-[var(--h-danger)]'}`}>
+                                  {change > 0 ? '▲ +' : '▼ −'}
+                                  {formatMoney(Math.abs(change), entry.currency)} за 30 дн.
+                                </span>
+                              )}
+                            </div>
+                            {series.length > 1 && (
+                              <div className="w-[38%] min-w-[4.5rem] shrink-0">
+                                <AreaChart values={series} className="h-9 w-full overflow-visible" />
+                              </div>
+                            )}
+                          </div>
+                          <div className="mt-2 flex h-1.5 gap-0.5 overflow-hidden rounded-full" role="img" aria-label="Доля счетов и портфеля">
+                            <span className="h-reveal rounded-full" style={{ width: `${cashShare}%`, background: 'linear-gradient(90deg, var(--h-accent-2), var(--h-accent))' }} />
+                            {entry.portfolio > 0 && <span className="h-reveal flex-1 rounded-full bg-[var(--h-line)]" />}
+                          </div>
+                          <div className="h-sub mt-1 flex justify-between text-[10px]">
+                            <span>счета</span>
+                            <span>портфель {entry.portfolio > 0 ? formatMoney(entry.portfolio, entry.currency) : 'пусто'}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 )}
               </GlassCard>
 

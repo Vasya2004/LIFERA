@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Ellipsis, Home, LayoutGrid, LogOut, Settings } from "lucide-react";
 import { signOut } from "@/app/(app)/areas/actions";
 import { SECTIONS } from "@/components/Sidebar";
-import { applyOrder } from "@/lib/sidebar-order";
+import { applyOrder, placeNewSection } from "@/lib/sidebar-order";
 
 /** Блоки, которые всегда на нижней панели; остальные уходят в меню «Ещё». */
 const BAR_KEYS = ["health", "goals", "skills"];
@@ -16,7 +16,7 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
-  const sections = applyOrder(SECTIONS, sectionOrder);
+  const sections = placeNewSection(applyOrder(SECTIONS, sectionOrder), sectionOrder, "journal", "wealthera");
   const bar = BAR_KEYS.map((key) => sections.find((s) => s.key === key)).filter((s) => s !== undefined);
   const more = sections.filter((s) => !BAR_KEYS.includes(s.key));
   const moreActive = more.some((s) => s.match(pathname)) || pathname.startsWith("/settings") || pathname.startsWith("/areas");
