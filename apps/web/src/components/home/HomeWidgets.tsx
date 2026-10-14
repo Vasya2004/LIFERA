@@ -24,13 +24,13 @@ export function GlassCard({
   children: ReactNode;
 }) {
   return (
-    <Link href={href} className={`h-glass h-rise block p-4 transition-transform duration-200 hover:-translate-y-0.5 ${className}`} style={{ animationDelay: `${Math.round(delay * 1.8)}ms` }}>
+    <Link href={href} className={`@container h-glass h-rise block p-4 transition-transform duration-200 hover:-translate-y-0.5 ${className}`} style={{ animationDelay: `${Math.round(delay * 1.8)}ms` }}>
       <div className="mb-3 flex items-center gap-2.5 text-[13px]">
         <span className="h-tile">
           <Icon size={17} strokeWidth={1.8} />
         </span>
-        <span className="min-w-0 truncate font-medium">{title}</span>
-        {period && <span className="h-sub ml-auto shrink-0 whitespace-nowrap text-[10px]">{period}</span>}
+        <span className="min-w-0 truncate font-medium @max-[17rem]:text-[12px] @max-[17rem]:tracking-tighter">{title}</span>
+        {period && <span className="h-sub ml-auto shrink-0 whitespace-nowrap text-[10px] @max-[17rem]:hidden">{period}</span>}
       </div>
       {children}
     </Link>
@@ -54,13 +54,13 @@ export function GlassPanel({
   children: ReactNode;
 }) {
   return (
-    <section className={`h-glass h-rise p-4 ${className}`} style={{ animationDelay: `${Math.round(delay * 1.8)}ms` }}>
+    <section className={`@container h-glass h-rise p-4 ${className}`} style={{ animationDelay: `${Math.round(delay * 1.8)}ms` }}>
       <div className="mb-3 flex items-center gap-2.5 text-[13px]">
         <span className="h-tile">
           <Icon size={17} strokeWidth={1.8} />
         </span>
-        <span className="min-w-0 truncate font-medium">{title}</span>
-        {period && <span className="h-sub ml-auto shrink-0 whitespace-nowrap text-[10px]">{period}</span>}
+        <span className="min-w-0 truncate font-medium @max-[17rem]:text-[12px] @max-[17rem]:tracking-tighter">{title}</span>
+        {period && <span className="h-sub ml-auto shrink-0 whitespace-nowrap text-[10px] @max-[17rem]:hidden">{period}</span>}
       </div>
       {children}
     </section>
