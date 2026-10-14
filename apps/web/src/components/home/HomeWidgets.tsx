@@ -24,7 +24,7 @@ export function GlassCard({
   children: ReactNode;
 }) {
   return (
-    <Link href={href} className={`h-glass h-rise block p-4 transition-transform duration-200 hover:-translate-y-0.5 ${className}`} style={{ animationDelay: `${delay}ms` }}>
+    <Link href={href} className={`h-glass h-rise block p-4 transition-transform duration-200 hover:-translate-y-0.5 ${className}`} style={{ animationDelay: `${Math.round(delay * 1.8)}ms` }}>
       <div className="mb-3 flex items-center gap-2.5 text-[13px]">
         <span className="h-tile">
           <Icon size={17} strokeWidth={1.8} />
@@ -54,7 +54,7 @@ export function GlassPanel({
   children: ReactNode;
 }) {
   return (
-    <section className={`h-glass h-rise p-4 ${className}`} style={{ animationDelay: `${delay}ms` }}>
+    <section className={`h-glass h-rise p-4 ${className}`} style={{ animationDelay: `${Math.round(delay * 1.8)}ms` }}>
       <div className="mb-3 flex items-center gap-2.5 text-[13px]">
         <span className="h-tile">
           <Icon size={17} strokeWidth={1.8} />
@@ -187,7 +187,7 @@ export function TickGauge({ fraction, value, caption }: { fraction: number; valu
  * Число, которое при появлении плавно «набегает» до значения. Меняет текст напрямую, без перерисовки React,
  * а ширину резервирует по итоговому значению: соседние подписи не прыгают. При «уменьшить движение» сразу показывает итог.
  */
-export function CountUp({ value, format, duration = 900 }: { value: number; format: (n: number) => string; duration?: number }) {
+export function CountUp({ value, format, duration = 1700 }: { value: number; format: (n: number) => string; duration?: number }) {
   const out = useRef<HTMLSpanElement>(null);
   const from = useRef(0);
   const formatRef = useRef(format);
@@ -229,8 +229,8 @@ export function HeartLine({ className = "mt-3 h-11 w-full" }: { className?: stri
       <svg viewBox="0 0 180 44" preserveAspectRatio="none" className="h-full w-full overflow-visible">
         <path d={ECG} fill="none" stroke="var(--h-accent)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" className="h-reveal" />
         <circle r="2.6" fill="var(--h-gold)" className="h-dot" opacity="0">
-          <animateMotion dur="3.2s" begin="1.6s" repeatCount="indefinite" path={ECG} />
-          <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.08;0.92;1" dur="3.2s" begin="1.6s" repeatCount="indefinite" />
+          <animateMotion dur="3.6s" begin="2.6s" repeatCount="indefinite" path={ECG} />
+          <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.08;0.92;1" dur="3.6s" begin="2.6s" repeatCount="indefinite" />
         </circle>
       </svg>
     </div>

@@ -139,26 +139,26 @@
 
 /* Только прозрачность и сдвиг: их считает видеокарта, размытие и подобное на стекле с блюром дёргаются */
 @keyframes h-rise {
-  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  from { opacity: 0; transform: translate3d(0, 20px, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
-.h-rise { animation: h-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity; }
+.h-rise { animation: h-rise 1s cubic-bezier(0.25, 0.8, 0.25, 1) both; will-change: transform, opacity; }
 
 /* Графики: столбики вырастают, линии прорисовываются слева направо, деления шкалы загораются по очереди */
 @keyframes h-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 .h-grow {
   transform-origin: bottom;
-  animation: h-grow 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(var(--base, 250ms) + var(--i, 0) * 55ms);
+  animation: h-grow 1.2s cubic-bezier(0.25, 0.8, 0.25, 1) both;
+  animation-delay: calc(var(--base, 500ms) + var(--i, 0) * 90ms);
 }
 @keyframes h-reveal { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% -5% -20% 0); } }
-.h-reveal { animation: h-reveal 0.9s cubic-bezier(0.4, 0, 0.2, 1) 0.3s both; }
+.h-reveal { animation: h-reveal 1.7s cubic-bezier(0.4, 0, 0.2, 1) 0.6s both; }
 @keyframes h-fade { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }
-.h-fade { transform-box: fill-box; transform-origin: center; animation: h-fade 0.35s ease-out 1.1s both; }
+.h-fade { transform-box: fill-box; transform-origin: center; animation: h-fade 0.5s ease-out 2s both; }
 @keyframes h-tick { from { opacity: 0; } to { opacity: 1; } }
-.h-tick { animation: h-tick 0.3s ease-out both; animation-delay: calc(0.4s + var(--i, 0) * 22ms); }
+.h-tick { animation: h-tick 0.5s ease-out both; animation-delay: calc(0.6s + var(--i, 0) * 36ms); }
 @keyframes h-zoom { from { transform: scale(1.06); } to { transform: scale(1); } }
-.h-zoom { animation: h-zoom 1.2s cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform; }
+.h-zoom { animation: h-zoom 2.2s cubic-bezier(0.25, 0.8, 0.25, 1) both; will-change: transform; }
 
 /* Пульс: сердечко бьётся с частотой измеренного пульса, точка бежит по кардиограмме */
 @keyframes h-beat { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.22); } 24% { transform: scale(1); } 36% { transform: scale(1.12); } 48% { transform: scale(1); } }
