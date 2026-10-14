@@ -3,9 +3,10 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CalendarDays, CheckCheck, Flame, Lightbulb, ListChecks, Sparkles, TrendingUp } from "lucide-react";
+import TrendChart, { type TrendPoint } from "@/components/doit/TrendChart";
 import PageHeader from "@/components/ui/PageHeader";
 import SegmentedTabs from "@/components/ui/SegmentedTabs";
-import { AreaChart, Bars, CountUp, Empty, GlassPanel } from "@/components/home/HomeWidgets";
+import { Bars, CountUp, Empty, GlassPanel } from "@/components/home/HomeWidgets";
 import { WEEKDAY_LABELS } from "@/lib/doit-dates";
 import { habitColorFor } from "@/lib/habitly";
 import {
@@ -45,6 +46,14 @@ export default function HabitStatsView({ habits, logs, today, historyFrom }: { h
   const rows = useMemo(() => habitRows(active, logs, ranges.from, ranges.to), [active, logs, ranges.from, ranges.to]);
   const weekdays = useMemo(() => weekdayRates(summary.days), [summary]);
   const trend = useMemo(() => trendSeries(summary.days, period), [summary, period]);
+  const trendPoints = useMemo<TrendPoint[]>(
+    () =>
+      trend.map((value, i) => {
+        const day = summary.days[period === "year" ? i * 7 : i]?.date ?? "";
+        return { value, label: day ? new Date(`${day}T00:00:00Z`).toLocaleDateString("ru-RU", { day: "numeric", month: "short", timeZone: "UTC" }).replace(".", "") : "" };
+      }),
+    [trend, summary, period],
+  );
   const map = useMemo(() => heatmap(active, logs, today, HEATMAP_WEEKS), [active, logs, today]);
   const notes = useMemo(() => insights({ summary, prevRate, rows, weekdays }), [summary, prevRate, rows, weekdays]);
   const bestStreak = rows.reduce((max, r) => Math.max(max, r.best), 0);
@@ -103,7 +112,7 @@ export default function HabitStatsView({ habits, logs, today, historyFrom }: { h
           </GlassPanel>
 
           <GlassPanel icon={TrendingUp} title="Динамика" period={period === "year" ? "по неделям" : "по дням"} className="col-span-2 lg:col-span-8" delay={200}>
-            {trend.filter((v) => v !== null).length < 2 ? <Empty>мало данных для графика</Empty> : <AreaChart values={trend} className="mt-3 h-[120px] w-full overflow-visible" />}
+            {trend.filter((v) => v !== null).length < 2 ? <Empty>мало данных для графика</Empty> : <TrendChart points={trendPoints} />}
           </GlassPanel>
 
           <GlassPanel icon={CalendarDays} title="По дням недели" className="col-span-2 lg:col-span-4" delay={250}>
