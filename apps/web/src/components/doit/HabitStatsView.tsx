@@ -97,11 +97,11 @@ export default function HabitStatsView({ habits, logs, today, historyFrom }: { h
             <p className="h-sub mt-2 text-xs">запланированных выполнено</p>
           </GlassPanel>
 
-          <GlassPanel icon={Sparkles} title="Идеальные дни" period={PERIOD_CAPTION[period]} className="lg:col-span-3" delay={100}>
+          <GlassPanel icon={Sparkles} title="Идеальные" className="lg:col-span-3" delay={100}>
             <p className="text-[34px] font-light leading-none">
               <CountUp value={summary.perfectDays} format={whole} />
             </p>
-            <p className="h-sub mt-2 text-xs">из {summary.activeDays} дней с планом</p>
+            <p className="h-sub mt-2 text-xs">дней из {summary.activeDays} с планом</p>
           </GlassPanel>
 
           <GlassPanel icon={Flame} title="Лучшая серия" className="lg:col-span-3" delay={150}>

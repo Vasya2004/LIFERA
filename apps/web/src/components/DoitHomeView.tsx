@@ -246,14 +246,14 @@ export default function DoitHomeView({
       <div className="mx-auto w-full max-w-[120rem] px-5 pb-10 pt-6 sm:px-8 lg:px-10 2xl:px-12">
         {celebrate && <Confetti seed={logs.length} />}
 
-        <header className="h-rise mb-6 flex items-center justify-between gap-4">
+        <header className="h-rise mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div className="min-w-0">
             <h1 className="break-words text-[28px] font-medium leading-tight tracking-tight sm:text-[32px]">
               <span suppressHydrationWarning>{greeting(new Date().getHours(), userName)}</span>
             </h1>
             <p className="h-sub mt-1 text-sm">{dateText(selected)}</p>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setShowAchievements(true)}

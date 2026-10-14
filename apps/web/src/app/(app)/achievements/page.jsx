@@ -118,7 +118,7 @@ export default function AchievementsPage() {
                   <h2 className="text-lg font-medium">{year}</h2>
                   <span className="h-sub text-xs">{items.length}</span>
                 </div>
-                <ul className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(12.5rem,1fr))]">
+                <ul className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr))] sm:gap-4 sm:[grid-template-columns:repeat(auto-fill,minmax(12.5rem,1fr))]">
                   {items.map((a, index) => (
                     <li
                       key={a.id}
