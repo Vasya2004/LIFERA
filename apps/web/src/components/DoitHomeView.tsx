@@ -31,6 +31,7 @@ import HabitCard from "@/components/doit/HabitCard";
 import HabitHeatmapCard from "@/components/doit/HabitHeatmapCard";
 import { Confetti } from "@/components/doit/Particles";
 import { playComplete, playPerfect, playUndo } from "@/lib/sound";
+import { haptic } from "@/lib/native";
 
 function weekdayOf(iso: string): number {
   return new Date(`${iso}T00:00:00Z`).getUTCDay();
@@ -142,6 +143,7 @@ export default function DoitHomeView({
 
     if (isDone) {
       playUndo();
+      haptic("light");
       const log = logs.find((l) => l.habit_id === habit.id && l.log_date === selected);
       if (!log) return;
       setLogs(logs.filter((l) => l.id !== log.id));
@@ -164,8 +166,10 @@ export default function DoitHomeView({
       if (scheduled.length > 0 && doneCount + 1 === scheduled.length) {
         setCelebrate(true);
         playPerfect();
+        haptic("success");
       } else {
         playComplete();
+        haptic("medium");
       }
 
       const { data } = await supabase
