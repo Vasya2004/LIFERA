@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { BarChart3, CalendarDays, Check, Flame, ListChecks, Plus, Trophy, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { WEEKDAY_LABELS } from "@/lib/doit-dates";
@@ -28,6 +29,7 @@ import { Bars, TickGauge } from "@/components/home/HomeWidgets";
 import WeekStrip from "@/components/doit/WeekStrip";
 import HabitCard from "@/components/doit/HabitCard";
 import { Confetti } from "@/components/doit/Particles";
+import { playComplete, playPerfect, playUndo } from "@/lib/sound";
 
 function weekdayOf(iso: string): number {
   return new Date(`${iso}T00:00:00Z`).getUTCDay();
@@ -138,6 +140,7 @@ export default function DoitHomeView({
     const isDone = doneOnSelected.has(habit.id);
 
     if (isDone) {
+      playUndo();
       const log = logs.find((l) => l.habit_id === habit.id && l.log_date === selected);
       if (!log) return;
       setLogs(logs.filter((l) => l.id !== log.id));
@@ -157,7 +160,12 @@ export default function DoitHomeView({
         note: null,
       };
       setLogs([...logs, optimistic]);
-      if (scheduled.length > 0 && doneCount + 1 === scheduled.length) setCelebrate(true);
+      if (scheduled.length > 0 && doneCount + 1 === scheduled.length) {
+        setCelebrate(true);
+        playPerfect();
+      } else {
+        playComplete();
+      }
 
       const { data } = await supabase
         .from("daily_habit_logs")
@@ -233,7 +241,7 @@ export default function DoitHomeView({
       <div className="mx-auto w-full max-w-[120rem] px-5 pb-10 pt-6 sm:px-8 lg:px-10 2xl:px-12">
         {celebrate && <Confetti seed={logs.length} />}
 
-        <header className="mb-6 flex items-center justify-between gap-4">
+        <header className="h-rise mb-6 flex items-center justify-between gap-4">
           <div className="min-w-0">
             <h1 className="break-words text-[28px] font-medium leading-tight tracking-tight sm:text-[32px]">
               <span suppressHydrationWarning>{greeting(new Date().getHours(), userName)}</span>
@@ -252,6 +260,10 @@ export default function DoitHomeView({
               </span>
               {level.title} · {level.currentXP} XP
             </button>
+            <Link href="/doit/stats" className="h-chip px-4 py-2 text-sm font-medium transition-transform active:scale-95" title="Расширенная статистика">
+              <BarChart3 size={16} />
+              <span className="hidden sm:inline">Статистика</span>
+            </Link>
             <button
               type="button"
               onClick={() => setShowForm(true)}
@@ -266,12 +278,12 @@ export default function DoitHomeView({
 
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start">
           <div className="flex min-w-0 flex-col gap-4">
-            <div className="h-glass h-rise p-3">
+            <div className="h-glass h-rise p-3" style={{ animationDelay: "120ms" }}>
               <WeekStrip days={days} today={today} selected={selected} onSelect={setSelected} />
             </div>
 
             <section className="flex flex-col gap-3">
-              <div className="flex items-center gap-2 px-1 text-sm font-medium">
+              <div className="h-rise flex items-center gap-2 px-1 text-sm font-medium" style={{ animationDelay: "220ms" }}>
                 <span>Привычки</span>
                 <span className="flex-1" />
                 <span className="h-sub">{scheduled.length}</span>
@@ -280,11 +292,11 @@ export default function DoitHomeView({
                 <p className="h-sub py-10 text-center text-sm">Пока нет привычек на этот день. Добавьте первую.</p>
               )}
               <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(19rem,1fr))]">
-                {scheduled.map((habit) => {
+                {scheduled.map((habit, index) => {
                   const done = doneOnSelected.has(habit.id);
                   return (
+                    <div key={habit.id} className="h-rise" style={{ animationDelay: `${300 + Math.min(index, 8) * 90}ms` }}>
                     <HabitCard
-                      key={habit.id}
                       icon={habit.icon}
                       title={habit.title}
                       subtitle={done ? "Выполнено" : scheduleText(habit.weekdays)}
@@ -294,6 +306,7 @@ export default function DoitHomeView({
                       onToggle={() => toggleHabit(habit)}
                       onDelete={() => removeHabit(habit.id)}
                     />
+                    </div>
                   );
                 })}
               </div>
@@ -364,7 +377,7 @@ export default function DoitHomeView({
               </button>
             )}
 
-            <section className="h-glass h-rise p-4">
+            <section className="h-glass h-rise p-4" style={{ animationDelay: "700ms" }}>
               <div className="mb-3 flex items-center gap-2.5 text-[13px]">
                 <span className="h-tile"><CalendarDays size={17} strokeWidth={1.8} /></span>
                 <span className="font-medium">Последние 12 недель</span>
@@ -394,7 +407,7 @@ export default function DoitHomeView({
           </div>
 
           <aside className="flex flex-col gap-4">
-            <section className="h-glass h-rise flex flex-col items-center p-4">
+            <section className="h-glass h-rise flex flex-col items-center p-4" style={{ animationDelay: "200ms" }}>
               <div className="mb-2 flex w-full items-center gap-2.5 text-[13px]">
                 <span className="h-tile"><ListChecks size={17} strokeWidth={1.8} /></span>
                 <span className="font-medium">Сегодня</span>
@@ -406,6 +419,7 @@ export default function DoitHomeView({
               type="button"
               onClick={() => setShowAchievements(true)}
               className="h-glass h-rise p-4 text-left transition-transform duration-200 hover:-translate-y-0.5"
+              style={{ animationDelay: "380ms" }}
               aria-label="Уровень и достижения"
             >
               <div className="mb-3 flex items-center gap-2.5 text-[13px]">
@@ -421,7 +435,7 @@ export default function DoitHomeView({
               </span>
             </button>
 
-            <section className="h-glass h-rise p-4">
+            <section className="h-glass h-rise p-4" style={{ animationDelay: "560ms" }}>
               <div className="mb-1 flex items-center gap-2.5 text-[13px]">
                 <span className="h-tile"><BarChart3 size={17} strokeWidth={1.8} /></span>
                 <span className="font-medium">Неделя</span>
@@ -430,7 +444,7 @@ export default function DoitHomeView({
               <Bars values={week7} labels={last7.map((iso) => WEEKDAY_LABELS[weekdayOf(iso)].slice(0, 1))} />
             </section>
 
-            <section className="h-glass h-rise p-4">
+            <section className="h-glass h-rise p-4" style={{ animationDelay: "740ms" }}>
               <div className="mb-2 flex items-center gap-2.5 text-[13px]">
                 <span className="h-tile"><Flame size={17} strokeWidth={1.8} /></span>
                 <span className="font-medium">Серии</span>
