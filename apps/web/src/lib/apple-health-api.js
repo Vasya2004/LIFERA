@@ -1,6 +1,6 @@
 // Запись данных из Apple Здоровья в базу и чтение для страницы «Все показатели».
 import { createClient } from '@/lib/supabase/client';
-import { chunk, metricRows, workoutRows } from '@/lib/apple-health';
+import { chunk, dedupeWorkouts, metricRows, workoutRows } from '@/lib/apple-health';
 
 const WRITE_CHUNK = 500;
 const PAGE = 1000;
@@ -19,7 +19,19 @@ export async function saveBatch(batch) {
   const client = createClient();
   const userId = await currentUserId(client);
   const metrics = metricRows(userId, batch.metrics ?? []);
-  const workouts = workoutRows(userId, batch.workouts ?? []);
+  let workouts = workoutRows(userId, batch.workouts ?? []);
+  if (workouts.length > 0) {
+    // Одна тренировка могла прийти из двух источников с разными номерами: сверяем с уже сохранёнными
+    const days = workouts.map((w) => w.performed_on).sort();
+    const { data: existing, error: existingError } = await client
+      .from('workouts')
+      .select('external_id, performed_on, kind, duration_min')
+      .eq('source', 'apple_health')
+      .gte('performed_on', days[0])
+      .lte('performed_on', days[days.length - 1]);
+    if (existingError) throw existingError;
+    workouts = dedupeWorkouts(workouts, (existing ?? []).map((w) => ({ ...w, duration_min: Number(w.duration_min) })));
+  }
 
   for (const part of chunk(metrics, WRITE_CHUNK)) {
     const { error } = await client.from('health_metrics').upsert(part, { onConflict: 'user_id,day,metric,source' });

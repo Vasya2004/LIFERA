@@ -147,6 +147,34 @@ function positive(v: number | null | undefined): number | null {
   return isFiniteNumber(v) && v > 0 ? round(v) : null;
 }
 
+/** Подпись тренировки: день, вид и длительность в минутах. Одна и та же тренировка из двух источников даёт одну подпись. */
+export function workoutSignature(w: { performed_on: string; kind: string; duration_min: number }): string {
+  return `${w.performed_on}|${w.kind}|${Math.round(w.duration_min)}`;
+}
+
+/**
+ * Убирает повторы: внутри пачки и против уже сохранённых. Тренировка с тем же внешним номером, что уже есть,
+ * остаётся (обновится), а новая с другим номером и той же подписью считается дублем из второго источника и пропускается.
+ */
+export function dedupeWorkouts<T extends { external_id: string; performed_on: string; kind: string; duration_min: number }>(
+  incoming: readonly T[],
+  existing: readonly { external_id: string | null; performed_on: string; kind: string; duration_min: number }[],
+): T[] {
+  const known = new Set(existing.map((w) => w.external_id).filter((id): id is string => !!id));
+  const taken = new Map<string, string>(); // подпись -> номер, который её занял
+  for (const w of existing) taken.set(workoutSignature(w), w.external_id ?? "");
+  const out: T[] = [];
+  for (const w of incoming) {
+    const signature = workoutSignature(w);
+    const owner = taken.get(signature);
+    if (known.has(w.external_id) || owner === undefined || owner === w.external_id) {
+      out.push(w);
+      taken.set(signature, w.external_id);
+    }
+  }
+  return out;
+}
+
 export function chunk<T>(items: readonly T[], size: number): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
