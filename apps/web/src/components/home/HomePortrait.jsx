@@ -2,14 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { ListChecks, Settings, Target } from 'lucide-react';
 import { PERIODS } from '@/lib/home-period';
-
-const ACTIONS = [
-  { href: '/doit/dashboard', label: 'Привычки', icon: ListChecks },
-  { href: '/goals', label: 'Цели', icon: Target },
-  { href: '/settings', label: 'Настройки', icon: Settings },
-];
 
 /** Переключатель периода на фото: подсветка плавно переезжает на выбранный пункт. */
 function PeriodSwitch({ period, onChange }) {
@@ -38,7 +31,7 @@ function PeriodSwitch({ period, onChange }) {
 }
 
 /** Портрет на главной: фото на всю карточку, стеклянные плашки сверху и снизу, быстрые переходы и выбор периода данных. */
-export default function HomePortrait({ name, level, habits, period, onPeriod }) {
+export default function HomePortrait({ name, level, period, onPeriod }) {
   return (
     <section className="h-glass h-rise relative min-h-[20rem] overflow-hidden !p-0 lg:min-h-0">
       <Image
@@ -61,25 +54,8 @@ export default function HomePortrait({ name, level, habits, period, onPeriod }) 
       )}
 
       <div className="absolute inset-x-0 bottom-0 p-4 text-white">
-        <div className="flex items-end justify-between gap-3 lg:flex-col lg:items-start">
-          <div className="min-w-0">
-            <p className="truncate text-[26px] font-medium leading-tight tracking-tight">{name}</p>
-            {habits && habits.total > 0 && (
-              <p className="mt-1 text-[13px] text-white/75">
-                Сегодня {habits.done} из {habits.total} {habits.total === 1 ? 'привычка' : 'привычек'}
-              </p>
-            )}
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            {ACTIONS.map(({ href, label, icon: Icon }) => (
-              <Link key={href} href={href} aria-label={label} title={label} className="h-photo-btn">
-                <Icon size={18} strokeWidth={1.8} />
-              </Link>
-            ))}
-          </div>
-        </div>
         {onPeriod && (
-          <div className="mt-3">
+          <div>
             <PeriodSwitch period={period} onChange={onPeriod} />
           </div>
         )}

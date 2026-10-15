@@ -161,7 +161,7 @@ export default function HomePage() {
         ) : (
           <div className="space-y-4">
             <div className="grid gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] 2xl:grid-cols-[20rem_minmax(0,1fr)]">
-              <HomePortrait name={name} level={level} habits={habitsState} period={period} onPeriod={setPeriod} />
+              <HomePortrait name={name} level={level} period={period} onPeriod={setPeriod} />
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
               <GlassCard icon={Footprints} title="Шаги" period={periodCaption(period)} href="/health" className="lg:col-span-2" delay={0}>
                 {(isToday ? lastSteps : stepsAgg.average !== null) ? (
