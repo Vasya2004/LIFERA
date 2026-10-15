@@ -1,17 +1,15 @@
 'use client';
 
 import { useMemo } from 'react';
-import { Brain, CalendarRange, Footprints, Heart, HeartPulse, ListChecks, MoonStar, Target, Trophy, Wallet } from 'lucide-react';
+import { Brain, CalendarRange, Footprints, Heart, HeartPulse, ListChecks, MoonStar, Target, Trophy, Wallet, Zap } from 'lucide-react';
 import HomePortrait from '@/components/home/HomePortrait';
-import NutritionCard from '@/components/health/NutritionCard';
-import TodayRings from '@/components/health/TodayRings';
 import { useWeeklyReview } from '@/hooks/useWeekly';
 import { tileWeekOffset, weekLabel } from '@/lib/weekly';
-import { Bars, AreaChart, CountUp, Empty, GlassCard, HeartLine, TickGauge, Waveform } from '@/components/home/HomeWidgets';
+import { Bars, AreaChart, CountUp, Empty, GlassCard, HeartLine, TickGauge, Waveform, Waves } from '@/components/home/HomeWidgets';
 import { cumulativeSeries, currencyTotals, movementsByCurrency } from '@/lib/capital';
 import { useArchiveItems } from '@/hooks/useArchive';
 import { useAchievements, useGoalSteps, useGoals } from '@/hooks/useGoals';
-import { useHealthMetricsLong, useMeals, useWorkouts } from '@/hooks/useHealth';
+import { useHealthMetricsLong, useWorkouts } from '@/hooks/useHealth';
 import { useHomePeriod } from '@/hooks/useHomePeriod';
 import { useHomeCompletions, useHomeDone, useHomeHabits } from '@/hooks/useHome';
 import { useProfile } from '@/hooks/useProfile';
@@ -20,7 +18,7 @@ import { useAccounts, useAllMovements, useHoldings } from '@/hooks/useWealthera'
 import { buildCharacter, characterName } from '@/lib/character';
 import { capitalize, deltaLabel, formatCount, formatMoney } from '@/lib/character-format';
 import { daysAgoISO, todayISO } from '@/lib/doit-dates';
-import { formatHours } from '@/lib/health-scores';
+import { formatHours, latestRecovery } from '@/lib/health-scores';
 import { addDaysISO, greeting, levelInfo, xpFromCompletions } from '@/lib/habitly';
 import { aggregate, barLabels, bucketCount, bucketSeries, periodCaption, periodDays, periodPhrase } from '@/lib/home-period';
 import { ageLabel, habitsToday, latestAchievement, latestMetric, nearestGoal, practiceSeries, recentSeries, weekdayLetter } from '@/lib/home';
@@ -42,7 +40,6 @@ export default function HomePage() {
   const metrics = useHealthMetricsLong();
   const [period, setPeriod] = useHomePeriod();
   const workouts = useWorkouts();
-  const meals = useMeals();
   const skills = useSkills();
   const sessions = useSkillSessions();
   const archive = useArchiveItems();
@@ -115,6 +112,7 @@ export default function HomePage() {
   const lastSteps = latestMetric(metricRows, 'steps', today);
   const lastSleep = latestMetric(metricRows, 'sleep_hours', today);
   const lastHeart = latestMetric(metricRows, 'resting_hr', today);
+  const recovery = latestRecovery(metricRows);
   const labels = barLabels(stepsPts, period, weekdayLetter, shortDay);
 
   // «Сегодня» показывает занятия за сегодня (график за две недели), остальные периоды сумму за выбранные дни
@@ -164,16 +162,6 @@ export default function HomePage() {
           <div className="space-y-4">
             <div className="grid gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] 2xl:grid-cols-[20rem_minmax(0,1fr)]">
               <HomePortrait name={name} level={level} period={period} onPeriod={setPeriod} />
-            <div className="flex min-w-0 flex-col gap-4">
-            <TodayRings
-              metrics={metricRows}
-              workouts={workouts.data ?? []}
-              today={today}
-              period={period}
-              href="/health"
-              extraStats={health.workouts.value === null ? [] : [{ label: 'Тренировок за 30 дней', value: formatCount(health.workouts.value) }]}
-            />
-            <NutritionCard meals={meals.data ?? []} metrics={metricRows} today={today} />
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
               <GlassCard icon={Footprints} title="Шаги" period={periodCaption(period)} href="/health" className="lg:col-span-2" delay={0}>
                 {(isToday ? lastSteps : stepsAgg.average !== null) ? (
@@ -254,7 +242,27 @@ export default function HomePage() {
                 )}
               </GlassCard>
 
-              <GlassCard icon={Brain} title="Практика навыков" period={isToday ? 'сегодня' : periodCaption(period)} href="/skills" className="sm:col-span-2 lg:col-span-6" delay={300}>
+              <GlassCard icon={Zap} title="Восстановление" href="/health" className="sm:col-span-1 lg:col-span-3" delay={240}>
+                {recovery === null ? (
+                  <Empty>нет данных: нужны пульс покоя и вариабельность пульса за несколько дней</Empty>
+                ) : (
+                  <div className="text-center">
+                    <p className="h-accent text-[34px] font-light leading-none">
+                      <CountUp value={recovery} format={(n) => `${Math.round(n)}%`} />
+                    </p>
+                    <p className="h-sub mt-1 text-[11px]">по пульсу и сну, к вашей норме</p>
+                  </div>
+                )}
+                <div className="my-3">
+                  <Waves />
+                </div>
+                <div className="flex justify-between gap-3">
+                  <Stat label="Сон в среднем">{health.sleepHours.value === null ? 'нет данных' : formatHours(health.sleepHours.value)}</Stat>
+                  <Stat label="Тренировок за 30 дней">{health.workouts.value === null ? 'нет данных' : formatCount(health.workouts.value)}</Stat>
+                </div>
+              </GlassCard>
+
+              <GlassCard icon={Brain} title="Практика навыков" period={isToday ? 'сегодня' : periodCaption(period)} href="/skills" className="sm:col-span-1 lg:col-span-3" delay={300}>
                 <div className="text-center">
                   {practiceMinutes > 0 ? (
                     <p className="h-accent text-[34px] font-light leading-none">{formatSpan(practiceMinutes)}</p>
@@ -269,7 +277,6 @@ export default function HomePage() {
                   <Stat label="Средний уровень">{skillsSphere.averageLevel === null ? 'нет данных' : `${String(skillsSphere.averageLevel).replace('.', ',')} из 10`}</Stat>
                 </div>
               </GlassCard>
-            </div>
             </div>
             </div>
 
