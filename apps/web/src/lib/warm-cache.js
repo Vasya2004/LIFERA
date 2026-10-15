@@ -23,8 +23,8 @@ let started = false;
 export async function warmCache() {
   if (started) return;
   started = true;
-  // группами по три, чтобы не забивать канал
-  for (let i = 0; i < TASKS.length; i += 3) {
-    await Promise.all(TASKS.slice(i, i + 3).map(([key, loader]) => loadArchive(key, loader).catch(() => null)));
+  // две волны: сначала самые частые разделы (здоровье, цели), затем остальные
+  for (let i = 0; i < TASKS.length; i += 4) {
+    await Promise.all(TASKS.slice(i, i + 4).map(([key, loader]) => loadArchive(key, loader).catch(() => null)));
   }
 }

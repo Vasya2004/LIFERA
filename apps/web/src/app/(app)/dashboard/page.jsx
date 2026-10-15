@@ -331,12 +331,7 @@ export default function HomePage() {
 
               <GlassCard icon={Trophy} title="Последнее достижение" href="/achievements" delay={480}>
                 {lastAchievement ? (
-                  <>
-                    <p className="truncate text-[17px]">{lastAchievement.title}</p>
-                    <p className="h-sub mt-1 text-[11px]">
-                      {new Date(`${lastAchievement.achieved_on}T00:00:00`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}
-                    </p>
-                  </>
+                  <p className="line-clamp-2 text-[17px] leading-snug">{lastAchievement.title}</p>
                 ) : (
                   <Empty>пока нет</Empty>
                 )}

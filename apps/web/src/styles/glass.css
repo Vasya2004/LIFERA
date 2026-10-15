@@ -279,19 +279,14 @@
   .h-menu { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 }
 
-/* Телефон: остров с разделами выезжает над панелью из правого нижнего угла, плитки появляются по очереди */
-.mob-island {
-  transform-origin: bottom right;
-  transform: translateY(14px) scale(0.92);
-  opacity: 0;
-  pointer-events: none;
-  transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.25, 1.1), opacity 0.22s ease;
-}
-.mob-island-open { transform: none; opacity: 1; pointer-events: auto; }
-.mob-tile { opacity: 0; transform: translateY(8px); transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.2, 0.9, 0.25, 1); }
-.mob-island-open .mob-tile { opacity: 1; transform: none; transition-delay: calc(60ms + var(--i, 0) * 30ms); }
+/* Телефон: цельный остров. Подсветка вкладки переезжает пружинной кривой, остальные разделы раскрываются вверх из той же плашки */
+.mob-indicator { transition: transform 0.45s cubic-bezier(0.34, 1.32, 0.5, 1); will-change: transform; }
+.mob-more { transition: grid-template-rows 0.42s cubic-bezier(0.25, 0.9, 0.3, 1); }
+.mob-tile { opacity: 0; transform: translateY(10px) scale(0.92); transition: opacity 0.2s ease, transform 0.25s ease; }
+.mob-more[data-open="true"] .mob-tile { opacity: 1; transform: none; transition: opacity 0.3s ease, transform 0.4s cubic-bezier(0.25, 0.9, 0.3, 1.1); transition-delay: calc(90ms + var(--i, 0) * 28ms); }
 @media (prefers-reduced-motion: reduce) {
-  .mob-island, .mob-tile { transition: opacity 0.15s ease; transform: none; }
+  .mob-indicator, .mob-more { transition-duration: 0.01ms; }
+  .mob-tile, .mob-more[data-open="true"] .mob-tile { transition: opacity 0.15s ease; transform: none; }
 }
 
 /* Переключение между страницами: короткие появления вместо длинных (длинные остаются для первого открытия приложения) */
