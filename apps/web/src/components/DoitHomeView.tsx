@@ -14,7 +14,6 @@ import {
   currentStreak,
   dateText,
   earnedAchievements,
-  greeting,
   habitColorFor,
   levelInfo,
   progressHeadline,
@@ -51,7 +50,6 @@ export default function DoitHomeView({
   today,
   userId,
   renderedAt,
-  userName,
 }: {
   initialHabits: DailyHabit[];
   initialLogs: DailyHabitLog[];
@@ -60,7 +58,6 @@ export default function DoitHomeView({
   userId: string | null;
   /** Когда сервер собрал страницу. Если с тех пор прошло много времени (страница открылась из кэша переходов), данные тихо обновляются. */
   renderedAt: number;
-  userName?: string | null;
 }) {
   const supabase = createClient();
   const [habits, setHabits] = useState(initialHabits);
@@ -271,7 +268,7 @@ export default function DoitHomeView({
         <header className="h-rise mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div className="min-w-0">
             <h1 className="break-words text-[28px] font-medium leading-tight tracking-tight sm:text-[32px]">
-              <span suppressHydrationWarning>{greeting(new Date().getHours(), userName)}</span>
+              Привычки
             </h1>
             <p className="h-sub mt-1 text-sm">{dateText(selected)}</p>
           </div>
