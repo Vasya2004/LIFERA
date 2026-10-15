@@ -3,18 +3,32 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Ellipsis, Home, LayoutGrid, LogOut, Settings } from "lucide-react";
+import { Home, LayoutGrid, LogOut, Plus, Settings, X } from "lucide-react";
 import { signOut } from "@/app/(app)/areas/actions";
 import { SECTIONS } from "@/components/Sidebar";
+import { haptic } from "@/lib/native";
 import { applyOrder, placeNewSection } from "@/lib/sidebar-order";
 
-/** Блоки, которые всегда на нижней панели; остальные уходят в меню «Ещё». */
-const BAR_KEYS = ["health", "goals", "skills"];
+/** Разделы на плавающей панели; всё остальное в «острове», который открывает круглая кнопка справа. */
+const BAR_KEYS = ["doit", "health", "goals"];
 
-/** Навигация для телефона: нижняя панель и выдвижное меню. На компьютере скрыта, там обычная боковая панель. */
+const TILE = "flex flex-col items-center gap-1.5 text-center text-[11px] leading-tight tracking-tight";
+const ICON_BUBBLE = "flex h-14 w-14 items-center justify-center rounded-full bg-[var(--h-chip)] border border-[var(--h-border)] transition-transform active:scale-90";
+
+/**
+ * Навигация для телефона. Внизу плавающая стеклянная панель с четырьмя страницами и отдельная круглая кнопка:
+ * по нажатию над панелью выезжает «остров» со всеми остальными разделами, настройками и быстрой записью.
+ * На компьютере скрыта, там боковая панель.
+ */
 export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
+  // Остров открыт для той страницы, на которой его открыли: при переходе он закрывается сам
+  const [openAt, setOpenAt] = useState<string | null>(null);
+  const open = openAt === pathname;
+  const setOpen = (value: boolean | ((current: boolean) => boolean)) => {
+    const next = typeof value === "function" ? value(open) : value;
+    setOpenAt(next ? pathname : null);
+  };
 
   const sections = placeNewSection(
     placeNewSection(applyOrder(SECTIONS, sectionOrder), sectionOrder, "journal", "wealthera"),
@@ -24,97 +38,120 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
   );
   const bar = BAR_KEYS.map((key) => sections.find((s) => s.key === key)).filter((s) => s !== undefined);
   const more = sections.filter((s) => !BAR_KEYS.includes(s.key));
-  const moreActive = more.some((s) => s.match(pathname)) || pathname.startsWith("/settings") || pathname.startsWith("/areas");
 
   const itemClass = (active: boolean) =>
-    `flex min-w-0 flex-1 flex-col items-center gap-0.5 px-1 py-2 text-[10px] tracking-tight transition-colors ${
-      active ? "text-[var(--h-text)]" : "text-[var(--h-sub)]"
+    `relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 py-1.5 text-[10px] tracking-tight transition-colors ${
+      active ? "bg-[var(--h-text)]/10 text-[var(--h-text)]" : "text-[var(--h-sub)]"
     }`;
 
-  return (
-    <>
-      <nav
-        className="fixed inset-x-0 bottom-0 z-40 flex h-modal rounded-none border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)] md:hidden"
-        aria-label="Основная навигация"
-      >
-        <Link href="/dashboard" className={itemClass(pathname === "/dashboard")}>
-          <Home size={22} className="shrink-0" />
-          <span className="max-w-full truncate">Главная</span>
-        </Link>
-        {bar.map((section) => {
-          const Icon = section.icon;
-          return (
-            <Link key={section.key} href={section.href} className={itemClass(section.match(pathname))}>
-              <Icon size={22} className="shrink-0" />
-              <span className="max-w-full truncate">{section.label}</span>
-            </Link>
-          );
-        })}
-        <button type="button" onClick={() => setOpen(true)} className={itemClass(moreActive)}>
-          <Ellipsis size={22} className="shrink-0" />
-          <span>ЕЩЁ</span>
-        </button>
-      </nav>
+  function toggle() {
+    haptic("light");
+    setOpen((value) => !value);
+  }
 
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-end bg-black/50 md:hidden" onClick={() => setOpen(false)}>
-          <div
-            className="w-full h-modal rounded-b-none rounded-t-3xl p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
-            onClick={(event) => event.stopPropagation()}
-            role="dialog"
-            aria-label="Все разделы"
-          >
-            <ul className="grid grid-cols-3 gap-2">
-              {more.map((section) => {
-                const Icon = section.icon;
-                return (
-                  <li key={section.key}>
-                    <Link
-                      href={section.href}
-                      onClick={() => setOpen(false)}
-                      className="flex h-20 flex-col items-center justify-center gap-1.5 rounded-xl bg-[var(--h-chip)] text-[11px] tracking-tight"
-                    >
-                      <Icon size={22} />
-                      {section.label}
-                    </Link>
-                  </li>
-                );
-              })}
-              <li>
-                <Link
-                  href="/areas"
-                  onClick={() => setOpen(false)}
-                  className="flex h-20 flex-col items-center justify-center gap-1.5 rounded-xl bg-[var(--h-chip)] text-[11px] tracking-tight"
-                >
-                  <LayoutGrid size={22} />
-                  ОБЛАСТИ
+  function quickAdd() {
+    setOpen(false);
+    window.dispatchEvent(new CustomEvent("lifera:quick-add", { detail: { quick: "menu" } }));
+  }
+
+  return (
+    <div className="md:hidden">
+      {/* Затемнение за островом: нажатие закрывает */}
+      <div
+        className={`fixed inset-0 z-40 bg-black/25 transition-opacity duration-300 ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
+        onClick={() => setOpen(false)}
+        aria-hidden="true"
+      />
+
+      {/* Остров со всеми разделами */}
+      <div
+        className={`mob-island fixed inset-x-3 z-50 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] ${open ? "mob-island-open" : ""}`}
+        role="dialog"
+        aria-label="Все разделы"
+        aria-hidden={!open}
+        inert={!open}
+      >
+        <ul className="h-modal grid grid-cols-3 gap-x-2 gap-y-4 rounded-[28px] p-4">
+          {more.map((section, i) => {
+            const Icon = section.icon;
+            const active = section.match(pathname);
+            return (
+              <li key={section.key} className="mob-tile" style={{ ["--i" as string]: i }}>
+                <Link href={section.href} className={TILE} aria-current={active ? "page" : undefined}>
+                  <span className={ICON_BUBBLE} style={active ? { background: "var(--h-pill-bg)", color: "var(--h-pill-text)", borderColor: "transparent" } : undefined}>
+                    <Icon size={22} strokeWidth={1.8} />
+                  </span>
+                  {section.label}
                 </Link>
               </li>
-              <li>
-                <Link
-                  href="/settings"
-                  onClick={() => setOpen(false)}
-                  className="flex h-20 flex-col items-center justify-center gap-1.5 rounded-xl bg-[var(--h-chip)] text-[11px] tracking-tight"
-                >
-                  <Settings size={22} />
-                  НАСТРОЙКИ
-                </Link>
-              </li>
-              <li>
-                <form action={signOut}>
-                  <button
-                    type="submit"
-                    className="flex h-20 w-full flex-col items-center justify-center gap-1.5 rounded-xl bg-[var(--h-chip)] text-[11px] tracking-tight text-[var(--h-sub)]"
-                  >
-                    <LogOut size={22} />
-                    ВЫЙТИ
-                  </button>
-                </form>
-              </li>
-            </ul>
-          </div>
-        </div>
-      )}
-    </>
+            );
+          })}
+          <li className="mob-tile" style={{ ["--i" as string]: more.length }}>
+            <Link href="/areas" className={TILE}>
+              <span className={ICON_BUBBLE}>
+                <LayoutGrid size={22} strokeWidth={1.8} />
+              </span>
+              Области
+            </Link>
+          </li>
+          <li className="mob-tile" style={{ ["--i" as string]: more.length + 1 }}>
+            <button type="button" onClick={quickAdd} className={`${TILE} w-full`}>
+              <span className={ICON_BUBBLE}>
+                <Plus size={22} strokeWidth={1.8} />
+              </span>
+              Быстрая запись
+            </button>
+          </li>
+          <li className="mob-tile" style={{ ["--i" as string]: more.length + 2 }}>
+            <Link href="/settings" className={TILE}>
+              <span className={ICON_BUBBLE}>
+                <Settings size={22} strokeWidth={1.8} />
+              </span>
+              Настройки
+            </Link>
+          </li>
+          <li className="mob-tile" style={{ ["--i" as string]: more.length + 3 }}>
+            <form action={signOut}>
+              <button type="submit" className={`${TILE} w-full text-[var(--h-sub)]`}>
+                <span className={ICON_BUBBLE}>
+                  <LogOut size={22} strokeWidth={1.8} />
+                </span>
+                Выйти
+              </button>
+            </form>
+          </li>
+        </ul>
+      </div>
+
+      {/* Плавающая панель и круглая кнопка */}
+      <div className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-50 flex items-center gap-2.5">
+        <nav className="h-menu flex h-16 min-w-0 flex-1 items-center gap-0.5 rounded-full p-1.5" aria-label="Основная навигация">
+          <Link href="/dashboard" className={itemClass(pathname === "/dashboard")} aria-current={pathname === "/dashboard" ? "page" : undefined}>
+            <Home size={21} strokeWidth={1.8} className="shrink-0" />
+            <span className="max-w-full truncate">Главная</span>
+          </Link>
+          {bar.map((section) => {
+            const Icon = section.icon;
+            const active = section.match(pathname);
+            return (
+              <Link key={section.key} href={section.href} className={itemClass(active)} aria-current={active ? "page" : undefined}>
+                <Icon size={21} strokeWidth={1.8} className="shrink-0" />
+                <span className="max-w-full truncate">{section.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+        <button
+          type="button"
+          onClick={toggle}
+          aria-expanded={open}
+          aria-label={open ? "Закрыть меню" : "Все разделы"}
+          className="h-menu relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full transition-transform active:scale-95"
+        >
+          <LayoutGrid size={24} strokeWidth={1.8} className={`absolute transition-all duration-300 ${open ? "rotate-90 scale-50 opacity-0" : "rotate-0 scale-100 opacity-100"}`} />
+          <X size={26} strokeWidth={1.8} className={`absolute transition-all duration-300 ${open ? "rotate-0 scale-100 opacity-100" : "-rotate-90 scale-50 opacity-0"}`} />
+        </button>
+      </div>
+    </div>
   );
 }

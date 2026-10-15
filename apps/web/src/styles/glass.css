@@ -278,3 +278,18 @@
   .h-chip { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   .h-menu { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 }
+
+/* Телефон: остров с разделами выезжает над панелью из правого нижнего угла, плитки появляются по очереди */
+.mob-island {
+  transform-origin: bottom right;
+  transform: translateY(14px) scale(0.92);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.25, 1.1), opacity 0.22s ease;
+}
+.mob-island-open { transform: none; opacity: 1; pointer-events: auto; }
+.mob-tile { opacity: 0; transform: translateY(8px); transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.2, 0.9, 0.25, 1); }
+.mob-island-open .mob-tile { opacity: 1; transform: none; transition-delay: calc(60ms + var(--i, 0) * 30ms); }
+@media (prefers-reduced-motion: reduce) {
+  .mob-island, .mob-tile { transition: opacity 0.15s ease; transform: none; }
+}
