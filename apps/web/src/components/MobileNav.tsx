@@ -70,7 +70,7 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
         aria-hidden="true"
       />
 
-      <div className="fixed inset-x-3 bottom-[calc(0.25rem+env(safe-area-inset-bottom)*0.45)] z-50">
+      <div className="fixed inset-x-3 bottom-[calc(0.0625rem+env(safe-area-inset-bottom)*0.45)] z-50">
         <div className="h-menu overflow-hidden rounded-[2.4rem]">
           {/* Раскрывающаяся часть: остальные разделы */}
           <div
