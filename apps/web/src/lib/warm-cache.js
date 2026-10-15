@@ -4,10 +4,11 @@ import { daysAgoISO } from '@/lib/doit-dates';
 import { metricApi, mealApi, workoutApi } from '@/lib/health';
 import { goalApi, stepApi, achievementApi } from '@/lib/goals';
 import { skillApi, sessionApi } from '@/lib/skills';
-import { HEALTH_WINDOW_DAYS, WORKOUT_WINDOW_DAYS } from '@/hooks/useHealth';
+import { HEALTH_WINDOW_DAYS, HOME_WINDOW_DAYS, WORKOUT_WINDOW_DAYS } from '@/hooks/useHealth';
 
 const TASKS = [
   ['health:metrics', () => metricApi.listSince(daysAgoISO(HEALTH_WINDOW_DAYS))],
+  ['health:metrics:90', () => metricApi.listSince(daysAgoISO(HOME_WINDOW_DAYS))],
   ['health:meals', () => mealApi.listSince(daysAgoISO(7))],
   ['health:workouts', () => workoutApi.listSince(daysAgoISO(WORKOUT_WINDOW_DAYS))],
   ['goals:goals', () => goalApi.list()],

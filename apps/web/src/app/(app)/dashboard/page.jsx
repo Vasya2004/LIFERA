@@ -9,16 +9,18 @@ import { Bars, AreaChart, CountUp, Empty, GlassCard, HeartLine, TickGauge, Wavef
 import { cumulativeSeries, currencyTotals, movementsByCurrency } from '@/lib/capital';
 import { useArchiveItems } from '@/hooks/useArchive';
 import { useAchievements, useGoalSteps, useGoals } from '@/hooks/useGoals';
-import { useHealthMetrics, useWorkouts } from '@/hooks/useHealth';
+import { useHealthMetricsLong, useWorkouts } from '@/hooks/useHealth';
+import { useHomePeriod } from '@/hooks/useHomePeriod';
 import { useHomeCompletions, useHomeDone, useHomeHabits } from '@/hooks/useHome';
 import { useProfile } from '@/hooks/useProfile';
 import { useSkillSessions, useSkills } from '@/hooks/useSkills';
 import { useAccounts, useAllMovements, useHoldings } from '@/hooks/useWealthera';
 import { buildCharacter, characterName } from '@/lib/character';
 import { capitalize, deltaLabel, formatCount, formatMoney } from '@/lib/character-format';
-import { todayISO } from '@/lib/doit-dates';
+import { daysAgoISO, todayISO } from '@/lib/doit-dates';
 import { formatHours, latestRecovery } from '@/lib/health-scores';
-import { greeting, levelInfo, xpFromCompletions } from '@/lib/habitly';
+import { addDaysISO, greeting, levelInfo, xpFromCompletions } from '@/lib/habitly';
+import { aggregate, barLabels, bucketCount, bucketSeries, periodCaption, periodDays, periodPhrase } from '@/lib/home-period';
 import { ageLabel, habitsToday, latestAchievement, latestMetric, nearestGoal, practiceSeries, recentSeries, weekdayLetter } from '@/lib/home';
 import { formatSpan } from '@/lib/skills-catalog';
 
@@ -35,7 +37,8 @@ function Stat({ label, children }) {
 
 export default function HomePage() {
   const profile = useProfile();
-  const metrics = useHealthMetrics();
+  const metrics = useHealthMetricsLong();
+  const [period, setPeriod] = useHomePeriod();
   const workouts = useWorkouts();
   const skills = useSkills();
   const sessions = useSkillSessions();
@@ -61,12 +64,19 @@ export default function HomePage() {
   const me = profile.data?.[0];
   const name = characterName(me?.display_name, me?.email);
 
+  const metricRows = useMemo(() => metrics.data ?? [], [metrics.data]);
+  // «Здоровье» и оценка восстановления считаются по короткому окну (как раньше), а периоды главной по 90 дням
+  const metrics35 = useMemo(() => {
+    const from = daysAgoISO(35);
+    return metricRows.filter((row) => row.day >= from);
+  }, [metricRows]);
+
   const character = useMemo(
     () =>
       buildCharacter({
         today,
         name,
-        metrics: metrics.data ?? [],
+        metrics: metrics35,
         workouts: workouts.data ?? [],
         accounts: accounts.data ?? [],
         holdings: holdings.data ?? [],
@@ -78,26 +88,37 @@ export default function HomePage() {
         steps: steps.data ?? [],
         achievements: achievements.data ?? [],
       }),
-    [today, name, metrics.data, workouts.data, accounts.data, holdings.data, movements.data, skills.data, sessions.data, archive.data, goals.data, steps.data, achievements.data],
+    [today, name, metrics35, workouts.data, accounts.data, holdings.data, movements.data, skills.data, sessions.data, archive.data, goals.data, steps.data, achievements.data],
   );
 
-  const metricRows = metrics.data ?? [];
-  const stepsWeek = recentSeries(metricRows, 'steps', today, 7);
-  const sleepWeek = recentSeries(metricRows, 'sleep_hours', today, 7);
-  const heartWeek = recentSeries(metricRows, 'resting_hr', today, 7);
-  const heartValues = heartWeek.map((p) => p.value).filter((v) => v !== null);
-  const heartRange =
-    heartValues.length >= 2
-      ? { min: Math.round(Math.min(...heartValues)), max: Math.round(Math.max(...heartValues)), avg: Math.round(heartValues.reduce((sum, v) => sum + v, 0) / heartValues.length) }
-      : null;
+  // Ряды за период: для «Сегодня» неделя (прежний вид), для остальных ровно выбранные дни
+  const isToday = period === 'today';
+  const spanDays = periodDays(period);
+  const chartSpan = isToday ? 7 : spanDays;
+  const stepsPts = recentSeries(metricRows, 'steps', today, chartSpan);
+  const sleepPts = recentSeries(metricRows, 'sleep_hours', today, chartSpan);
+  const heartPts = recentSeries(metricRows, 'resting_hr', today, chartSpan);
+  const stepsAgg = aggregate(stepsPts);
+  const sleepAgg = aggregate(sleepPts);
+  const heartAgg = aggregate(heartPts);
+  const buckets = bucketCount(period);
+  const shortDay = (day) => new Date(`${day}T00:00:00`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '');
+  const stepsBars = bucketSeries(stepsPts, buckets);
+  const sleepLine = bucketSeries(sleepPts, buckets);
+  // Сравнение с предыдущим таким же периодом (для 90 дней данных за 180 дней нет)
+  const prevSleepAgg = !isToday && spanDays <= 30 ? aggregate(recentSeries(metricRows, 'sleep_hours', addDaysISO(today, -spanDays), spanDays)) : null;
+  const periodSleepChange = sleepAgg.average !== null && prevSleepAgg?.average != null ? sleepAgg.average - prevSleepAgg.average : null;
+  const heartRange = heartAgg.daysWithData >= 2 ? { min: Math.round(heartAgg.min), max: Math.round(heartAgg.max), avg: Math.round(heartAgg.average) } : null;
   const lastSteps = latestMetric(metricRows, 'steps', today);
   const lastSleep = latestMetric(metricRows, 'sleep_hours', today);
   const lastHeart = latestMetric(metricRows, 'resting_hr', today);
   const recovery = latestRecovery(metricRows);
-  const labels = stepsWeek.map((point) => weekdayLetter(point.day));
+  const labels = barLabels(stepsPts, period, weekdayLetter, shortDay);
 
-  const practice = practiceSeries(sessions.data ?? [], today, 30);
-  const practiceMinutes = practice.reduce((sum, point) => sum + (point.value ?? 0), 0);
+  // «Сегодня» показывает занятия за сегодня (график за две недели), остальные периоды сумму за выбранные дни
+  const practice = practiceSeries(sessions.data ?? [], today, isToday ? 14 : spanDays);
+  const practiceMinutes = isToday ? practice[practice.length - 1]?.value ?? 0 : practice.reduce((sum, point) => sum + (point.value ?? 0), 0);
+  const practiceBars = bucketSeries(practice, 30);
 
   const habitsState = habitsToday(habits.data ?? [], (done.data ?? []).map((row) => row.habit_id), today);
   const habitsFraction = habitsState.total === 0 ? 0 : habitsState.done / habitsState.total;
@@ -140,30 +161,52 @@ export default function HomePage() {
         ) : (
           <div className="space-y-4">
             <div className="grid gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] 2xl:grid-cols-[20rem_minmax(0,1fr)]">
-              <HomePortrait name={name} level={level} habits={habitsState} />
+              <HomePortrait name={name} level={level} habits={habitsState} period={period} onPeriod={setPeriod} />
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
-              <GlassCard icon={Footprints} title="Шаги" period="7 дней" href="/health" className="lg:col-span-2" delay={0}>
-                {lastSteps ? (
+              <GlassCard icon={Footprints} title="Шаги" period={periodCaption(period)} href="/health" className="lg:col-span-2" delay={0}>
+                {(isToday ? lastSteps : stepsAgg.average !== null) ? (
                   <>
                     <p className="text-[26px] font-light leading-none">
-                      <CountUp value={lastSteps.value} format={(n) => formatCount(n)} /> <span className="h-sub text-xs">{ageLabel(lastSteps.ageDays)}</span>
+                      {isToday ? (
+                        <>
+                          <CountUp value={lastSteps.value} format={(n) => formatCount(n)} /> <span className="h-sub text-xs">{ageLabel(lastSteps.ageDays)}</span>
+                        </>
+                      ) : (
+                        <>
+                          <CountUp value={stepsAgg.average} format={(n) => formatCount(n)} /> <span className="h-sub text-xs">в среднем в день</span>
+                        </>
+                      )}
                     </p>
-                    <Bars values={stepsWeek.map((p) => p.value)} labels={labels} />
+                    <Bars key={period} values={stepsBars} labels={labels} highlightLast={isToday || period === '7'} />
                   </>
                 ) : (
                   <Empty />
                 )}
               </GlassCard>
 
-              <GlassCard icon={MoonStar} title="Сон" period="7 дней" href="/health" className="lg:col-span-2" delay={60}>
-                {lastSleep ? (
+              <GlassCard icon={MoonStar} title="Сон" period={periodCaption(period)} href="/health" className="lg:col-span-2" delay={60}>
+                {(isToday ? lastSleep : sleepAgg.average !== null) ? (
                   <>
                     <p className="text-[26px] font-light leading-none">
-                      {formatHours(lastSleep.value)} <span className="h-sub text-xs">{ageLabel(lastSleep.ageDays)}</span>
+                      {isToday ? (
+                        <>
+                          {formatHours(lastSleep.value)} <span className="h-sub text-xs">{ageLabel(lastSleep.ageDays)}</span>
+                        </>
+                      ) : (
+                        <>
+                          {formatHours(sleepAgg.average)} <span className="h-sub text-xs">в среднем за ночь</span>
+                        </>
+                      )}
                     </p>
-                    <AreaChart values={sleepWeek.map((p) => p.value)} />
-                    {sleepChangeLabel && (
+                    <AreaChart key={period} values={sleepLine} />
+                    {isToday && sleepChangeLabel && (
                       <p className={`mt-1 text-[11px] ${TREND_COLOR[health.sleepHours.trend]}`}>{sleepChangeLabel} к прошлой неделе</p>
+                    )}
+                    {!isToday && periodSleepChange !== null && Math.abs(periodSleepChange) >= 0.05 && (
+                      <p className={`mt-1 text-[11px] ${periodSleepChange > 0 ? TREND_COLOR.up : TREND_COLOR.down}`}>
+                        {periodSleepChange > 0 ? '▲ +' : '▼ −'}
+                        {sleepDelta(Math.abs(periodSleepChange))} к прошлому периоду
+                      </p>
                     )}
                   </>
                 ) : (
@@ -171,20 +214,26 @@ export default function HomePage() {
                 )}
               </GlassCard>
 
-              <GlassCard icon={HeartPulse} title="Пульс покоя" period="7 дней" href="/health" className="lg:col-span-2" delay={120}>
-                {lastHeart ? (
+              <GlassCard icon={HeartPulse} title="Пульс покоя" period={periodCaption(period)} href="/health" className="lg:col-span-2" delay={120}>
+                {(isToday ? lastHeart : heartAgg.average !== null) ? (
                   <>
-                    <p className="flex items-center gap-2 text-[26px] font-light leading-none">
-                      <Heart size={18} fill="var(--h-accent)" stroke="none" className="h-beat shrink-0" style={{ animationDuration: `${60 / Math.max(lastHeart.value, 30)}s` }} />
-                      <span>
-                        <CountUp value={Math.round(lastHeart.value)} format={(n) => formatCount(n)} />{' '}
-                        <span className="h-sub text-xs">уд/мин · {ageLabel(lastHeart.ageDays)}</span>
-                      </span>
-                    </p>
+                    {(() => {
+                      const shown = isToday ? lastHeart.value : heartAgg.average;
+                      return (
+                        <p className="flex items-center gap-2 text-[26px] font-light leading-none">
+                          <Heart size={18} fill="var(--h-accent)" stroke="none" className="h-beat shrink-0" style={{ animationDuration: `${60 / Math.max(shown, 30)}s` }} />
+                          <span>
+                            <CountUp value={Math.round(shown)} format={(n) => formatCount(n)} />{' '}
+                            <span className="h-sub text-xs">уд/мин · {isToday ? ageLabel(lastHeart.ageDays) : 'в среднем'}</span>
+                          </span>
+                        </p>
+                      );
+                    })()}
                     <HeartLine />
                     {heartRange && (
                       <p className="h-sub mt-1 text-[11px]">
-                        за неделю {heartRange.min}–{heartRange.max} · в среднем {heartRange.avg}
+                        {isToday ? 'за неделю' : periodPhrase(period)} {heartRange.min}–{heartRange.max}
+                        {isToday ? ` · в среднем ${heartRange.avg}` : ''}
                       </p>
                     )}
                   </>
@@ -213,16 +262,16 @@ export default function HomePage() {
                 </div>
               </GlassCard>
 
-              <GlassCard icon={Brain} title="Практика навыков" period="30 дней" href="/skills" className="sm:col-span-1 lg:col-span-3" delay={300}>
+              <GlassCard icon={Brain} title="Практика навыков" period={isToday ? 'сегодня' : periodCaption(period)} href="/skills" className="sm:col-span-1 lg:col-span-3" delay={300}>
                 <div className="text-center">
                   {practiceMinutes > 0 ? (
                     <p className="h-accent text-[34px] font-light leading-none">{formatSpan(practiceMinutes)}</p>
                   ) : (
-                    <p className="h-sub text-[20px] font-light leading-none">нет данных</p>
+                    <p className="h-sub text-[20px] font-light leading-none">{isToday ? 'занятий не было' : 'нет данных'}</p>
                   )}
-                  <p className="h-sub mt-1 text-[11px]">{practiceMinutes > 0 ? 'за 30 дней' : 'добавьте навык и занятие'}</p>
+                  <p className="h-sub mt-1 text-[11px]">{practiceMinutes > 0 ? periodPhrase(period) : isToday ? 'сегодня' : 'добавьте навык и занятие'}</p>
                 </div>
-                <Waveform values={practice.map((p) => p.value ?? 0)} />
+                <Waveform values={practiceBars.map((v) => v ?? 0)} />
                 <div className="flex justify-between gap-3">
                   <Stat label="Активных навыков">{skillsSphere.activeCount}</Stat>
                   <Stat label="Средний уровень">{skillsSphere.averageLevel === null ? 'нет данных' : `${String(skillsSphere.averageLevel).replace('.', ',')} из 10`}</Stat>

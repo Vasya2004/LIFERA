@@ -74,14 +74,23 @@ const WORKOUT_FIELDS = [
 
 export const metricApi = {
   async listSince(fromDay) {
-    const data = await runQuery((client) =>
-      client
+    // База отдаёт не больше 1000 строк за запрос, а показателей из Apple Здоровья много: читаем постранично
+    const PAGE = 1000;
+    const client = requireClient();
+    const rows = [];
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await client
         .from('health_metrics')
         .select('id, day, metric, value, unit, source')
         .gte('day', fromDay)
-        .order('day', { ascending: true }),
-    );
-    return (data ?? []).map((row) => ({ ...row, value: Number(row.value) }));
+        .order('day', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, from + PAGE - 1);
+      await assertNoError(error);
+      rows.push(...(data ?? []));
+      if (!data || data.length < PAGE) break;
+    }
+    return rows.map((row) => ({ ...row, value: Number(row.value) }));
   },
 
   /** Записывает показатель за день; повторная запись за тот же день заменяет значение. */
