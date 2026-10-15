@@ -13,8 +13,8 @@ import { applyOrder, placeNewSection } from "@/lib/sidebar-order";
 const BAR_KEYS = ["doit", "health", "goals"];
 const TAB_COUNT = BAR_KEYS.length + 2; // Главная, три раздела и «Ещё»
 
-const TILE = "flex flex-col items-center gap-2 text-center text-[12px] leading-tight tracking-tight";
-const ICON_BUBBLE = "flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-[1.45rem] bg-[var(--h-chip)] transition-transform active:scale-90";
+const TILE = "flex flex-col items-center gap-1.5 text-center text-[11px] leading-tight tracking-tight";
+const ICON_BUBBLE = "flex h-[3.75rem] w-[3.75rem] items-center justify-center rounded-[1.2rem] bg-[var(--h-chip)] transition-transform active:scale-90";
 
 /**
  * Навигация для телефона: один цельный стеклянный «остров» с пятью вкладками (Главная, три раздела и «Ещё»).
@@ -83,7 +83,7 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
             inert={!open}
           >
             <div className="min-h-0 overflow-hidden">
-              <ul className="grid grid-cols-3 gap-y-4 px-1.5 pb-3 pt-4">
+              <ul className="grid grid-cols-4 gap-y-3 px-1.5 pb-2.5 pt-3.5">
                 {more.map((section, i) => {
                   const Icon = section.icon;
                   const active = section.match(pathname);
@@ -91,7 +91,7 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
                     <li key={section.key} className="mob-tile" style={{ ["--i" as string]: i }}>
                       <Link href={section.href} prefetch onClick={tap} className={TILE} aria-current={active ? "page" : undefined}>
                         <span className={ICON_BUBBLE} style={active ? { background: "var(--h-pill-bg)", color: "var(--h-pill-text)" } : undefined}>
-                          <Icon size={28} strokeWidth={1.6} />
+                          <Icon size={24} strokeWidth={1.7} />
                         </span>
                         {section.label}
                       </Link>
@@ -101,7 +101,7 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
                 <li className="mob-tile" style={{ ["--i" as string]: more.length }}>
                   <Link href="/areas" onClick={tap} className={TILE}>
                     <span className={ICON_BUBBLE}>
-                      <LayoutGrid size={28} strokeWidth={1.6} />
+                      <LayoutGrid size={24} strokeWidth={1.7} />
                     </span>
                     Области
                   </Link>
@@ -109,7 +109,7 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
                 <li className="mob-tile" style={{ ["--i" as string]: more.length + 1 }}>
                   <button type="button" onClick={quickAdd} className={`${TILE} w-full`}>
                     <span className={ICON_BUBBLE}>
-                      <Plus size={28} strokeWidth={1.6} />
+                      <Plus size={24} strokeWidth={1.7} />
                     </span>
                     Быстрая запись
                   </button>
@@ -117,7 +117,7 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
                 <li className="mob-tile" style={{ ["--i" as string]: more.length + 2 }}>
                   <Link href="/settings" onClick={tap} className={TILE}>
                     <span className={ICON_BUBBLE}>
-                      <Settings size={28} strokeWidth={1.6} />
+                      <Settings size={24} strokeWidth={1.7} />
                     </span>
                     Настройки
                   </Link>
@@ -126,7 +126,7 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
                   <form action={signOut}>
                     <button type="submit" className={`${TILE} w-full text-[var(--h-sub)]`}>
                       <span className={ICON_BUBBLE}>
-                        <LogOut size={28} strokeWidth={1.6} />
+                        <LogOut size={24} strokeWidth={1.7} />
                       </span>
                       Выйти
                     </button>
