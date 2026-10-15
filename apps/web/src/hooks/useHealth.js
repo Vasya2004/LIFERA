@@ -11,8 +11,15 @@ export const HEALTH_WINDOW_DAYS = 35;
 /** Тренировки: 60 дней, чтобы «Персонаж» мог сравнить последние 30 дней с предыдущими 30. */
 export const WORKOUT_WINDOW_DAYS = 60;
 
+/** «Главная» умеет показывать период до 90 дней, поэтому её показатели грузятся за 90 дней (на странице «Здоровья» остаётся короткое окно). */
+export const HOME_WINDOW_DAYS = 90;
+
 export function useHealthMetrics() {
   return useArchiveList('health:metrics', () => metricApi.listSince(daysAgoISO(HEALTH_WINDOW_DAYS)));
+}
+
+export function useHealthMetricsLong() {
+  return useArchiveList('health:metrics:90', () => metricApi.listSince(daysAgoISO(HOME_WINDOW_DAYS)));
 }
 
 export function useMeals() {
