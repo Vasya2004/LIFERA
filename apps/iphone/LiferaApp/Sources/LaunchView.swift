@@ -253,13 +253,13 @@ struct LaunchView: View {
             withAnimation(.easeOut(duration: 0.3)) { backgroundOpacity = 0; logoOpacity = 0 }
         } else {
             // Белый знак гаснет, и на его месте остаётся окно, через которое видно приложение. Окно разворачивается на весь экран.
-            withAnimation(.easeOut(duration: 0.28 * slow)) { logoOpacity = 0 }
-            withAnimation(.timingCurve(0.7, 0, 0.9, 0.4, duration: 1.05 * slow)) {
+            withAnimation(.easeOut(duration: 0.14 * slow)) { logoOpacity = 0 }
+            withAnimation(.timingCurve(0.6, 0, 0.85, 0.45, duration: 0.5 * slow)) {
                 exitScale = Self.portalScale
                 holeScale = Self.portalScale
             }
-            withAnimation(.easeOut(duration: 0.3 * slow).delay(0.85 * slow)) { backgroundOpacity = 0 }
+            withAnimation(.easeOut(duration: 0.15 * slow).delay(0.38 * slow)) { backgroundOpacity = 0 }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0.35 : 1.2 * slow)) { onFinished() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0.35 : 0.58 * slow)) { onFinished() }
     }
 }
