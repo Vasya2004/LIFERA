@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Dumbbell, Moon, Play, Plus, Utensils } from 'lucide-react';
+import { Dumbbell, Moon, Play, Utensils } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
 import { MealForm, SleepForm, WorkoutForm } from '@/components/health/HealthForms';
 import { PracticeForm } from '@/components/skills/SkillForms';
@@ -27,7 +27,7 @@ const TITLES = {
   practice: 'Практика',
 };
 
-/** Кнопка «+» на телефоне: самые частые записи без захода в раздел. */
+/** Быстрая запись (еда, тренировка, сон, практика). На телефоне открывается из «острова» меню, на компьютере из поиска ⌘K. */
 export default function QuickAdd() {
   const router = useRouter();
   const pathname = usePathname();
@@ -43,7 +43,8 @@ export default function QuickAdd() {
   useEffect(() => {
     function onQuick(event) {
       const quick = event.detail?.quick;
-      if (quick === 'practice') setStep('pick');
+      if (quick === 'menu') setStep('menu');
+      else if (quick === 'practice') setStep('pick');
       else if (quick === 'meal' || quick === 'workout' || quick === 'sleep') setStep(quick);
     }
     window.addEventListener('lifera:quick-add', onQuick);
@@ -66,18 +67,6 @@ export default function QuickAdd() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setStep('menu')}
-        aria-label="Быстрая запись"
-        className={`fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 z-30 h-14 w-14 items-center justify-center rounded-full bg-[linear-gradient(135deg,var(--h-accent-2),var(--h-accent))] text-white shadow-lg md:hidden ${
-          // на «Привычках» кнопка закрывала бы отметки: там своя кнопка «Добавить»
-          pathname.startsWith('/doit') ? 'hidden' : 'flex'
-        }`}
-      >
-        <Plus size={26} />
-      </button>
-
       <Modal open={step !== null} onClose={close} title={step ? TITLES[step] : ''}>
         {step === 'menu' && (
           <div className="grid grid-cols-2 gap-2">
