@@ -11,13 +11,16 @@ import { periodDays, type Period } from "@/lib/home-period";
 const COACH_PERIOD = { "7": "week", "30": "month", "90": "quarter" } as const;
 const TITLE: Record<Period, string> = { today: "Сегодня", "7": "Среднее за 7 дней", "30": "Среднее за месяц", "90": "Среднее за 90 дней" };
 
-type MiniStat = { label: string; value: string; sub?: string; tone?: "up" | "down" };
+type MiniStat = { label: string; value: string; unit?: string; sub?: string; tone?: "up" | "down" };
 
 function Mini({ stat }: { stat: MiniStat }) {
   return (
     <div className="min-w-0 rounded-2xl border border-[var(--h-border)] bg-[var(--h-chip)] px-3 py-2.5">
-      <p className="h-sub truncate text-[10px]">{stat.label}</p>
-      <p className="mt-0.5 truncate text-[16px] font-light">{stat.value}</p>
+      <p className="h-sub text-[10px] leading-tight">{stat.label}</p>
+      <p className="mt-1 text-[18px] font-light leading-none">
+        {stat.value}
+        {stat.unit && <span className="h-sub ml-1 text-[11px]">{stat.unit}</span>}
+      </p>
       {stat.sub && <p className={`truncate text-[10px] ${stat.tone === "up" ? "text-[var(--h-ok)]" : stat.tone === "down" ? "text-[var(--h-danger)]" : "h-sub"}`}>{stat.sub}</p>}
     </div>
   );
@@ -57,8 +60,8 @@ export default function TodayRings({
 
   const hrvDelta = summary.hrv != null && summary.hrvBaseline ? Math.round((summary.hrv / summary.hrvBaseline - 1) * 100) : null;
   const stats: MiniStat[] = [
-    { label: "Вариабельность пульса", value: summary.hrv != null ? `${Math.round(summary.hrv)} мс` : "нет данных", sub: hrvDelta !== null ? `${hrvDelta >= 0 ? "+" : "−"}${Math.abs(hrvDelta)}% к норме` : undefined, tone: hrvDelta === null ? undefined : hrvDelta >= 0 ? "up" : "down" },
-    { label: "Пульс покоя", value: summary.restingHr != null ? `${Math.round(summary.restingHr)} уд/мин` : "нет данных" },
+    { label: "Вариабельность пульса", value: summary.hrv != null ? `${Math.round(summary.hrv)}` : "нет данных", unit: summary.hrv != null ? "мс" : undefined, sub: hrvDelta !== null ? `${hrvDelta >= 0 ? "+" : "−"}${Math.abs(hrvDelta)}% к норме` : undefined, tone: hrvDelta === null ? undefined : hrvDelta >= 0 ? "up" : "down" },
+    { label: "Пульс покоя", value: summary.restingHr != null ? `${Math.round(summary.restingHr)}` : "нет данных", unit: summary.restingHr != null ? "уд/мин" : undefined },
     ...extraStats,
   ];
 

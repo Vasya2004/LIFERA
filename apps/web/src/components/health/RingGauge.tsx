@@ -1,6 +1,7 @@
 "use client";
 
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
+import { Lock } from "lucide-react";
 import { CountUp } from "@/components/home/HomeWidgets";
 
 const R = 50;
@@ -25,6 +26,8 @@ export default function RingGauge({
   sub,
   hatchTo,
   delay = 0,
+  center,
+  locked = false,
 }: {
   /** 0–100 или null, если данных нет. */
   value: number | null;
@@ -34,6 +37,10 @@ export default function RingGauge({
   sub?: string;
   hatchTo?: number | null;
   delay?: number;
+  /** Свой текст в центре вместо процента (например, калории). */
+  center?: ReactNode;
+  /** Замок вместо числа: показатель ещё не настроен. */
+  locked?: boolean;
 }) {
   const id = useId();
   const v = value === null ? 0 : Math.max(0, Math.min(100, value));
@@ -76,7 +83,11 @@ export default function RingGauge({
           )}
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-          {value === null ? (
+          {locked ? (
+            <Lock size={26} strokeWidth={1.8} className="h-sub" />
+          ) : center ? (
+            center
+          ) : value === null ? (
             <>
               <p className="h-sub text-[26px] font-light leading-none">—</p>
               <p className="h-sub mt-1 text-[10px]">нет данных</p>
@@ -92,7 +103,7 @@ export default function RingGauge({
           )}
         </div>
       </div>
-      <p className="mt-2 max-w-full truncate text-[13px] font-medium">{label}</p>
+      {label && <p className="mt-2 max-w-full text-center text-[12px] font-medium leading-tight sm:text-[13px]">{label}</p>}
     </div>
   );
 }
