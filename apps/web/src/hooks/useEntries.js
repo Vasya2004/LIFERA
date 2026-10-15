@@ -5,9 +5,13 @@ import { activityApi, mediaApi, thingApi, travelApi } from '@/lib/entries';
 import {
   clearCachedByPrefix,
   getCached,
+  isFresh,
   loadArchive,
   setCached,
 } from '@/lib/archive-cache';
+
+/** Пока данные в памяти моложе этого времени, при возврате на страницу их не перезапрашиваем. */
+const FRESH_MS = 30_000;
 
 export function useArchiveList(cacheKey, loader) {
   const [data, setDataState] = useState(() => getCached(cacheKey) ?? null);
@@ -35,6 +39,8 @@ export function useArchiveList(cacheKey, loader) {
     const id = ++requestId.current;
     let cancelled = false;
     const hasCache = getCached(cacheKey) != null;
+    // свежие данные уже на экране: лишний запрос только занял бы сеть и вызвал перерисовку
+    if (hasCache && version === 0 && isFresh(cacheKey, FRESH_MS)) return undefined;
 
     const timeout = window.setTimeout(() => {
       if (cancelled || id !== requestId.current) return;

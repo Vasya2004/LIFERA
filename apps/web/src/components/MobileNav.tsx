@@ -77,7 +77,7 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
             const active = section.match(pathname);
             return (
               <li key={section.key} className="mob-tile" style={{ ["--i" as string]: i }}>
-                <Link href={section.href} className={TILE} aria-current={active ? "page" : undefined}>
+                <Link href={section.href} prefetch className={TILE} aria-current={active ? "page" : undefined}>
                   <span className={ICON_BUBBLE} style={active ? { background: "var(--h-pill-bg)", color: "var(--h-pill-text)", borderColor: "transparent" } : undefined}>
                     <Icon size={22} strokeWidth={1.8} />
                   </span>
@@ -126,7 +126,7 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
       {/* Плавающая панель и круглая кнопка */}
       <div className="fixed inset-x-3 bottom-[calc(0.25rem+env(safe-area-inset-bottom)*0.45)] z-50 flex items-center gap-2.5">
         <nav className="h-menu flex h-16 min-w-0 flex-1 items-center gap-0.5 rounded-full p-1.5" aria-label="Основная навигация">
-          <Link href="/dashboard" className={itemClass(pathname === "/dashboard")} aria-current={pathname === "/dashboard" ? "page" : undefined}>
+          <Link href="/dashboard" prefetch className={itemClass(pathname === "/dashboard")} aria-current={pathname === "/dashboard" ? "page" : undefined}>
             <Home size={21} strokeWidth={1.8} className="shrink-0" />
             <span className="max-w-full truncate">Главная</span>
           </Link>
@@ -134,7 +134,7 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
             const Icon = section.icon;
             const active = section.match(pathname);
             return (
-              <Link key={section.key} href={section.href} className={itemClass(active)} aria-current={active ? "page" : undefined}>
+              <Link key={section.key} href={section.href} prefetch className={itemClass(active)} aria-current={active ? "page" : undefined}>
                 <Icon size={21} strokeWidth={1.8} className="shrink-0" />
                 <span className="max-w-full truncate">{section.label}</span>
               </Link>

@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { daysAgoISO, todayISO } from "@/lib/doit-dates";
+import { daysAgoISO, nowMs, todayISO } from "@/lib/doit-dates";
 import { characterName } from "@/lib/character";
 import DoitHomeView from "@/components/DoitHomeView";
 import type { DailyHabit, DailyHabitLog } from "@/lib/doit/database.types";
@@ -34,6 +34,7 @@ export default async function DoitDashboardPage() {
       initialLogs={data?.logs ?? []}
       today={today}
       userId={userId}
+      renderedAt={nowMs()}
       userName={userId ? characterName(profile?.display_name, userEmail) : null}
     />
   );
