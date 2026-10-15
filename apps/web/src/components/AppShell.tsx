@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { useHomeTheme } from "@/hooks/useHomeTheme";
 import CommandPalette from "@/components/CommandPalette";
+import AppleHealthBridge from "@/components/AppleHealthBridge";
 import "@/styles/glass.css";
 
 /**
@@ -32,6 +33,7 @@ export default function AppShell({
       </main>
       {mobile}
       <CommandPalette />
+      <AppleHealthBridge />
     </div>
   );
 }

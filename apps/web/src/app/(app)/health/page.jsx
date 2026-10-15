@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Dumbbell, Flame, Footprints, HeartPulse, Moon, MoonStar, Plus, Trash2, Utensils, Zap, CalendarClock } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
 import { MealForm, MetricForm, SleepForm, WorkoutForm } from '@/components/health/HealthForms';
@@ -156,6 +157,9 @@ export default function HealthPage() {
           <p className="h-sub mt-1 text-sm first-letter:uppercase">{dateLine}</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Link href="/health/metrics" className="h-chip px-4 py-2 text-sm font-medium transition-transform active:scale-95">
+            Все показатели
+          </Link>
           {ACTIONS.map(([key, label, Icon]) => (
             <button key={key} type="button" onClick={() => setModal(key)} className="h-chip px-4 py-2 text-sm font-medium transition-transform active:scale-95">
               <Icon size={15} />
