@@ -13,8 +13,8 @@ import { applyOrder, placeNewSection } from "@/lib/sidebar-order";
 const BAR_KEYS = ["doit", "health", "goals"];
 const TAB_COUNT = BAR_KEYS.length + 2; // Главная, три раздела и «Ещё»
 
-const TILE = "flex flex-col items-center gap-1.5 text-center text-[11px] leading-tight tracking-tight";
-const ICON_BUBBLE = "flex h-14 w-14 items-center justify-center rounded-full bg-[var(--h-chip)] border border-[var(--h-border)] transition-transform active:scale-90";
+const TILE = "flex flex-col items-center gap-2 text-center text-[12px] leading-tight tracking-tight";
+const ICON_BUBBLE = "flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-[1.45rem] bg-[var(--h-chip)] transition-transform active:scale-90";
 
 /**
  * Навигация для телефона: один цельный стеклянный «остров» с пятью вкладками (Главная, три раздела и «Ещё»).
@@ -42,7 +42,7 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
   const highlight = open || barIndex === -1 ? TAB_COUNT - 1 : barIndex;
 
   const tabClass = (index: number) =>
-    `relative z-10 flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 py-1.5 text-[10px] tracking-tight transition-colors duration-300 ${
+    `relative z-10 flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[1.7rem] px-1 py-1.5 text-[10px] tracking-tight transition-colors duration-300 ${
       highlight === index ? "text-[var(--h-text)]" : "text-[var(--h-sub)]"
     }`;
 
@@ -71,7 +71,7 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
       />
 
       <div className="fixed inset-x-3 bottom-[calc(0.25rem+env(safe-area-inset-bottom)*0.45)] z-50">
-        <div className="h-menu overflow-hidden rounded-[2rem]">
+        <div className="h-menu overflow-hidden rounded-[2.4rem]">
           {/* Раскрывающаяся часть: остальные разделы */}
           <div
             className="mob-more grid"
@@ -83,15 +83,15 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
             inert={!open}
           >
             <div className="min-h-0 overflow-hidden">
-              <ul className="grid grid-cols-3 gap-x-2 gap-y-4 px-4 pb-3 pt-5">
+              <ul className="grid grid-cols-3 gap-y-4 px-1.5 pb-3 pt-4">
                 {more.map((section, i) => {
                   const Icon = section.icon;
                   const active = section.match(pathname);
                   return (
                     <li key={section.key} className="mob-tile" style={{ ["--i" as string]: i }}>
                       <Link href={section.href} prefetch onClick={tap} className={TILE} aria-current={active ? "page" : undefined}>
-                        <span className={ICON_BUBBLE} style={active ? { background: "var(--h-pill-bg)", color: "var(--h-pill-text)", borderColor: "transparent" } : undefined}>
-                          <Icon size={22} strokeWidth={1.8} />
+                        <span className={ICON_BUBBLE} style={active ? { background: "var(--h-pill-bg)", color: "var(--h-pill-text)" } : undefined}>
+                          <Icon size={28} strokeWidth={1.6} />
                         </span>
                         {section.label}
                       </Link>
@@ -101,7 +101,7 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
                 <li className="mob-tile" style={{ ["--i" as string]: more.length }}>
                   <Link href="/areas" onClick={tap} className={TILE}>
                     <span className={ICON_BUBBLE}>
-                      <LayoutGrid size={22} strokeWidth={1.8} />
+                      <LayoutGrid size={28} strokeWidth={1.6} />
                     </span>
                     Области
                   </Link>
@@ -109,7 +109,7 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
                 <li className="mob-tile" style={{ ["--i" as string]: more.length + 1 }}>
                   <button type="button" onClick={quickAdd} className={`${TILE} w-full`}>
                     <span className={ICON_BUBBLE}>
-                      <Plus size={22} strokeWidth={1.8} />
+                      <Plus size={28} strokeWidth={1.6} />
                     </span>
                     Быстрая запись
                   </button>
@@ -117,7 +117,7 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
                 <li className="mob-tile" style={{ ["--i" as string]: more.length + 2 }}>
                   <Link href="/settings" onClick={tap} className={TILE}>
                     <span className={ICON_BUBBLE}>
-                      <Settings size={22} strokeWidth={1.8} />
+                      <Settings size={28} strokeWidth={1.6} />
                     </span>
                     Настройки
                   </Link>
@@ -126,7 +126,7 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
                   <form action={signOut}>
                     <button type="submit" className={`${TILE} w-full text-[var(--h-sub)]`}>
                       <span className={ICON_BUBBLE}>
-                        <LogOut size={22} strokeWidth={1.8} />
+                        <LogOut size={28} strokeWidth={1.6} />
                       </span>
                       Выйти
                     </button>
@@ -139,7 +139,7 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
           {/* Ряд вкладок с переезжающей подсветкой */}
           <nav className="relative flex h-16 items-stretch p-1.5" aria-label="Основная навигация">
             <span
-              className="mob-indicator pointer-events-none absolute bottom-1.5 left-1.5 top-1.5 rounded-full bg-[var(--h-text)]/10"
+              className="mob-indicator pointer-events-none absolute bottom-1.5 left-1.5 top-1.5 rounded-[1.7rem] bg-[var(--h-text)]/10"
               style={{ width: `calc((100% - 0.75rem) / ${TAB_COUNT})`, transform: `translateX(${highlight * 100}%)` }}
               aria-hidden="true"
             />
