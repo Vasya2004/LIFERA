@@ -162,6 +162,16 @@
 .h-zoom { animation: h-zoom 2.2s cubic-bezier(0.25, 0.8, 0.25, 1) both; will-change: transform; }
 
 /* Портрет: редкий световой проход внутри фото и по тонкому контуру. Между проходами карточка остаётся спокойной. */
+.h-portrait {
+  isolation: isolate;
+  contain: paint;
+  border-radius: 24px;
+  clip-path: inset(0 round 24px);
+  transform: translateZ(0);
+}
+.h-portrait > img {
+  border-radius: inherit;
+}
 .h-portrait-wash {
   left: -52%;
   z-index: 1;
