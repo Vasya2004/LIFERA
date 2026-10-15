@@ -5,3 +5,4 @@ xcuserdata/
 .swiftpm/
 *.xcodeproj/
 LiferaApp/Info.plist
+build-device/

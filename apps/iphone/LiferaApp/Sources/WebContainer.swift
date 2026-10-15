@@ -24,6 +24,7 @@ struct WebContainer: UIViewRepresentable {
         let marker = WKUserScript(source: "window.__LIFERA_NATIVE__ = true;", injectionTime: .atDocumentStart, forMainFrameOnly: true)
         configuration.userContentController.addUserScript(marker)
         configuration.userContentController.add(context.coordinator, name: "haptic")
+        configuration.userContentController.add(context.coordinator, name: "health")
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = context.coordinator
@@ -62,6 +63,12 @@ struct WebContainer: UIViewRepresentable {
 
         // MARK: вибрация по просьбе сайта
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            if message.name == "health" {
+                if let body = message.body as? [String: Any], body["cmd"] as? String == "sync" {
+                    startHealthSync(days: (body["days"] as? Int) ?? 365)
+                }
+                return
+            }
             guard message.name == "haptic", let kind = message.body as? String else { return }
             switch kind {
             case "light": light.impactOccurred()
@@ -69,6 +76,74 @@ struct WebContainer: UIViewRepresentable {
             case "success": notify.notificationOccurred(.success)
             case "warning": notify.notificationOccurred(.warning)
             default: break
+            }
+        }
+
+        // MARK: Apple Здоровье
+
+        private var healthTask: Task<Void, Never>?
+        private let health = HealthSync()
+
+        /// Читает Здоровье и по частям отдаёт сайту; сайт сам пишет в базу от имени вошедшего пользователя.
+        private func startHealthSync(days: Int) {
+            guard healthTask == nil else { return }
+            healthTask = Task { [weak self] in
+                guard let self else { return }
+                do {
+                    try await self.health.run(days: days, stage: { name in
+                        await self.call("stage", argument: Self.js(string: Self.stageTitle(name)))
+                    }, deliver: { batch in
+                        for part in Self.split(batch) {
+                            if let json = Self.json(part) { await self.call("receive", argument: json) }
+                        }
+                    })
+                    await self.call("done", argument: "")
+                } catch {
+                    await self.call("fail", argument: Self.js(string: error.localizedDescription))
+                }
+                self.healthTask = nil
+            }
+        }
+
+        @MainActor
+        private func call(_ method: String, argument: String) async {
+            _ = try? await webView?.evaluateJavaScript("window.__liferaHealth && window.__liferaHealth.\(method)(\(argument))")
+        }
+
+        /// Большие пакеты режем, чтобы не передавать в страницу огромную строку.
+        private static func split(_ batch: Batch) -> [Batch] {
+            var parts: [Batch] = []
+            var index = 0
+            while index < batch.metrics.count {
+                let end = min(index + 400, batch.metrics.count)
+                parts.append(Batch(metrics: Array(batch.metrics[index..<end])))
+                index = end
+            }
+            index = 0
+            while index < batch.workouts.count {
+                let end = min(index + 200, batch.workouts.count)
+                parts.append(Batch(workouts: Array(batch.workouts[index..<end])))
+                index = end
+            }
+            return parts
+        }
+
+        private static func json<T: Encodable>(_ value: T) -> String? {
+            guard let data = try? JSONEncoder().encode(value) else { return nil }
+            return String(data: data, encoding: .utf8)
+        }
+
+        private static func js(string: String) -> String {
+            json(string) ?? "\"\""
+        }
+
+        private static func stageTitle(_ key: String) -> String {
+            switch key {
+            case "sleep": return "Читаю сон"
+            case "mindful": return "Читаю осознанность"
+            case "workouts": return "Читаю тренировки"
+            case "Запрашиваю доступ": return key
+            default: return "Читаю показатели"
             }
         }
 
