@@ -75,11 +75,13 @@ export function recoveryScore(input: {
   return Math.round(clamp(70 + 100 * x, 0, 100));
 }
 
-/**
- * 0–100: тренировочная нагрузка за день. Тяжесть берётся из субъективной оценки (1–10),
- * иначе из среднего пульса, иначе считается средней. Кривая насыщается: 2 часа тяжёлой работы ≈ 63%.
- */
-export function strainScore(workouts: WorkoutRow[]): number {
+/** Константы формулы нагрузки (ориентир, а не медицинский показатель). */
+const STRAIN_SCALE = 120; // чем больше, тем медленнее растёт процент
+const KCAL_PER_LOAD_UNIT = 6; // сколько ккал активной энергии равны одной единице нагрузки
+const WORKOUT_EXTRA_WEIGHT = 0.5; // тренировки добавляют сверху: интенсивность важнее простой активности
+
+/** Нагрузка тренировок в условных единицах: минуты × интенсивность (по субъективной оценке, пульсу или средняя). */
+export function workoutLoad(workouts: WorkoutRow[]): number {
   let load = 0;
   for (const w of workouts) {
     if (!w.duration_min) continue;
@@ -87,7 +89,18 @@ export function strainScore(workouts: WorkoutRow[]): number {
       w.rpe != null ? w.rpe / 10 : w.avg_hr != null ? clamp(w.avg_hr / 190, 0.3, 1) : 0.5;
     load += w.duration_min * intensity;
   }
-  return Math.round(100 * (1 - Math.exp(-load / 120)));
+  return load;
+}
+
+/**
+ * 0–100: нагрузка за день. Без активной энергии считается только по тренировкам (минуты × тяжесть),
+ * с ней: активная энергия за день плюс половинная нагрузка тренировок (чтобы интенсивное занятие весило больше простой ходьбы).
+ * Кривая насыщается: 2 часа тяжёлой работы ≈ 63%.
+ */
+export function strainScore(workouts: WorkoutRow[], activeKcal?: number | null): number {
+  const load = workoutLoad(workouts);
+  const total = activeKcal != null && activeKcal > 0 ? activeKcal / KCAL_PER_LOAD_UNIT + WORKOUT_EXTRA_WEIGHT * load : load;
+  return Math.round(100 * (1 - Math.exp(-total / STRAIN_SCALE)));
 }
 
 export function mealTotals(meals: MealRow[]) {
