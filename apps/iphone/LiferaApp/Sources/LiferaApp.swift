@@ -5,6 +5,7 @@ struct LiferaApp: App {
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var lock = AppLock()
     @StateObject private var web = WebState()
+    @State private var showLaunch = true
 
     var body: some Scene {
         WindowGroup {
@@ -12,9 +13,8 @@ struct LiferaApp: App {
                 Color("LaunchBackground").ignoresSafeArea()
                 WebContainer(state: web)
                     .ignoresSafeArea()
-                if !web.ready {
-                    Splash()
-                        .transition(.opacity)
+                if showLaunch {
+                    LaunchView(web: web) { showLaunch = false }
                 }
                 if lock.isLocked {
                     LockCover(lock: lock)
@@ -22,23 +22,9 @@ struct LiferaApp: App {
                 }
             }
             .animation(.easeOut(duration: 0.25), value: lock.isLocked)
-            .animation(.easeOut(duration: 0.45), value: web.ready)
             .onChange(of: scenePhase) { _, phase in
                 lock.scenePhaseChanged(phase)
             }
-        }
-    }
-}
-
-/// Заставка при запуске: тёмный фон и знак LIFERA.
-struct Splash: View {
-    var body: some View {
-        ZStack {
-            Color("LaunchBackground").ignoresSafeArea()
-            Image("Mark")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 54)
         }
     }
 }
