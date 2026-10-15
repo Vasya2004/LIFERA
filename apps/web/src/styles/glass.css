@@ -293,3 +293,11 @@
 @media (prefers-reduced-motion: reduce) {
   .mob-island, .mob-tile { transition: opacity 0.15s ease; transform: none; }
 }
+
+/* Переключение между страницами: короткие появления вместо длинных (длинные остаются для первого открытия приложения) */
+.glass-root[data-nav="fast"] { --base: 60ms; }
+.glass-root[data-nav="fast"] .h-rise { animation-duration: 0.38s !important; animation-delay: 0s !important; }
+.glass-root[data-nav="fast"] .h-grow { animation-duration: 0.5s !important; }
+.glass-root[data-nav="fast"] .h-reveal { animation-duration: 0.7s !important; animation-delay: 0.05s !important; }
+.glass-root[data-nav="fast"] .h-fade { animation-duration: 0.4s !important; animation-delay: 0.3s !important; }
+.glass-root[data-nav="fast"] .h-tick { animation-duration: 0.3s !important; animation-delay: calc(0.05s + var(--i, 0) * 14ms) !important; }
