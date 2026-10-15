@@ -46,3 +46,8 @@ export function computeStreak(doneDates: Set<string>): number {
   }
   return streak;
 }
+
+/** Текущее время в миллисекундах (вынесено в функцию, чтобы серверная страница могла передать «время рендера» клиенту). */
+export function nowMs(): number {
+  return Date.now();
+}

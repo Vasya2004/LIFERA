@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { BarChart3, Check, Flame, ListChecks, Plus, Trophy, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { WEEKDAY_LABELS } from "@/lib/doit-dates";
+import { WEEKDAY_LABELS, daysAgoISO } from "@/lib/doit-dates";
 import { DEFAULT_DAILY_HABITS } from "@/lib/doit-default-habits";
 import {
   ACHIEVEMENTS,
@@ -50,6 +50,7 @@ export default function DoitHomeView({
   initialLogs,
   today,
   userId,
+  renderedAt,
   userName,
 }: {
   initialHabits: DailyHabit[];
@@ -57,6 +58,8 @@ export default function DoitHomeView({
   today: string;
   /** Идентификатор пользователя с сервера: отметка срабатывает мгновенно, без запроса к Supabase Auth. */
   userId: string | null;
+  /** Когда сервер собрал страницу. Если с тех пор прошло много времени (страница открылась из кэша переходов), данные тихо обновляются. */
+  renderedAt: number;
   userName?: string | null;
 }) {
   const supabase = createClient();
@@ -99,6 +102,24 @@ export default function DoitHomeView({
 
       if (data) setHabits(data);
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Переход из кэша мгновенный, но данные в нём могли устареть: подтягиваем свежие в фоне
+  useEffect(() => {
+    if (Date.now() - renderedAt < 20_000) return;
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase
+        .rpc("doit_home_page_data", { p_today: today, p_history_from: daysAgoISO(365) })
+        .single<{ habits: DailyHabit[]; logs: DailyHabitLog[] }>();
+      if (cancelled || !data) return;
+      setHabits(data.habits);
+      setLogs(data.logs);
+    })();
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

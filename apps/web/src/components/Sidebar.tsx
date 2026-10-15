@@ -130,6 +130,7 @@ function NavItem({
     return (
       <Link
         href={href}
+        prefetch
         aria-label={label}
         aria-current={active ? "page" : undefined}
         className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-[background-color,color,transform] ${FOCUS} ${active ? ACTIVE : IDLE}`}
@@ -141,6 +142,7 @@ function NavItem({
   return (
     <Link
       href={href}
+      prefetch
       aria-current={active ? "page" : undefined}
       className={`flex items-center gap-3.5 rounded-2xl px-4 py-2.5 text-[15px] font-medium transition-[background-color,color,transform] ${FOCUS} ${active ? ACTIVE : IDLE}`}
     >
