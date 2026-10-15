@@ -38,7 +38,7 @@ export default function AppShell({
   return (
     <div className="glass-root flex h-dvh gap-2.5 overflow-hidden md:p-2.5" data-theme={theme} data-nav={navigated ? "fast" : "initial"}>
       <div className="relative z-10 hidden h-full md:flex">{sidebar}</div>
-      <main className="relative z-10 min-w-0 flex-1 overflow-y-auto overflow-x-hidden pb-[calc(5.75rem+env(safe-area-inset-bottom)*0.45)] pt-[env(safe-area-inset-top)] md:pb-0 md:pt-0">
+      <main className="relative z-10 min-w-0 flex-1 overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-[calc(5.75rem+env(safe-area-inset-bottom)*0.45)] pt-[env(safe-area-inset-top)] md:pb-0 md:pt-0">
         {tabs}
         {children}
       </main>
