@@ -305,7 +305,7 @@ export default function DoitHomeView({
 
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start">
           <div className="flex min-w-0 flex-col gap-4">
-            <div className="h-glass h-rise p-3" style={{ animationDelay: "120ms" }}>
+            <div className="h-glass h-rise px-3 py-2" style={{ animationDelay: "120ms" }}>
               <WeekStrip days={days} today={today} selected={selected} onSelect={setSelected} />
             </div>
 
