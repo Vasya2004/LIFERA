@@ -2,23 +2,16 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Dumbbell, Flame, Footprints, HeartPulse, Moon, MoonStar, Plus, Trash2, Utensils, Zap, CalendarClock } from 'lucide-react';
+import { Dumbbell, Footprints, HeartPulse, Moon, MoonStar, Plus, Trash2, Utensils, CalendarClock } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
 import { MealForm, MetricForm, SleepForm, WorkoutForm } from '@/components/health/HealthForms';
-import { AreaChart, Bars, Empty, GlassPanel, TickGauge } from '@/components/home/HomeWidgets';
+import { Bars, Empty, GlassPanel } from '@/components/home/HomeWidgets';
+import NutritionCard from '@/components/health/NutritionCard';
+import TodayRings from '@/components/health/TodayRings';
 import { clearHealthCache, useHealthMetrics, useMeals, useWorkouts } from '@/hooks/useHealth';
 import { mealApi, workoutApi } from '@/lib/health';
 import { MEAL_TYPES, WORKOUT_KINDS, labelOf } from '@/lib/health-catalog';
-import {
-  average,
-  baselineOf,
-  dailySeries,
-  formatHours,
-  mealTotals,
-  recoveryScore,
-  sleepScore,
-  strainScore,
-} from '@/lib/health-scores';
+import { average, dailySeries, formatHours, mealTotals } from '@/lib/health-scores';
 import { formatCount } from '@/lib/character-format';
 import { ageLabel, latestMetric, recentSeries, weekdayLetter } from '@/lib/home';
 import { WEEKDAY_LABELS, daysAgoISO, todayISO } from '@/lib/doit-dates';
@@ -93,43 +86,14 @@ export default function HealthPage() {
   }
 
   const sleepByDay = dailySeries(metrics, 'sleep_hours');
-  const deepByDay = dailySeries(metrics, 'sleep_deep_hours');
-  const remByDay = dailySeries(metrics, 'sleep_rem_hours');
-  const hrvByDay = dailySeries(metrics, 'hrv');
-  const restingByDay = dailySeries(metrics, 'resting_hr');
   const bioAgeByDay = dailySeries(metrics, 'bio_age');
 
   const lastDay = (series) => [...series.keys()].sort().pop() ?? null;
-
-  const sleepDay = lastDay(sleepByDay);
-  const sleepHours = sleepDay ? sleepByDay.get(sleepDay) : null;
-  const restorative =
-    sleepDay && (deepByDay.has(sleepDay) || remByDay.has(sleepDay))
-      ? (deepByDay.get(sleepDay) ?? 0) + (remByDay.get(sleepDay) ?? 0)
-      : null;
-  const sleepPoints = sleepHours != null ? sleepScore(sleepHours, restorative) : null;
-
-  const recoveryDay = lastDay(new Map([...hrvByDay].filter(([day]) => restingByDay.has(day))));
-  const priorValues = (series) =>
-    [...series].filter(([day]) => day !== recoveryDay).map(([, value]) => value);
-  const recovery = recoveryDay
-    ? recoveryScore({
-        hrv: hrvByDay.get(recoveryDay),
-        restingHr: restingByDay.get(recoveryDay),
-        baselineHrv: baselineOf(priorValues(hrvByDay)),
-        baselineRestingHr: baselineOf(priorValues(restingByDay)),
-        sleep: sleepPoints,
-      })
-    : null;
-
-  const todayWorkouts = workouts.filter((w) => w.performed_on === today);
-  const strain = strainScore(todayWorkouts);
 
   const bioDay = lastDay(bioAgeByDay);
   const bioAge = bioDay ? bioAgeByDay.get(bioDay) : null;
 
   const stepsWeek = recentSeries(metrics, 'steps', today, 7);
-  const sleepWeekSeries = recentSeries(metrics, 'sleep_hours', today, 7);
   const heartWeek = recentSeries(metrics, 'resting_hr', today, 7);
   const lastSteps = latestMetric(metrics, 'steps', today);
   const lastHeart = latestMetric(metrics, 'resting_hr', today);
@@ -177,7 +141,9 @@ export default function HealthPage() {
         <p className="h-sub text-sm">Загрузка…</p>
       ) : (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 2xl:grid-cols-6">
+          <TodayRings metrics={metrics} workouts={workouts} today={today} period="today" />
+          <NutritionCard meals={meals} metrics={metrics} today={today} onAddMeal={() => setModal('meal')} />
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
             <GlassPanel icon={Footprints} title="Шаги" period="7 дней" delay={0}>
               {lastSteps ? (
                 <>
@@ -186,18 +152,6 @@ export default function HealthPage() {
                 </>
               ) : (
                 <Empty>нет данных</Empty>
-              )}
-            </GlassPanel>
-
-            <GlassPanel icon={MoonStar} title="Сон" period="7 дней" delay={50}>
-              {sleepHours != null ? (
-                <>
-                  <Big unit={relativeDay(sleepDay, today)}>{formatHours(sleepHours)}</Big>
-                  <AreaChart values={sleepWeekSeries.map((p) => p.value)} />
-                  <p className="h-sub mt-1 text-[11px]">оценка {sleepPoints}</p>
-                </>
-              ) : (
-                <AddHint onClick={() => setModal('sleep')}>Записать первый сон</AddHint>
               )}
             </GlassPanel>
 
@@ -210,24 +164,6 @@ export default function HealthPage() {
               ) : (
                 <Empty>нет данных</Empty>
               )}
-            </GlassPanel>
-
-            <GlassPanel icon={Zap} title="Восстановление" delay={150}>
-              {recovery != null ? (
-                <div className="flex flex-col items-center">
-                  <TickGauge fraction={recovery / 100} value={`${recovery}%`} caption="примерно" />
-                </div>
-              ) : (
-                <Empty>нужны пульс покоя и ВСР за 5+ дней</Empty>
-              )}
-            </GlassPanel>
-
-            <GlassPanel icon={Flame} title="Нагрузка" delay={200}>
-              <Big>{strain}%</Big>
-              <span className="mt-5 block h-1.5 overflow-hidden rounded-full bg-[var(--h-dim)]">
-                <span className="block h-full rounded-full" style={{ width: `${Math.min(strain, 100)}%`, background: 'linear-gradient(90deg, var(--h-accent-2), var(--h-accent))' }} />
-              </span>
-              <p className="h-sub mt-2 text-[11px]">{todayWorkouts.length > 0 ? 'за сегодня, примерно' : 'сегодня тренировок нет'}</p>
             </GlassPanel>
 
             <GlassPanel icon={CalendarClock} title="Биовозраст" delay={250}>
