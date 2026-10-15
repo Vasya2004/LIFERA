@@ -65,7 +65,7 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
 
       {/* Остров со всеми разделами */}
       <div
-        className={`mob-island fixed inset-x-3 z-50 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] ${open ? "mob-island-open" : ""}`}
+        className={`mob-island fixed inset-x-3 z-50 bottom-[calc(5.25rem+env(safe-area-inset-bottom)*0.45)] ${open ? "mob-island-open" : ""}`}
         role="dialog"
         aria-label="Все разделы"
         aria-hidden={!open}
@@ -124,7 +124,7 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
       </div>
 
       {/* Плавающая панель и круглая кнопка */}
-      <div className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-50 flex items-center gap-2.5">
+      <div className="fixed inset-x-3 bottom-[calc(0.25rem+env(safe-area-inset-bottom)*0.45)] z-50 flex items-center gap-2.5">
         <nav className="h-menu flex h-16 min-w-0 flex-1 items-center gap-0.5 rounded-full p-1.5" aria-label="Основная навигация">
           <Link href="/dashboard" className={itemClass(pathname === "/dashboard")} aria-current={pathname === "/dashboard" ? "page" : undefined}>
             <Home size={21} strokeWidth={1.8} className="shrink-0" />
