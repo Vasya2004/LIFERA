@@ -330,6 +330,7 @@ export default function DoitHomeView({
                       color={habitColorFor(habit.color)}
                       streak={currentStreak(logsByHabit.get(habit.id) ?? new Set(), today)}
                       done={done}
+                      href={`/doit/habits/${habit.id}`}
                       onToggle={() => toggleHabit(habit)}
                       onDelete={() => removeHabit(habit.id)}
                     />
