@@ -33,7 +33,7 @@ function PeriodSwitch({ period, onChange }) {
 /** Портрет на главной: компактное фото со стеклянными плашками уровня и периода. */
 export default function HomePortrait({ name, level, period, onPeriod }) {
   return (
-    <section className="h-glass h-rise relative min-h-[16rem] overflow-hidden !p-0 lg:min-h-0">
+    <section className="h-glass h-rise h-portrait relative min-h-[15rem] overflow-hidden !p-0 lg:min-h-0">
       <Image
         src="/home/portrait.jpg"
         alt={name ? `Фото: ${name}` : 'Фото профиля'}
@@ -43,9 +43,10 @@ export default function HomePortrait({ name, level, period, onPeriod }) {
         className="h-zoom object-cover object-[50%_12%]"
       />
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(14,8,4,0.72)_0%,rgba(14,8,4,0.18)_38%,transparent_60%)]" />
+      <div className="h-portrait-wash pointer-events-none absolute inset-y-0" aria-hidden="true" />
 
       {level && (
-        <Link href="/doit/dashboard" className="h-photo-chip absolute left-4 top-4 py-1.5 pl-1.5 pr-3.5 text-xs" title="Уровень из «Привычек»">
+        <Link href="/doit/dashboard" className="h-photo-chip absolute left-4 top-4 z-10 py-1.5 pl-1.5 pr-3.5 text-xs" title="Уровень из «Привычек»">
           <span className="flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium text-white" style={{ background: 'var(--h-accent)' }}>
             {level.level}
           </span>
@@ -53,7 +54,7 @@ export default function HomePortrait({ name, level, period, onPeriod }) {
         </Link>
       )}
 
-      <div className="absolute inset-x-0 bottom-0 p-4 text-white">
+      <div className="absolute inset-x-0 bottom-0 z-10 p-4 text-white">
         {onPeriod && (
           <div>
             <PeriodSwitch period={period} onChange={onPeriod} />
