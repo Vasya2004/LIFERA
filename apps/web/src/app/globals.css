@@ -115,6 +115,14 @@ html {
 }
 
 @media (hover: none) and (pointer: coarse) {
+  /* На телефоне без полос прокрутки: страница прокручивается пальцем, белая линия справа только отвлекает */
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
+
   button,
   a,
   [role="button"] {

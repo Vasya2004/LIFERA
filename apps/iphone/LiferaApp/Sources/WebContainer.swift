@@ -32,6 +32,8 @@ struct WebContainer: UIViewRepresentable {
         webView.allowsBackForwardNavigationGestures = true
         webView.scrollView.contentInsetAdjustmentBehavior = .never // отступы под вырез задаёт сам сайт (safe-area)
         webView.scrollView.bounces = true
+        webView.scrollView.showsVerticalScrollIndicator = false
+        webView.scrollView.showsHorizontalScrollIndicator = false
         webView.isOpaque = false
         webView.backgroundColor = UIColor(named: "LaunchBackground")
         webView.scrollView.backgroundColor = UIColor(named: "LaunchBackground")
