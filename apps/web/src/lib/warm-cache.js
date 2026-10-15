@@ -1,0 +1,30 @@
+// Прогрев памяти данными главных разделов. Ключи и загрузчики те же, что в хуках, поэтому страницы берут готовое из кэша.
+import { loadArchive } from '@/lib/archive-cache';
+import { daysAgoISO } from '@/lib/doit-dates';
+import { metricApi, mealApi, workoutApi } from '@/lib/health';
+import { goalApi, stepApi, achievementApi } from '@/lib/goals';
+import { skillApi, sessionApi } from '@/lib/skills';
+import { HEALTH_WINDOW_DAYS, WORKOUT_WINDOW_DAYS } from '@/hooks/useHealth';
+
+const TASKS = [
+  ['health:metrics', () => metricApi.listSince(daysAgoISO(HEALTH_WINDOW_DAYS))],
+  ['health:meals', () => mealApi.listSince(daysAgoISO(7))],
+  ['health:workouts', () => workoutApi.listSince(daysAgoISO(WORKOUT_WINDOW_DAYS))],
+  ['goals:goals', () => goalApi.list()],
+  ['goals:steps', () => stepApi.list()],
+  ['goals:achievements', () => achievementApi.list()],
+  ['skills:skills', () => skillApi.list()],
+  ['skills:sessions', () => sessionApi.list()],
+];
+
+let started = false;
+
+/** Один раз за открытие приложения. Ошибки молча пропускаются: страница сама загрузит данные, когда её откроют. */
+export async function warmCache() {
+  if (started) return;
+  started = true;
+  // группами по три, чтобы не забивать канал
+  for (let i = 0; i < TASKS.length; i += 3) {
+    await Promise.all(TASKS.slice(i, i + 3).map(([key, loader]) => loadArchive(key, loader).catch(() => null)));
+  }
+}

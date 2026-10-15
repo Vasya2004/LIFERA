@@ -198,11 +198,14 @@ export function CountUp({ value, format, duration = 1700 }: { value: number; for
     const node = out.current;
     if (!node) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // при переходах между страницами числа набегают быстро
+    const fast = node.closest('[data-nav="fast"]') !== null;
+    const length = fast ? Math.min(duration, 500) : duration;
     const start = performance.now();
     const origin = from.current;
     let frame = 0;
     const tick = (now: number) => {
-      const t = reduced || duration === 0 ? 1 : Math.min((now - start) / duration, 1);
+      const t = reduced || length === 0 ? 1 : Math.min((now - start) / length, 1);
       const next = origin + (value - origin) * (1 - Math.pow(1 - t, 3));
       from.current = next;
       node.textContent = formatRef.current(next);

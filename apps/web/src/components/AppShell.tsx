@@ -1,9 +1,11 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { useHomeTheme } from "@/hooks/useHomeTheme";
 import CommandPalette from "@/components/CommandPalette";
 import AppleHealthBridge from "@/components/AppleHealthBridge";
+import WarmCache from "@/components/WarmCache";
 import "@/styles/glass.css";
 
 /**
@@ -24,8 +26,17 @@ export default function AppShell({
 }) {
   const [theme] = useHomeTheme();
 
+  // Длинные «въезды» плиток играют при открытии приложения; при переходах между страницами анимации короткие, чтобы переключение ощущалось мгновенным
+  const pathname = usePathname();
+  const [firstPath, setFirstPath] = useState(pathname);
+  const [navigated, setNavigated] = useState(false);
+  if (firstPath !== pathname) {
+    setFirstPath(pathname);
+    setNavigated(true);
+  }
+
   return (
-    <div className="glass-root flex h-dvh gap-2.5 overflow-hidden md:p-2.5" data-theme={theme}>
+    <div className="glass-root flex h-dvh gap-2.5 overflow-hidden md:p-2.5" data-theme={theme} data-nav={navigated ? "fast" : "initial"}>
       <div className="relative z-10 hidden h-full md:flex">{sidebar}</div>
       <main className="relative z-10 min-w-0 flex-1 overflow-y-auto overflow-x-hidden pb-[calc(5.75rem+env(safe-area-inset-bottom)*0.45)] pt-[env(safe-area-inset-top)] md:pb-0 md:pt-0">
         {tabs}
@@ -34,6 +45,7 @@ export default function AppShell({
       {mobile}
       <CommandPalette />
       <AppleHealthBridge />
+      <WarmCache />
     </div>
   );
 }
