@@ -24,6 +24,33 @@ struct MarkShape: Shape {
     ]
 }
 
+extension MarkShape {
+    /// Точка внутри заливки знака (в долях ширины и высоты), ближайшая к центру. Вокруг неё «окно» разворачивается на весь экран.
+    static let anchor: UnitPoint = {
+        let path = MarkShape().path(in: CGRect(x: 0, y: 0, width: 105, height: 157))
+        let center = CGPoint(x: 52.5, y: 78.5)
+        var best: (CGPoint, CGFloat)?
+        var y: CGFloat = 4
+        while y < 153 {
+            var x: CGFloat = 4
+            while x < 101 {
+                let point = CGPoint(x: x, y: y)
+                // берём точку, вокруг которой заливка шире всего: все четыре соседние точки на расстоянии 4 тоже внутри
+                if path.contains(point),
+                   path.contains(CGPoint(x: x + 4, y: y)), path.contains(CGPoint(x: x - 4, y: y)),
+                   path.contains(CGPoint(x: x, y: y + 4)), path.contains(CGPoint(x: x, y: y - 4)) {
+                    let distance = hypot(x - center.x, y - center.y)
+                    if best == nil || distance < best!.1 { best = (point, distance) }
+                }
+                x += 1
+            }
+            y += 1
+        }
+        let point = best?.0 ?? center
+        return UnitPoint(x: point.x / 105, y: point.y / 157)
+    }()
+}
+
 /// Разбор путей SVG из команд M, L, H, V, C, Z (абсолютные), этого хватает для знака.
 enum SVGPathParser {
     static func parse(_ d: String) -> Path {
@@ -105,17 +132,34 @@ struct LaunchView: View {
     @State private var introDone = false
     @State private var exiting = false
     @State private var exitScale: CGFloat = 1
+    @State private var holeScale: CGFloat = 1
     @State private var logoOpacity: Double = 1
     @State private var backgroundOpacity: Double = 1
 
     private let accent = Color(red: 0.95, green: 0.42, blue: 0.11)
     private let accentLight = Color(red: 1.0, green: 0.70, blue: 0.42)
     private let logoWidth: CGFloat = 76
+    /// Во сколько раз разворачивается окно: хватает, чтобы заливка знака закрыла весь экран.
+    private static let portalScale: CGFloat = 90
+    /// Только для проверки: LIFERA_SLOW=6 замедляет выход в 6 раз (задаётся в окружении запуска симулятора).
+    private var slow: Double { Double(ProcessInfo.processInfo.environment["LIFERA_SLOW"] ?? "") ?? 1 }
     private var reduceMotion: Bool { UIAccessibility.isReduceMotionEnabled }
 
     var body: some View {
         ZStack {
+            // Тёмный фон с вырезом в форме знака: пока вырез мал, он закрыт белым знаком; при выходе через него виден сайт
             Color("LaunchBackground")
+                .mask(
+                    ZStack {
+                        Rectangle().fill(Color.black)
+                        MarkShape()
+                            .fill(Color.black)
+                            .frame(width: logoWidth, height: logoWidth * 157 / 105)
+                            .scaleEffect(holeScale, anchor: MarkShape.anchor)
+                            .blendMode(.destinationOut)
+                    }
+                    .compositingGroup()
+                )
                 .opacity(backgroundOpacity)
                 .ignoresSafeArea()
 
@@ -155,7 +199,7 @@ struct LaunchView: View {
                     .opacity(fill)
             }
             .frame(width: logoWidth, height: logoWidth * 157 / 105)
-            .scaleEffect(exitScale)
+            .scaleEffect(exitScale, anchor: MarkShape.anchor)
             .opacity(logoOpacity)
         }
         .onAppear(perform: start)
@@ -208,11 +252,14 @@ struct LaunchView: View {
         if reduceMotion {
             withAnimation(.easeOut(duration: 0.3)) { backgroundOpacity = 0; logoOpacity = 0 }
         } else {
-            // Камера влетает в знак: он растёт и растворяется, под ним проявляется приложение
-            withAnimation(.timingCurve(0.5, 0, 0.9, 0.4, duration: 0.7)) { exitScale = 16 }
-            withAnimation(.easeIn(duration: 0.45).delay(0.15)) { logoOpacity = 0 }
-            withAnimation(.easeOut(duration: 0.5).delay(0.15)) { backgroundOpacity = 0 }
+            // Белый знак гаснет, и на его месте остаётся окно, через которое видно приложение. Окно разворачивается на весь экран.
+            withAnimation(.easeOut(duration: 0.28 * slow)) { logoOpacity = 0 }
+            withAnimation(.timingCurve(0.7, 0, 0.9, 0.4, duration: 1.05 * slow)) {
+                exitScale = Self.portalScale
+                holeScale = Self.portalScale
+            }
+            withAnimation(.easeOut(duration: 0.3 * slow).delay(0.85 * slow)) { backgroundOpacity = 0 }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { onFinished() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0.35 : 1.2 * slow)) { onFinished() }
     }
 }
