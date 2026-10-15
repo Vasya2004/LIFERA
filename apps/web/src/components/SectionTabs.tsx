@@ -19,7 +19,21 @@ export default function SectionTabs({ lifeAreas }: { lifeAreas?: LifeAreaLink[] 
     <div className="sticky top-0 z-20 px-5 pt-4 sm:px-8 lg:px-10 2xl:px-12">
       <SegmentedTabs
         ariaLabel="Страницы раздела"
-        items={tabs.map((tab) => ({ key: tab.href, label: tab.label, href: tab.href }))}
+        // до пяти пунктов на телефоне делят всю ширину: иконка над подписью; длинные наборы (много областей) прокручиваются
+        fitOnMobile={tabs.length <= 5}
+        items={tabs.map((tab) => {
+          const Icon = tab.icon;
+          return {
+            key: tab.href,
+            href: tab.href,
+            label: (
+              <span className={`flex items-center ${tabs.length <= 5 ? "max-sm:flex-col max-sm:gap-0.5" : ""} sm:gap-2`}>
+                <Icon size={18} strokeWidth={1.8} className={tabs.length <= 5 ? "sm:hidden" : "hidden"} />
+                <span className={tabs.length <= 5 ? "max-sm:text-[9.5px] max-sm:tracking-tight" : ""}>{tab.label}</span>
+              </span>
+            ),
+          };
+        })}
         activeKey={active ? active.href : null}
       />
     </div>
