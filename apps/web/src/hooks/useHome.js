@@ -16,3 +16,14 @@ export function useHomeDone() {
 export function useHomeCompletions() {
   return useArchiveList('home:completions', () => homeApi.completions());
 }
+
+export function useHomeHabitLogs() {
+  const from = daysBefore(todayISO(), 30);
+  return useArchiveList(`home:habit-logs:${from}`, () => homeApi.habitLogsSince(from));
+}
+
+function daysBefore(day, count) {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() - count);
+  return date.toISOString().slice(0, 10);
+}

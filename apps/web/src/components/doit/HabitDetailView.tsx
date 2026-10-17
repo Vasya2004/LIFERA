@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Activity, Archive, ArrowLeft, BarChart3, CalendarDays, Check, CheckCircle2, Flame, MoreHorizontal, Pencil, Trophy } from "lucide-react";
@@ -12,6 +12,8 @@ import { WEEKDAY_LABELS } from "@/lib/doit-dates";
 import { HABIT_PALETTE, addDaysISO, habitColorFor } from "@/lib/habitly";
 import { completionRate, habitStats, heatmapDays, isScheduledISO, monthGrid, periodStartISO } from "@/lib/habit-detail-stats";
 import { haptic } from "@/lib/native";
+import { executeOrQueue } from "@/lib/offline/operations";
+import { readSnapshot, writeSnapshot } from "@/lib/offline/idb";
 
 type RatePeriod = "week" | "month" | "all";
 const PERIOD_LABELS: Record<RatePeriod, string> = { week: "Неделя", month: "Месяц", all: "Всё время" };
@@ -76,6 +78,34 @@ export default function HabitDetailView({
   const [draftDescription, setDraftDescription] = useState(habit.description ?? "");
   const [draftWeekdays, setDraftWeekdays] = useState<number[]>(habit.weekdays);
   const [draftColor, setDraftColor] = useState(habit.color);
+  const [offlineHydrated, setOfflineHydrated] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!userId) return;
+    void Promise.all([
+      readSnapshot<DailyHabit>(`habit:${initialHabit.id}`, userId),
+      readSnapshot<DailyHabitLog[]>(`habit:${initialHabit.id}:logs`, userId),
+    ]).then(([cachedHabit, cachedLogs]) => {
+      if (cancelled) return;
+      if (cachedHabit) setHabit(cachedHabit);
+      if (cachedLogs) setLogs(cachedLogs);
+      setOfflineHydrated(true);
+    }).catch(() => {
+      setOfflineHydrated(true);
+    });
+    return () => { cancelled = true; };
+  }, [initialHabit.id, userId]);
+
+  useEffect(() => {
+    if (!userId || !offlineHydrated) return;
+    void writeSnapshot(`habit:${habit.id}`, habit, userId);
+  }, [habit, offlineHydrated, userId]);
+
+  useEffect(() => {
+    if (!userId || !offlineHydrated) return;
+    void writeSnapshot(`habit:${habit.id}:logs`, logs, userId);
+  }, [habit.id, logs, offlineHydrated, userId]);
 
   const color = habitColorFor(habit.color);
   const gradient = `linear-gradient(135deg, ${color.start}, ${color.end})`;
@@ -105,8 +135,12 @@ export default function HabitDetailView({
 
     if (!dayDone && existing) {
       setLogs((items) => items.filter((log) => log.id !== existing.id));
-      const { error: requestError } = await supabase.from("daily_habit_logs").delete().eq("id", existing.id);
-      if (requestError) {
+      try {
+        await executeOrQueue(
+          { userId, table: "daily_habit_logs", operation: "delete", recordId: existing.id, payload: {}, dedupeKey: `habit-log:${habit.id}:${selectedDay}` },
+          async () => { const { error: requestError } = await supabase.from("daily_habit_logs").delete().eq("id", existing.id); if (requestError) throw requestError; }, undefined,
+        );
+      } catch {
         setLogs((items) => [...items, existing]);
         setError("Не удалось изменить запись дня.");
         setSaving(false);
@@ -116,8 +150,12 @@ export default function HabitDetailView({
       const previous = existing;
       const updated = { ...existing, note: dayNote.trim() || null };
       setLogs((items) => items.map((log) => (log.id === existing.id ? updated : log)));
-      const { error: requestError } = await supabase.from("daily_habit_logs").update({ note: updated.note }).eq("id", existing.id);
-      if (requestError) {
+      try {
+        await executeOrQueue(
+          { userId, table: "daily_habit_logs", operation: "update", recordId: existing.id, payload: { note: updated.note }, dedupeKey: `habit-log:${habit.id}:${selectedDay}` },
+          async () => { const { error: requestError } = await supabase.from("daily_habit_logs").update({ note: updated.note }).eq("id", existing.id); if (requestError) throw requestError; }, undefined,
+        );
+      } catch {
         setLogs((items) => items.map((log) => (log.id === existing.id ? previous : log)));
         setError("Не удалось сохранить заметку.");
         setSaving(false);
@@ -129,16 +167,18 @@ export default function HabitDetailView({
         completed_at: new Date().toISOString(), note: dayNote.trim() || null,
       };
       setLogs((items) => [...items, optimistic]);
-      const { data, error: requestError } = await supabase.from("daily_habit_logs").insert({
-        habit_id: habit.id, user_id: userId, log_date: selectedDay, note: optimistic.note,
-      }).select().single();
-      if (requestError || !data) {
+      try {
+        const data = await executeOrQueue(
+          { userId, table: "daily_habit_logs", operation: "insert", recordId: optimistic.id, payload: optimistic, dedupeKey: `habit-log:${habit.id}:${selectedDay}` },
+          async () => { const { data: saved, error: requestError } = await supabase.from("daily_habit_logs").insert(optimistic).select().single(); if (requestError || !saved) throw requestError ?? new Error("Не удалось сохранить запись"); return saved; }, optimistic,
+        );
+        setLogs((items) => items.map((log) => (log.id === optimistic.id ? data : log)));
+      } catch {
         setLogs((items) => items.filter((log) => log.id !== optimistic.id));
         setError("Не удалось сохранить запись дня.");
         setSaving(false);
         return;
       }
-      setLogs((items) => items.map((log) => (log.id === optimistic.id ? data : log)));
     }
 
     haptic("success");
@@ -166,13 +206,16 @@ export default function HabitDetailView({
     };
     const previous = habit;
     setHabit({ ...habit, ...update });
-    const { error: requestError } = await supabase.from("daily_habits").update(update).eq("id", habit.id);
-    if (requestError) {
-      setHabit(previous);
-      setError("Не удалось сохранить привычку.");
-    } else {
+    try {
+      await executeOrQueue(
+        { userId: habit.user_id, table: "daily_habits", operation: "update", recordId: habit.id, payload: update, dedupeKey: `habit:${habit.id}` },
+        async () => { const { error: requestError } = await supabase.from("daily_habits").update(update).eq("id", habit.id); if (requestError) throw requestError; }, undefined,
+      );
       setEditOpen(false);
       haptic("success");
+    } catch {
+      setHabit(previous);
+      setError("Не удалось сохранить привычку.");
     }
     setSaving(false);
   }
@@ -180,8 +223,12 @@ export default function HabitDetailView({
   async function archiveHabit() {
     if (!window.confirm("Переместить привычку в архив? История выполнений сохранится.")) return;
     setMenuOpen(false);
-    const { error: requestError } = await supabase.from("daily_habits").update({ is_archived: true }).eq("id", habit.id);
-    if (requestError) {
+    try {
+      await executeOrQueue(
+        { userId: habit.user_id, table: "daily_habits", operation: "update", recordId: habit.id, payload: { is_archived: true }, dedupeKey: `habit:${habit.id}` },
+        async () => { const { error: requestError } = await supabase.from("daily_habits").update({ is_archived: true }).eq("id", habit.id); if (requestError) throw requestError; }, undefined,
+      );
+    } catch {
       setError("Не удалось архивировать привычку.");
       return;
     }

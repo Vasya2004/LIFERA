@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Home, LayoutGrid, LogOut, Plus, Settings, X } from "lucide-react";
-import { signOut } from "@/app/(app)/areas/actions";
 import { SECTIONS } from "@/components/Sidebar";
+import LogoutForm from "@/components/offline/LogoutForm";
 import { haptic } from "@/lib/native";
 import { applyOrder, placeNewSection } from "@/lib/sidebar-order";
 
@@ -123,14 +123,14 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
                   </Link>
                 </li>
                 <li className="mob-tile" style={{ ["--i" as string]: more.length + 3 }}>
-                  <form action={signOut}>
+                  <LogoutForm>
                     <button type="submit" className={`${TILE} w-full text-[var(--h-sub)]`}>
                       <span className={ICON_BUBBLE}>
                         <LogOut size={24} strokeWidth={1.7} />
                       </span>
                       Выйти
                     </button>
-                  </form>
+                  </LogoutForm>
                 </li>
               </ul>
             </div>

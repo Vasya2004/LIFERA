@@ -21,7 +21,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
-import { signOut } from "@/app/(app)/areas/actions";
+import LogoutForm from "@/components/offline/LogoutForm";
 import { useSidebarCollapsed } from "@/hooks/useSidebarCollapsed";
 import { applyOrder, placeNewSection } from "@/lib/sidebar-order";
 import { groupSections } from "@/lib/sidebar-groups";
@@ -257,11 +257,11 @@ export default function Sidebar({ sectionOrder, userName }: { sectionOrder?: unk
             >
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--h-pill-bg)] text-xs font-medium text-[var(--h-pill-text)]">{initial}</span>
             </Link>
-            <form action={signOut}>
+            <LogoutForm>
               <button type="submit" aria-label="Выйти" className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-colors ${IDLE}`}>
                 <LogOut size={22} />
               </button>
-            </form>
+            </LogoutForm>
           </>
         ) : (
           <div className="flex items-center gap-1">
@@ -281,11 +281,11 @@ export default function Sidebar({ sectionOrder, userName }: { sectionOrder?: unk
               <span className="truncate text-[15px] font-medium">{userName || "Настройки"}</span>
               <Settings size={17} className="ml-auto shrink-0 opacity-60" aria-hidden="true" />
             </Link>
-            <form action={signOut}>
+            <LogoutForm>
               <button type="submit" title="Выйти" aria-label="Выйти" className={`flex h-10 w-10 items-center justify-center rounded-2xl transition-colors ${IDLE}`}>
                 <LogOut size={20} />
               </button>
-            </form>
+            </LogoutForm>
           </div>
         )}
       </div>

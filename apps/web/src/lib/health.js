@@ -1,4 +1,6 @@
 import { createClient } from '@/lib/supabase/client';
+import { executeOrQueue, localSessionUserId } from '@/lib/offline/operations';
+import { mutateCachedList } from '@/lib/archive-cache';
 
 function requireClient() {
   return createClient();
@@ -37,17 +39,6 @@ async function runQuery(build) {
   const { data, error } = await build(client);
   await assertNoError(error);
   return data;
-}
-
-async function currentUserId() {
-  const client = requireClient();
-  const {
-    data: { user },
-    error,
-  } = await client.auth.getUser();
-  await assertNoError(error);
-  if (!user) throw new Error('Нужно войти в аккаунт');
-  return user.id;
 }
 
 const MEAL_FIELDS = [
@@ -95,15 +86,19 @@ export const metricApi = {
 
   /** Записывает показатель за день; повторная запись за тот же день заменяет значение. */
   async save({ day, metric, value, unit }) {
-    const userId = await currentUserId();
-    await runQuery((client) =>
-      client
-        .from('health_metrics')
-        .upsert(
-          { user_id: userId, day, metric, value, unit: unit || null, source: 'app' },
-          { onConflict: 'user_id,day,metric,source' },
-        ),
+    const client = requireClient();
+    const userId = await localSessionUserId(client);
+    const row = { user_id: userId, day, metric, value, unit: unit || null, source: 'app' };
+    await executeOrQueue(
+      { userId, table: 'health_metrics', operation: 'upsert', recordId: `${day}:${metric}:app`, payload: row, dedupeKey: `health:${day}:${metric}:app`, onConflict: 'user_id,day,metric,source' },
+      async () => { const { error } = await client.from('health_metrics').upsert(row, { onConflict: 'user_id,day,metric,source' }); await assertNoError(error); },
+      undefined,
     );
+    const optimistic = { id: `${day}:${metric}:app`, ...row, value: Number(value) };
+    for (const key of ['health:metrics', 'health:metrics:90']) {
+      mutateCachedList(key, (items) => [...items.filter((item) => !(item.day === day && item.metric === metric && item.source === 'app')), optimistic].sort((a, b) => String(a.day).localeCompare(String(b.day))));
+    }
+    return optimistic;
   },
 };
 
@@ -121,14 +116,26 @@ export const mealApi = {
   },
 
   async create(payload) {
-    const data = await runQuery((client) =>
-      client.from('meals').insert(pick(payload, MEAL_FIELDS)).select().single(),
+    const client = requireClient();
+    const userId = await localSessionUserId(client);
+    const row = { id: crypto.randomUUID(), user_id: userId, ...pick(payload, MEAL_FIELDS), created_at: new Date().toISOString() };
+    const data = await executeOrQueue(
+      { userId, table: 'meals', operation: 'insert', recordId: row.id, payload: row, dedupeKey: `meal:${row.id}` },
+      async () => { const { data: saved, error } = await client.from('meals').insert(row).select().single(); await assertNoError(error); return saved; },
+      row,
     );
-    return toNumbers(data, NUMERIC_MEAL);
+    const normalized = toNumbers(data, NUMERIC_MEAL);
+    mutateCachedList('health:meals', (items) => [normalized, ...items.filter((item) => item.id !== normalized.id)]);
+    return normalized;
   },
 
   async remove(id) {
-    await runQuery((client) => client.from('meals').delete().eq('id', id));
+    const client = requireClient(); const userId = await localSessionUserId(client);
+    await executeOrQueue(
+      { userId, table: 'meals', operation: 'delete', recordId: id, payload: {}, dedupeKey: `meal:${id}` },
+      async () => { const { error } = await client.from('meals').delete().eq('id', id); await assertNoError(error); }, undefined,
+    );
+    mutateCachedList('health:meals', (items) => items.filter((item) => item.id !== id));
   },
 };
 
@@ -146,13 +153,24 @@ export const workoutApi = {
   },
 
   async create(payload) {
-    const data = await runQuery((client) =>
-      client.from('workouts').insert(pick(payload, WORKOUT_FIELDS)).select().single(),
+    const client = requireClient();
+    const userId = await localSessionUserId(client);
+    const row = { id: crypto.randomUUID(), user_id: userId, ...pick(payload, WORKOUT_FIELDS), source: 'app', created_at: new Date().toISOString() };
+    const data = await executeOrQueue(
+      { userId, table: 'workouts', operation: 'insert', recordId: row.id, payload: row, dedupeKey: `workout:${row.id}` },
+      async () => { const { data: saved, error } = await client.from('workouts').insert(row).select().single(); await assertNoError(error); return saved; }, row,
     );
-    return toNumbers(data, NUMERIC_WORKOUT);
+    const normalized = toNumbers(data, NUMERIC_WORKOUT);
+    mutateCachedList('health:workouts', (items) => [normalized, ...items.filter((item) => item.id !== normalized.id)]);
+    return normalized;
   },
 
   async remove(id) {
-    await runQuery((client) => client.from('workouts').delete().eq('id', id));
+    const client = requireClient(); const userId = await localSessionUserId(client);
+    await executeOrQueue(
+      { userId, table: 'workouts', operation: 'delete', recordId: id, payload: {}, dedupeKey: `workout:${id}` },
+      async () => { const { error } = await client.from('workouts').delete().eq('id', id); await assertNoError(error); }, undefined,
+    );
+    mutateCachedList('health:workouts', (items) => items.filter((item) => item.id !== id));
   },
 };

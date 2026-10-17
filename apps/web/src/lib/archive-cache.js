@@ -1,14 +1,34 @@
+import { listMutations, readSnapshot, writeSnapshot } from '@/lib/offline/idb';
+import { reconcilePendingRows } from '@/lib/offline/reconcile';
+
 const cache = new Map();
 const stamps = new Map();
 const inflight = new Map();
+
+function tableForKey(key) {
+  if (key === 'journal:daily') return 'events';
+  if (key.startsWith('health:metrics')) return 'health_metrics';
+  if (key === 'health:meals') return 'meals';
+  if (key === 'health:workouts') return 'workouts';
+  if (key === 'skills:sessions') return 'skill_sessions';
+  return null;
+}
 
 export function getCached(key) {
   return cache.get(key);
 }
 
 export function setCached(key, data) {
-  cache.set(key, Array.isArray(data) ? data : []);
+  const value = Array.isArray(data) ? data : [];
+  cache.set(key, value);
   stamps.set(key, Date.now());
+  void writeSnapshot(`list:${key}`, value).catch(() => {});
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('lifera:cache-change', { detail: { key } }));
+}
+
+export function mutateCachedList(key, updater) {
+  const current = getCached(key) ?? [];
+  setCached(key, updater(current));
 }
 
 /** Данные в кэше загружены меньше `maxAgeMs` назад: их можно показывать без повторного запроса. */
@@ -44,9 +64,19 @@ export function loadArchive(key, loader, { force = false } = {}) {
   }
 
   const promise = Promise.resolve()
+    .then(async () => {
+      if (cache.has(key)) return;
+      const persisted = await readSnapshot(`list:${key}`).catch(() => null);
+      if (Array.isArray(persisted)) {
+        cache.set(key, persisted);
+        stamps.set(key, 0);
+      }
+    })
     .then(loader)
-    .then((rows) => {
-      const data = Array.isArray(rows) ? rows : [];
+    .then(async (rows) => {
+      const remote = Array.isArray(rows) ? rows : [];
+      const table = tableForKey(key);
+      const data = table ? reconcilePendingRows(remote, await listMutations(), table) : remote;
       setCached(key, data);
       return data;
     })

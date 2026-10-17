@@ -62,9 +62,12 @@ export function useArchiveList(cacheKey, loader) {
         window.clearTimeout(timeout);
         console.error('Archive load failed:', err);
         // Keep cached data on background refresh failure.
-        if (getCached(cacheKey) == null) {
+        const cached = getCached(cacheKey);
+        if (cached == null) {
           setError(err instanceof Error ? err : new Error('Не удалось загрузить данные'));
           setDataState([]);
+        } else {
+          setDataState(cached);
         }
       });
 
@@ -74,6 +77,14 @@ export function useArchiveList(cacheKey, loader) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cacheKey, version]);
+
+  useEffect(() => {
+    const changed = (event) => {
+      if (event.detail?.key === cacheKey) setDataState(getCached(cacheKey) ?? []);
+    };
+    window.addEventListener('lifera:cache-change', changed);
+    return () => window.removeEventListener('lifera:cache-change', changed);
+  }, [cacheKey]);
 
   return {
     data: getCached(cacheKey) ?? data,

@@ -1,11 +1,15 @@
 import SwiftUI
 import UIKit
 import WebKit
+import Network
 
 /// Сайт LIFERA на весь экран. Вход, куки и все экраны те же, что в браузере.
 /// Состояние загрузки: пока страница не показалась, поверх неё лежит заставка с логотипом.
 final class WebState: ObservableObject {
     @Published var ready = false
+    @Published var resumeToken = 0
+
+    func resume() { resumeToken &+= 1 }
 }
 
 struct WebContainer: UIViewRepresentable {
@@ -15,6 +19,7 @@ struct WebContainer: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .default()
         configuration.allowsInlineMediaPlayback = true
         // Звук привычек играет WebAudio после нажатия: разрешаем без доп. запросов
         configuration.mediaTypesRequiringUserActionForPlayback = []
@@ -43,21 +48,54 @@ struct WebContainer: UIViewRepresentable {
         webView.scrollView.refreshControl = refresh
 
         context.coordinator.webView = webView
+        context.coordinator.startNetworkMonitoring()
         webView.load(URLRequest(url: Config.startURL))
         return webView
     }
 
-    func updateUIView(_ uiView: WKWebView, context: Context) {}
+    func updateUIView(_ uiView: WKWebView, context: Context) {
+        context.coordinator.resumeIfNeeded(token: state.resumeToken)
+    }
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
         weak var webView: WKWebView?
         private let state: WebState
         init(state: WebState) { self.state = state }
+        deinit { networkMonitor.cancel() }
         private let light = UIImpactFeedbackGenerator(style: .light)
         private let medium = UIImpactFeedbackGenerator(style: .medium)
         private let notify = UINotificationFeedbackGenerator()
+        private let networkMonitor = NWPathMonitor()
+        private let networkQueue = DispatchQueue(label: "app.lifera.network")
+        private var lastResumeToken = -1
+
+        func startNetworkMonitoring() {
+            networkMonitor.pathUpdateHandler = { [weak self] path in
+                DispatchQueue.main.async {
+                    self?.notifyNetwork(online: path.status == .satisfied)
+                }
+            }
+            networkMonitor.start(queue: networkQueue)
+        }
+
+        func resumeIfNeeded(token: Int) {
+            guard token != lastResumeToken else { return }
+            lastResumeToken = token
+            evaluateNativeEvent("lifera:native-resume")
+        }
+
+        private func notifyNetwork(online: Bool) {
+            evaluateNativeEvent(online ? "online" : "offline")
+            if online { evaluateNativeEvent("lifera:native-resume") }
+        }
+
+        private func evaluateNativeEvent(_ name: String) {
+            let source = "window.dispatchEvent(new Event('\(name)')); navigator.serviceWorker?.controller?.postMessage({type:'SYNC_NOW'});"
+            webView?.evaluateJavaScript(source)
+        }
 
         @objc func pulled(_ sender: UIRefreshControl) {
+            evaluateNativeEvent("lifera:native-refresh")
             webView?.reload()
         }
 
