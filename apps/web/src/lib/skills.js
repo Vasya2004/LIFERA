@@ -1,4 +1,6 @@
 import { createClient } from '@/lib/supabase/client';
+import { executeOrQueue, localSessionUserId } from '@/lib/offline/operations';
+import { mutateCachedList } from '@/lib/archive-cache';
 
 function requireClient() {
   return createClient();
@@ -63,12 +65,22 @@ export const sessionApi = {
   },
 
   async create(payload) {
-    return runQuery((client) =>
-      client.from('skill_sessions').insert(pick(payload, SESSION_FIELDS)).select().single(),
+    const client = requireClient(); const userId = await localSessionUserId(client);
+    const row = { id: crypto.randomUUID(), user_id: userId, ...pick(payload, SESSION_FIELDS), source: 'app', created_at: new Date().toISOString() };
+    const session = await executeOrQueue(
+      { userId, table: 'skill_sessions', operation: 'insert', recordId: row.id, payload: row, dedupeKey: `practice:${row.id}` },
+      () => runQuery((active) => active.from('skill_sessions').insert(row).select().single()), row,
     );
+    mutateCachedList('skills:sessions', (items) => [session, ...items.filter((item) => item.id !== session.id)]);
+    return session;
   },
 
   async remove(id) {
-    await runQuery((client) => client.from('skill_sessions').delete().eq('id', id));
+    const client = requireClient(); const userId = await localSessionUserId(client);
+    await executeOrQueue(
+      { userId, table: 'skill_sessions', operation: 'delete', recordId: id, payload: {}, dedupeKey: `practice:${id}` },
+      async () => { await runQuery((active) => active.from('skill_sessions').delete().eq('id', id)); }, undefined,
+    );
+    mutateCachedList('skills:sessions', (items) => items.filter((item) => item.id !== id));
   },
 };

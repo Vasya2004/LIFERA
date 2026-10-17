@@ -32,6 +32,9 @@ import HabitHeatmapCard from "@/components/doit/HabitHeatmapCard";
 import { Confetti } from "@/components/doit/Particles";
 import { playComplete, playPerfect, playUndo } from "@/lib/sound";
 import { haptic } from "@/lib/native";
+import { executeOrQueue } from "@/lib/offline/operations";
+import { listMutations, readSnapshot, writeSnapshot } from "@/lib/offline/idb";
+import { reconcilePendingRows } from "@/lib/offline/reconcile";
 
 function weekdayOf(iso: string): number {
   return new Date(`${iso}T00:00:00Z`).getUTCDay();
@@ -76,6 +79,34 @@ export default function DoitHomeView({
   const [unlocked, setUnlocked] = useState<AchievementKind[]>([]);
   const seeded = useRef(false);
   const userActed = useRef(false);
+  const [offlineHydrated, setOfflineHydrated] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!userId) return;
+    void Promise.all([
+      readSnapshot<DailyHabit[]>("habits:list", userId),
+      readSnapshot<DailyHabitLog[]>("habits:logs", userId),
+    ]).then(([cachedHabits, cachedLogs]) => {
+      if (cancelled || userActed.current) return;
+      if (cachedHabits) setHabits(cachedHabits);
+      if (cachedLogs) setLogs(cachedLogs);
+      setOfflineHydrated(true);
+    }).catch(() => {
+      setOfflineHydrated(true);
+    });
+    return () => { cancelled = true; };
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId || !offlineHydrated) return;
+    void writeSnapshot("habits:list", habits, userId);
+  }, [habits, offlineHydrated, userId]);
+
+  useEffect(() => {
+    if (!userId || !offlineHydrated) return;
+    void writeSnapshot("habits:logs", logs, userId);
+  }, [logs, offlineHydrated, userId]);
 
   // Первый заход без привычек — подтягиваем стартовый набор из Notion-проекта "ПРОСТО СДЕЛАЙ".
   useEffect(() => {
@@ -114,8 +145,9 @@ export default function DoitHomeView({
         .rpc("doit_home_page_data", { p_today: today, p_history_from: daysAgoISO(365) })
         .single<{ habits: DailyHabit[]; logs: DailyHabitLog[] }>();
       if (cancelled || !data) return;
-      setHabits(data.habits);
-      setLogs(data.logs);
+      const queue = await listMutations(userId);
+      setHabits(reconcilePendingRows(data.habits, queue, "daily_habits") as DailyHabit[]);
+      setLogs(reconcilePendingRows(data.logs, queue, "daily_habit_logs") as DailyHabitLog[]);
     })();
     return () => {
       cancelled = true;
@@ -171,8 +203,14 @@ export default function DoitHomeView({
       playUndo();
       haptic("light");
       setLogs((prev) => prev.filter((l) => l.id !== log.id));
-      const { error } = await supabase.from("daily_habit_logs").delete().eq("id", log.id);
-      if (error) setLogs((prev) => (prev.some((l) => l.id === log.id) ? prev : [...prev, log])); // не удалось: возвращаем отметку
+      try {
+        await executeOrQueue(
+          { userId: log.user_id, table: "daily_habit_logs", operation: "delete", recordId: log.id, payload: {}, dedupeKey: `habit-log:${habit.id}:${selected}` },
+          async () => { const { error } = await supabase.from("daily_habit_logs").delete().eq("id", log.id); if (error) throw error; }, undefined,
+        );
+      } catch {
+        setLogs((prev) => (prev.some((l) => l.id === log.id) ? prev : [...prev, log]));
+      }
       return;
     }
 
@@ -196,17 +234,19 @@ export default function DoitHomeView({
       haptic("medium");
     }
 
-    const { data, error } = await supabase
-      .from("daily_habit_logs")
-      .insert({ habit_id: habit.id, user_id: userId, log_date: selected })
-      .select()
-      .single();
-
-    if (error || !data) {
+    try {
+      const data = await executeOrQueue(
+        { userId, table: "daily_habit_logs", operation: "insert", recordId: optimistic.id, payload: optimistic, dedupeKey: `habit-log:${habit.id}:${selected}` },
+        async () => {
+          const { data: saved, error } = await supabase.from("daily_habit_logs").insert(optimistic).select().single();
+          if (error || !saved) throw error ?? new Error("Не удалось сохранить отметку");
+          return saved;
+        }, optimistic,
+      );
+      setLogs((prev) => prev.map((l) => (l.id === optimistic.id ? data : l)));
+    } catch {
       setLogs((prev) => prev.filter((l) => l.id !== optimistic.id)); // не удалось: убираем отметку
-      return;
     }
-    setLogs((prev) => prev.map((l) => (l.id === optimistic.id ? data : l)));
   }
 
   async function addHabit(e: React.FormEvent) {
@@ -220,31 +260,35 @@ export default function DoitHomeView({
     }
 
     const color = HABIT_PALETTE.find((c) => c.id === colorId) ?? HABIT_PALETTE[0];
-    const { data, error } = await supabase
-      .from("daily_habits")
-      .insert({
-        title: title.trim(),
-        icon: icon.trim() || null,
-        color: color.start,
-        user_id: userId,
-      })
-      .select()
-      .single();
-
-    setSubmitting(false);
-
-    if (!error && data) {
+    const now = new Date().toISOString();
+    const optimistic: DailyHabit = {
+      id: crypto.randomUUID(), user_id: userId, title: title.trim(), description: null, icon: icon.trim() || null,
+      color: color.start, weekdays: [0, 1, 2, 3, 4, 5, 6], reminder_time: null, sort_order: habits.length,
+      is_archived: false, created_at: now, updated_at: now,
+    };
+    try {
+      const data = await executeOrQueue(
+        { userId, table: "daily_habits", operation: "insert", recordId: optimistic.id, payload: optimistic, dedupeKey: `habit:${optimistic.id}` },
+        async () => { const { data: saved, error } = await supabase.from("daily_habits").insert(optimistic).select().single(); if (error || !saved) throw error ?? new Error("Не удалось создать привычку"); return saved; },
+        optimistic,
+      );
       setHabits([...habits, data]);
       setTitle("");
       setIcon("");
       setColorId(HABIT_PALETTE[0].id);
       setShowForm(false);
+    } finally {
+      setSubmitting(false);
     }
   }
 
   async function removeHabit(id: string) {
     setHabits(habits.filter((h) => h.id !== id));
-    await supabase.from("daily_habits").update({ is_archived: true }).eq("id", id);
+    if (!userId) return;
+    await executeOrQueue(
+      { userId, table: "daily_habits", operation: "update", recordId: id, payload: { is_archived: true }, dedupeKey: `habit:${id}` },
+      async () => { const { error } = await supabase.from("daily_habits").update({ is_archived: true }).eq("id", id); if (error) throw error; }, undefined,
+    );
   }
 
   const days = weekDays(today);

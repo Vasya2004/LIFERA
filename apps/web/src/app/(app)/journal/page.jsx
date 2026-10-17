@@ -12,7 +12,7 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
-import { useJournalEntries, clearJournalCache } from '@/hooks/useJournal';
+import { useJournalEntries } from '@/hooks/useJournal';
 import { journalApi } from '@/lib/journal';
 import {
   JOURNAL_MOODS,
@@ -87,8 +87,6 @@ export default function JournalPage() {
       const payload = { title, body, mood, occurred_on: selectedDate, tags: [] };
       if (selectedEntry) await journalApi.update(selectedEntry.id, payload);
       else await journalApi.create(payload);
-      clearJournalCache();
-      query.refetch();
       setStatus('saved');
     } catch (saveError) {
       console.error('Journal save failed:', saveError);
@@ -103,9 +101,7 @@ export default function JournalPage() {
     setPending(true);
     setError('');
     try {
-      await journalApi.remove(selectedEntry.id);
-      clearJournalCache();
-      query.refetch();
+      await journalApi.remove(selectedEntry.id, selectedEntry.occurred_on);
       setDraftState(null);
       setStatus('idle');
     } catch (removeError) {

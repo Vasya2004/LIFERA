@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo } from 'react';
-import { Brain, CalendarRange, Footprints, Heart, HeartPulse, ListChecks, MoonStar, Target, Trophy, Wallet, Zap } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowRight, Brain, CalendarRange, Footprints, Heart, HeartPulse, Lightbulb, ListChecks, MoonStar, Target, Trophy, Wallet, Zap } from 'lucide-react';
 import HomePortrait from '@/components/home/HomePortrait';
 import { useWeeklyReview } from '@/hooks/useWeekly';
 import { tileWeekOffset, weekLabel } from '@/lib/weekly';
@@ -11,9 +12,10 @@ import { useArchiveItems } from '@/hooks/useArchive';
 import { useAchievements, useGoalSteps, useGoals } from '@/hooks/useGoals';
 import { useHealthMetricsLong, useWorkouts } from '@/hooks/useHealth';
 import { useHomePeriod } from '@/hooks/useHomePeriod';
-import { useHomeCompletions, useHomeDone, useHomeHabits } from '@/hooks/useHome';
+import { useHomeCompletions, useHomeDone, useHomeHabitLogs, useHomeHabits } from '@/hooks/useHome';
 import { useProfile } from '@/hooks/useProfile';
 import { useSkillSessions, useSkills } from '@/hooks/useSkills';
+import { useJournalEntries } from '@/hooks/useJournal';
 import { useAccounts, useAllMovements, useHoldings } from '@/hooks/useWealthera';
 import { buildCharacter, characterName } from '@/lib/character';
 import { capitalize, deltaLabel, formatCount, formatMoney } from '@/lib/character-format';
@@ -23,6 +25,7 @@ import { addDaysISO, greeting, levelInfo, xpFromCompletions } from '@/lib/habitl
 import { aggregate, barLabels, bucketCount, bucketSeries, periodCaption, periodDays, periodPhrase } from '@/lib/home-period';
 import { ageLabel, habitsToday, latestAchievement, latestMetric, nearestGoal, practiceSeries, recentSeries, weekdayLetter } from '@/lib/home';
 import { formatSpan } from '@/lib/skills-catalog';
+import { weeklyInsights } from '@/lib/weekly-insights';
 
 const TREND_COLOR = { up: 'text-[var(--h-ok)]', down: 'text-[var(--h-danger)]', flat: 'h-sub' };
 
@@ -52,6 +55,8 @@ export default function HomePage() {
   const habits = useHomeHabits();
   const done = useHomeDone();
   const completions = useHomeCompletions();
+  const habitLogs = useHomeHabitLogs();
+  const journal = useJournalEntries();
 
   const today = todayISO();
   const reviewOffset = tileWeekOffset(today);
@@ -122,7 +127,19 @@ export default function HomePage() {
 
   const habitsState = habitsToday(habits.data ?? [], (done.data ?? []).map((row) => row.habit_id), today);
   const habitsFraction = habitsState.total === 0 ? 0 : habitsState.done / habitsState.total;
+  const journalDone = (journal.data ?? []).some((entry) => entry.occurred_on === today);
+  const healthDone = metricRows.some((row) => row.day === today);
+  const todayTotal = habitsState.total + 2;
+  const todayDone = habitsState.done + Number(journalDone) + Number(healthDone);
+  const todayFraction = todayTotal === 0 ? 0 : todayDone / todayTotal;
   const goal = nearestGoal(goals.data ?? [], steps.data ?? [], today);
+  const nextAction = habitsState.done < habitsState.total
+    ? { href: '/doit/dashboard', label: `Отметить привычки · осталось ${habitsState.total - habitsState.done}` }
+    : !journalDone ? { href: '/journal', label: 'Сохранить мысль дня' }
+      : !healthDone ? { href: '/health', label: 'Добавить показатель здоровья' }
+        : goal ? { href: '/goals', label: `Продвинуть цель «${goal.title}»` }
+          : { href: '/journal', label: 'День собран — подвести итог' };
+  const insights = useMemo(() => weeklyInsights({ metrics: metricRows, journal: journal.data ?? [], workouts: workouts.data ?? [], habitLogs: habitLogs.data ?? [] }), [habitLogs.data, journal.data, metricRows, workouts.data]);
   const lastAchievement = latestAchievement(achievements.data ?? []);
   const level = completions.data ? levelInfo(xpFromCompletions(completions.data[0]?.count ?? 0)) : null;
 
@@ -154,6 +171,31 @@ export default function HomePage() {
 
         {hasError && (
           <p className="mb-4 rounded-2xl border border-red-300/60 bg-red-500/15 px-4 py-2 text-sm">Не удалось загрузить часть данных. Обновите страницу.</p>
+        )}
+
+        {!isLoading && (
+          <section className="h-glass h-rise mb-4 overflow-hidden p-4 sm:p-5" aria-labelledby="today-center-title">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="h-sub text-[10px] font-medium uppercase tracking-[0.14em]">Центр дня</p>
+                    <h2 id="today-center-title" className="mt-0.5 text-[18px] font-medium">Сегодня собрано {todayDone} из {todayTotal}</h2>
+                  </div>
+                  <span className="text-[24px] font-light">{Math.round(todayFraction * 100)}%</span>
+                </div>
+                <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--h-dim)]" role="progressbar" aria-valuenow={todayDone} aria-valuemin={0} aria-valuemax={todayTotal}>
+                  <div className="h-full rounded-full bg-[linear-gradient(90deg,var(--h-accent-2),var(--h-accent))] transition-[width] duration-500" style={{ width: `${todayFraction * 100}%` }} />
+                </div>
+                <div className="h-sub mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
+                  <span>Привычки {habitsState.done}/{habitsState.total}</span><span>Дневник {journalDone ? 'готов' : 'не заполнен'}</span><span>Здоровье {healthDone ? 'есть данные' : 'нет записи'}</span>
+                </div>
+              </div>
+              <Link href={nextAction.href} className="h-chip flex shrink-0 items-center justify-between gap-3 px-4 py-3 text-sm font-medium sm:max-w-[22rem]">
+                <span className="line-clamp-2">{nextAction.label}</span><ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            </div>
+          </section>
         )}
 
         {isLoading ? (
@@ -288,6 +330,19 @@ export default function HomePage() {
                     <p className="h-sub mt-1 text-[12px]">{[review.headline.detail, review.headline.weak].filter(Boolean).join(' ')}</p>
                   </div>
                   <span className="h-chip px-3 py-1.5 text-xs">Открыть итоги →</span>
+                </div>
+              </GlassCard>
+            )}
+
+            {insights.length > 0 && (
+              <GlassCard icon={Lightbulb} title="Личные наблюдения" period="последние недели" delay={350}>
+                <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+                  {insights.map((insight) => (
+                    <div key={insight.id} className="rounded-2xl border border-[var(--h-border)] bg-[var(--h-chip)] p-3">
+                      <p className="text-[13px] font-medium">{insight.title}</p>
+                      <p className="h-sub mt-1 text-[11px] leading-relaxed">{insight.detail}</p>
+                    </div>
+                  ))}
                 </div>
               </GlassCard>
             )}

@@ -1,6 +1,6 @@
 // Быстрый поиск и команды (⌘K): список действий и переходов, фильтр по тексту, адреса найденных записей.
 
-export type QuickKind = "meal" | "workout" | "sleep" | "practice";
+export type QuickKind = "journal" | "metric" | "habit" | "meal" | "workout" | "sleep" | "practice";
 
 export type PaletteEntry = {
   id: string;
@@ -12,6 +12,9 @@ export type PaletteEntry = {
 };
 
 export const PALETTE_ENTRIES: readonly PaletteEntry[] = [
+  { id: "add-journal", group: "add", label: "Записать мысль", keywords: "дневник мысль настроение рефлексия", action: { type: "quick", quick: "journal" } },
+  { id: "add-metric", group: "add", label: "Добавить показатель", keywords: "здоровье вес пульс давление шаги", action: { type: "quick", quick: "metric" } },
+  { id: "add-habit", group: "add", label: "Добавить привычку", keywords: "ритуал ежедневное действие", action: { type: "quick", quick: "habit" } },
   { id: "add-meal", group: "add", label: "Добавить еду", keywords: "еда питание калории завтрак обед ужин перекус", action: { type: "quick", quick: "meal" } },
   { id: "add-workout", group: "add", label: "Добавить тренировку", keywords: "спорт бег зал силовая йога", action: { type: "quick", quick: "workout" } },
   { id: "add-sleep", group: "add", label: "Записать сон", keywords: "спать ночь отдых", action: { type: "quick", quick: "sleep" } },

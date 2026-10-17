@@ -6,7 +6,7 @@ import { Dumbbell, Flame, Footprints, HeartPulse, Moon, MoonStar, Plus, Trash2, 
 import Modal from '@/components/ui/Modal';
 import { MealForm, MetricForm, SleepForm, WorkoutForm } from '@/components/health/HealthForms';
 import { AreaChart, Bars, Empty, GlassPanel, TickGauge } from '@/components/home/HomeWidgets';
-import { clearHealthCache, useHealthMetrics, useMeals, useWorkouts } from '@/hooks/useHealth';
+import { useHealthMetrics, useMeals, useWorkouts } from '@/hooks/useHealth';
 import { mealApi, workoutApi } from '@/lib/health';
 import { MEAL_TYPES, WORKOUT_KINDS, labelOf } from '@/lib/health-catalog';
 import {
@@ -77,18 +77,10 @@ export default function HealthPage() {
   const isLoading = metricsQuery.isLoading || mealsQuery.isLoading || workoutsQuery.isLoading;
   const hasError = metricsQuery.isError || mealsQuery.isError || workoutsQuery.isError;
 
-  function reload() {
-    clearHealthCache();
-    metricsQuery.refetch();
-    mealsQuery.refetch();
-    workoutsQuery.refetch();
-  }
-
   function removeEntry(api, id) {
     if (!window.confirm('Удалить запись?')) return;
     api
       .remove(id)
-      .then(reload)
       .catch((err) => console.error('Delete failed:', err));
   }
 
@@ -344,7 +336,6 @@ export default function HealthPage() {
             onCancel={() => setModal(null)}
             onSaved={() => {
               setModal(null);
-              reload();
             }}
           />
         )}
