@@ -173,6 +173,7 @@ export default function HealthPage() {
       ) : (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 2xl:grid-cols-6">
+            <Link href="/health/metrics/steps" className="block transition-transform active:scale-[0.99]">
             <GlassPanel icon={Footprints} title="Шаги" period="7 дней" delay={0}>
               {lastSteps ? (
                 <>
@@ -183,7 +184,9 @@ export default function HealthPage() {
                 <Empty>нет данных</Empty>
               )}
             </GlassPanel>
+            </Link>
 
+            <Link href="/health/metrics/sleep_hours" className="block transition-transform active:scale-[0.99]">
             <GlassPanel icon={MoonStar} title="Сон" period="7 дней" delay={50}>
               {sleepHours != null ? (
                 <>
@@ -195,7 +198,9 @@ export default function HealthPage() {
                 <AddHint onClick={() => setModal('sleep')}>Записать первый сон</AddHint>
               )}
             </GlassPanel>
+            </Link>
 
+            <Link href="/health/metrics/resting_hr" className="block transition-transform active:scale-[0.99]">
             <GlassPanel icon={HeartPulse} title="Пульс покоя" period="7 дней" delay={100}>
               {lastHeart ? (
                 <>
@@ -206,7 +211,9 @@ export default function HealthPage() {
                 <Empty>нет данных</Empty>
               )}
             </GlassPanel>
+            </Link>
 
+            <Link href="/health/metrics/recovery" className="block transition-transform active:scale-[0.99]">
             <GlassPanel icon={Zap} title="Восстановление" delay={150}>
               {recovery != null ? (
                 <div className="flex flex-col items-center">
@@ -216,7 +223,9 @@ export default function HealthPage() {
                 <Empty>нужны пульс покоя и ВСР за 5+ дней</Empty>
               )}
             </GlassPanel>
+            </Link>
 
+            <Link href="/health/metrics/strain" className="block transition-transform active:scale-[0.99]">
             <GlassPanel icon={Flame} title="Нагрузка" delay={200}>
               <Big>{strain}%</Big>
               <span className="mt-5 block h-1.5 overflow-hidden rounded-full bg-[var(--h-dim)]">
@@ -224,7 +233,9 @@ export default function HealthPage() {
               </span>
               <p className="h-sub mt-2 text-[11px]">{todayWorkouts.length > 0 ? 'за сегодня, примерно' : 'сегодня тренировок нет'}</p>
             </GlassPanel>
+            </Link>
 
+            <Link href="/health/metrics/bio_age" className="block transition-transform active:scale-[0.99]">
             <GlassPanel icon={CalendarClock} title="Биовозраст" delay={250}>
               {bioAge != null ? (
                 <>
@@ -235,6 +246,7 @@ export default function HealthPage() {
                 <AddHint onClick={() => setModal('metric')}>Внести вручную: «Показатель»</AddHint>
               )}
             </GlassPanel>
+            </Link>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
