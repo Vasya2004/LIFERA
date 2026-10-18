@@ -173,8 +173,8 @@ export default function HealthPage() {
       ) : (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 2xl:grid-cols-6">
-            <Link href="/health/metrics/steps" className="block transition-transform active:scale-[0.99]">
-            <GlassPanel icon={Footprints} title="Шаги" period="7 дней" delay={0}>
+            <Link href="/health/metrics/steps" className="block h-full transition-transform active:scale-[0.99]">
+            <GlassPanel className="h-full" icon={Footprints} title="Шаги" period="7 дней" delay={0}>
               {lastSteps ? (
                 <>
                   <Big unit={ageLabel(lastSteps.ageDays)}>{formatCount(lastSteps.value)}</Big>
@@ -186,8 +186,8 @@ export default function HealthPage() {
             </GlassPanel>
             </Link>
 
-            <Link href="/health/metrics/sleep_hours" className="block transition-transform active:scale-[0.99]">
-            <GlassPanel icon={MoonStar} title="Сон" period="7 дней" delay={50}>
+            <Link href="/health/metrics/sleep_hours" className="block h-full transition-transform active:scale-[0.99]">
+            <GlassPanel className="h-full" icon={MoonStar} title="Сон" period="7 дней" delay={50}>
               {sleepHours != null ? (
                 <>
                   <Big unit={relativeDay(sleepDay, today)}>{formatHours(sleepHours)}</Big>
@@ -200,8 +200,8 @@ export default function HealthPage() {
             </GlassPanel>
             </Link>
 
-            <Link href="/health/metrics/resting_hr" className="block transition-transform active:scale-[0.99]">
-            <GlassPanel icon={HeartPulse} title="Пульс покоя" period="7 дней" delay={100}>
+            <Link href="/health/metrics/resting_hr" className="block h-full transition-transform active:scale-[0.99]">
+            <GlassPanel className="h-full" icon={HeartPulse} title="Пульс покоя" period="7 дней" delay={100}>
               {lastHeart ? (
                 <>
                   <Big unit={`уд/мин · ${ageLabel(lastHeart.ageDays)}`}>{formatCount(Math.round(lastHeart.value))}</Big>
@@ -213,8 +213,8 @@ export default function HealthPage() {
             </GlassPanel>
             </Link>
 
-            <Link href="/health/metrics/recovery" className="block transition-transform active:scale-[0.99]">
-            <GlassPanel icon={Zap} title="Восстановление" delay={150}>
+            <Link href="/health/metrics/recovery" className="block h-full transition-transform active:scale-[0.99]">
+            <GlassPanel className="h-full" icon={Zap} title="Восстановление" delay={150}>
               {recovery != null ? (
                 <div className="flex flex-col items-center">
                   <TickGauge fraction={recovery / 100} value={`${recovery}%`} caption="примерно" />
@@ -225,8 +225,8 @@ export default function HealthPage() {
             </GlassPanel>
             </Link>
 
-            <Link href="/health/metrics/strain" className="block transition-transform active:scale-[0.99]">
-            <GlassPanel icon={Flame} title="Нагрузка" delay={200}>
+            <Link href="/health/metrics/strain" className="block h-full transition-transform active:scale-[0.99]">
+            <GlassPanel className="h-full" icon={Flame} title="Нагрузка" delay={200}>
               <Big>{strain}%</Big>
               <span className="mt-5 block h-1.5 overflow-hidden rounded-full bg-[var(--h-dim)]">
                 <span className="block h-full rounded-full" style={{ width: `${Math.min(strain, 100)}%`, background: 'linear-gradient(90deg, var(--h-accent-2), var(--h-accent))' }} />
@@ -235,8 +235,8 @@ export default function HealthPage() {
             </GlassPanel>
             </Link>
 
-            <Link href="/health/metrics/bio_age" className="block transition-transform active:scale-[0.99]">
-            <GlassPanel icon={CalendarClock} title="Биовозраст" delay={250}>
+            <Link href="/health/metrics/bio_age" className="block h-full transition-transform active:scale-[0.99]">
+            <GlassPanel className="h-full" icon={CalendarClock} title="Биовозраст" delay={250}>
               {bioAge != null ? (
                 <>
                   <Big unit="лет">{String(bioAge).replace('.', ',')}</Big>
