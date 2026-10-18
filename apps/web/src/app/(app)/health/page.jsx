@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Brain, Dumbbell, Flame, Footprints, HeartPulse, Moon, MoonStar, Trash2, Utensils, Zap, CalendarClock } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
-import { MealForm, MetricForm, MindfulnessPracticeForm, SleepForm, WorkoutForm } from '@/components/health/HealthForms';
+import { MealForm, MetricForm, SleepForm, WorkoutForm } from '@/components/health/HealthForms';
 import HealthPageSkeleton from '@/components/health/HealthPageSkeleton';
 import { AreaChart, Bars, Empty, GlassCard, GlassPanel, TickGauge } from '@/components/home/HomeWidgets';
 import { useHealthMetrics, useMeals, useWorkouts } from '@/hooks/useHealth';
@@ -29,14 +29,13 @@ const MODALS = {
   meal: { title: 'Добавить еду', Form: MealForm },
   workout: { title: 'Добавить тренировку', Form: WorkoutForm },
   metric: { title: 'Добавить показатель', Form: MetricForm },
-  mindfulness: { title: 'Ментальное здоровье', Form: MindfulnessPracticeForm },
 };
 
 const ACTIONS = [
-  ['sleep', 'Сон', Moon],
-  ['meal', 'Еда', Utensils],
-  ['workout', 'Тренировка', Dumbbell],
-  ['mindfulness', 'Практика', Brain],
+  ['Сон', Moon, '/health/sleep'],
+  ['Еда', Utensils, '/health/nutrition'],
+  ['Тренировки', Dumbbell, '/health/workouts'],
+  ['Стресс', Brain, '/health/stress'],
 ];
 
 function weekdayLabel(day) {
@@ -155,11 +154,11 @@ export default function HealthPage() {
           <Link href="/health/metrics" className="h-chip px-4 py-2 text-sm font-medium transition-transform active:scale-95">
             Все показатели
           </Link>
-          {ACTIONS.map(([key, label, Icon]) => (
-            <button key={key} type="button" onClick={() => setModal(key)} className="h-chip px-4 py-2 text-sm font-medium transition-transform active:scale-95">
+          {ACTIONS.map(([label, Icon, href]) => (
+            <Link key={label} href={href} className="h-chip px-4 py-2 text-sm font-medium transition-transform active:scale-95">
               <Icon size={15} />
               {label}
-            </button>
+            </Link>
           ))}
         </div>
       </header>
@@ -343,7 +342,7 @@ export default function HealthPage() {
             )}
           </GlassPanel>
 
-          <GlassCard icon={Brain} title="Ментальное здоровье" period="7 дней" href="/health/mind" delay={300}>
+          <GlassCard icon={Brain} title="Стресс" period="7 дней" href="/health/stress" delay={300}>
             {mindfulnessToday > 0 || stressToday != null ? (
               <>
                 <Big unit={mindfulnessToday > 0 ? 'мин практики' : ''}>{mindfulnessToday > 0 ? mindfulnessToday : `уровень ${stressToday}`}</Big>
