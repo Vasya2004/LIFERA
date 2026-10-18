@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getActiveOfflineUser, listMutations, offlineEvents, setActiveOfflineUser, setMeta } from "@/lib/offline/idb";
 import { flushMutations, readLastSyncedAt } from "@/lib/offline/sync";
@@ -14,6 +14,7 @@ const OfflineContext = createContext<OfflineContextValue>({ ...INITIAL, queue: [
 export function OfflineProvider({ userId, children }: { userId: string | null; children: ReactNode }) {
   const [state, setState] = useState<SyncState>(() => ({ ...INITIAL, online: typeof navigator === "undefined" ? true : navigator.onLine }));
   const [queue, setQueue] = useState<OfflineMutation[]>([]);
+  const syncInFlight = useRef<Promise<void> | null>(null);
 
   const refresh = useCallback(async () => {
     if (!userId) return;
@@ -35,15 +36,34 @@ export function OfflineProvider({ userId, children }: { userId: string | null; c
 
   const retry = useCallback(async () => {
     if (!userId || !navigator.onLine) return;
-    setState((current) => ({ ...current, phase: "syncing", error: null }));
-    try {
-      await flushMutations(createClient(), userId, true);
-      const lastSyncedAt = await readLastSyncedAt(userId);
-      setState((current) => ({ ...current, lastSyncedAt }));
-    } catch (error) {
-      setState((current) => ({ ...current, phase: "error", error: error instanceof Error ? error.message : "Не удалось синхронизировать изменения." }));
-    }
-    await refresh();
+    // Несколько сигналов (возврат из фона, очередь, service worker) часто приходят
+    // одновременно. Им нужна одна попытка синхронизации, а не серия мигающих плашек.
+    if (syncInFlight.current) return syncInFlight.current;
+
+    const attempt = (async () => {
+      const queued = await listMutations(userId);
+      // Не показываем «Синхронизацию» без данных для отправки: это обычный старт
+      // приложения, а не действие, которое должно быть заметно пользователю.
+      if (queued.length === 0) {
+        await refresh();
+        return;
+      }
+
+      setState((current) => ({ ...current, phase: "syncing", error: null }));
+      try {
+        await flushMutations(createClient(), userId, true);
+        const lastSyncedAt = await readLastSyncedAt(userId);
+        setState((current) => ({ ...current, lastSyncedAt }));
+      } catch (error) {
+        setState((current) => ({ ...current, phase: "error", error: error instanceof Error ? error.message : "Не удалось синхронизировать изменения." }));
+      }
+      await refresh();
+    })().finally(() => {
+      syncInFlight.current = null;
+    });
+
+    syncInFlight.current = attempt;
+    return attempt;
   }, [refresh, userId]);
 
   useEffect(() => {
