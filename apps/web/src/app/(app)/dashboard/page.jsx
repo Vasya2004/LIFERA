@@ -267,7 +267,7 @@ export default function HomePage() {
                 </div>
               </GlassCard>
 
-              <GlassCard icon={Brain} title="Практика навыков" period={isToday ? 'сегодня' : periodCaption(period)} href="/skills" className="sm:col-span-1 lg:col-span-3" delay={300}>
+              <GlassCard icon={Brain} title="Навыки" period={isToday ? 'сегодня' : periodCaption(period)} href="/skills" className="sm:col-span-1 lg:col-span-3" delay={300}>
                 <div className="text-center">
                   {practiceMinutes > 0 ? (
                     <p className="h-accent text-[34px] font-light leading-none">{formatSpan(practiceMinutes)}</p>
@@ -380,7 +380,7 @@ export default function HomePage() {
                 )}
               </GlassCard>
 
-              <GlassCard icon={Target} title="Ближайшая цель" href="/goals" delay={420}>
+              <GlassCard icon={Target} title="Цели" href="/goals" delay={420}>
                 {goal ? (
                   <>
                     <p className="truncate text-[17px]">{goal.title}</p>
@@ -396,7 +396,7 @@ export default function HomePage() {
                 )}
               </GlassCard>
 
-              <GlassCard icon={Trophy} title="Последнее достижение" href="/achievements" delay={480}>
+              <GlassCard icon={Trophy} title="Достижения" href="/achievements" delay={480}>
                 {lastAchievement ? (
                   <p className="line-clamp-2 text-[17px] leading-snug">{lastAchievement.title}</p>
                 ) : (
