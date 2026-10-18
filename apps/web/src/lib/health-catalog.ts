@@ -10,6 +10,8 @@ export const METRICS: MetricDef[] = [
   { key: "water_ml", label: "Вода", unit: "мл", step: "50" },
   { key: "caffeine_mg", label: "Кофеин", unit: "мг", step: "10" },
   { key: "bio_age", label: "Биологический возраст", unit: "лет", step: "0.1" },
+  { key: "stress_level", label: "Уровень напряжения", unit: "из 5", step: "1" },
+  { key: "mindfulness_minutes", label: "Практики осознанности", unit: "мин", step: "1" },
 ];
 
 export const MEAL_TYPES: { key: string; label: string }[] = [
