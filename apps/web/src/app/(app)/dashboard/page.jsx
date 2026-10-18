@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { Brain, CalendarRange, Footprints, Heart, HeartPulse, Lightbulb, ListChecks, MoonStar, Target, Trophy, Wallet, Zap } from 'lucide-react';
 import HomePortrait from '@/components/home/HomePortrait';
+import HomeDashboardSkeleton from '@/components/home/HomeDashboardSkeleton';
 import { useWeeklyReview } from '@/hooks/useWeekly';
 import { tileWeekOffset, weekLabel } from '@/lib/weekly';
 import { Bars, AreaChart, CountUp, Empty, GlassCard, HeartLine, TickGauge, Waveform, Waves } from '@/components/home/HomeWidgets';
@@ -162,7 +163,7 @@ export default function HomePage() {
         )}
 
         {isLoading ? (
-          <p className="h-sub text-sm">Загрузка…</p>
+          <HomeDashboardSkeleton />
         ) : (
           <div className="space-y-4">
             <div className="grid gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] 2xl:grid-cols-[20rem_minmax(0,1fr)]">

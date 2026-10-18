@@ -76,6 +76,39 @@ select {
   font: inherit;
 }
 
+.home-skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--h-text) 7%, transparent);
+}
+
+.home-skeleton-shimmer::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  transform: translateX(-115%);
+  background: linear-gradient(
+    100deg,
+    transparent 12%,
+    color-mix(in srgb, var(--h-accent) 11%, var(--h-text) 5%) 46%,
+    color-mix(in srgb, white 18%, transparent) 52%,
+    transparent 88%
+  );
+  animation: home-skeleton-sweep 1.65s ease-in-out infinite;
+}
+
+@keyframes home-skeleton-sweep {
+  to {
+    transform: translateX(115%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-skeleton-shimmer::after {
+    display: none;
+  }
+}
+
 /* В слое base, чтобы утилиты вроде [scrollbar-width:none] могли это переопределить */
 @layer base {
   * {
