@@ -68,7 +68,8 @@ export default function AllMetricsPage() {
                 <h2 className="mb-3 px-1 text-lg font-medium">{group.label}</h2>
                 <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-4">
                   {items.map((s, index) => (
-                    <GlassPanel key={s.def.key} icon={HeartPulse} title={s.def.label} period={s.latest ? dayLabel(s.latest.day) : undefined} delay={Math.min(index, 8) * 40}>
+                    <Link key={s.def.key} href={`/health/metrics/${s.def.key}`} className="block transition-transform active:scale-[0.99]">
+                    <GlassPanel icon={HeartPulse} title={s.def.label} period={s.latest ? dayLabel(s.latest.day) : undefined} delay={Math.min(index, 8) * 40}>
                       {s.latest ? (
                         <>
                           <p className="text-[28px] font-light leading-none">
@@ -82,6 +83,7 @@ export default function AllMetricsPage() {
                         <Empty />
                       )}
                     </GlassPanel>
+                    </Link>
                   ))}
                 </div>
               </section>
