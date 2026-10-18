@@ -33,14 +33,14 @@ function PeriodSwitch({ period, onChange }) {
 /** Портрет на главной: компактное фото со стеклянными плашками уровня и периода. */
 export default function HomePortrait({ name, level, period, onPeriod }) {
   return (
-    <section className="h-glass h-rise h-portrait relative min-h-[15rem] overflow-hidden !p-0 lg:min-h-0">
+    <section className="h-glass h-rise h-portrait relative min-h-[13rem] overflow-hidden !p-0 sm:min-h-[14rem] lg:min-h-0">
       <Image
         src="/home/portrait.jpg"
         alt={name ? `Фото: ${name}` : 'Фото профиля'}
         fill
         priority
         sizes="(min-width: 1536px) 20rem, (min-width: 1024px) 17rem, 100vw"
-        className="h-zoom object-cover object-[50%_12%]"
+        className="h-zoom object-cover object-[50%_8%]"
       />
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(14,8,4,0.72)_0%,rgba(14,8,4,0.18)_38%,transparent_60%)]" />
       <div className="h-portrait-wash pointer-events-none absolute inset-y-0" aria-hidden="true" />
