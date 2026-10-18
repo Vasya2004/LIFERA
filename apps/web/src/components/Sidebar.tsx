@@ -11,7 +11,6 @@ import {
   Home,
   Library,
   ListChecks,
-  LogOut,
   NotebookPen,
   PanelLeft,
   Settings,
@@ -21,7 +20,6 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
-import LogoutForm from "@/components/offline/LogoutForm";
 import { useSidebarCollapsed } from "@/hooks/useSidebarCollapsed";
 import { applyOrder, placeNewSection } from "@/lib/sidebar-order";
 import { groupSections } from "@/lib/sidebar-groups";
@@ -246,47 +244,33 @@ export default function Sidebar({ sectionOrder, userName }: { sectionOrder?: unk
         ))}
       </nav>
 
-      {/* Низ: профиль, настройки, выход */}
+      {/* Низ: профиль и настройки. Выход из аккаунта находится внутри настроек. */}
       <div className={`pb-3 ${collapsed ? "flex flex-col items-center gap-1.5 px-2" : "px-3"}`}>
         {collapsed ? (
-          <>
-            <Link
-              href="/settings"
-              aria-label="Настройки"
-              className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-colors ${pathname.startsWith("/settings") ? ACTIVE : IDLE}`}
-            >
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--h-pill-bg)] text-xs font-medium text-[var(--h-pill-text)]">{initial}</span>
-            </Link>
-            <LogoutForm>
-              <button type="submit" aria-label="Выйти" className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-colors ${IDLE}`}>
-                <LogOut size={22} />
-              </button>
-            </LogoutForm>
-          </>
+          <Link
+            href="/settings"
+            aria-label="Настройки"
+            className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-colors ${pathname.startsWith("/settings") ? ACTIVE : IDLE}`}
+          >
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--h-pill-bg)] text-xs font-medium text-[var(--h-pill-text)]">{initial}</span>
+          </Link>
         ) : (
-          <div className="flex items-center gap-1">
-            <Link
-              href="/settings"
-              aria-current={pathname.startsWith("/settings") ? "page" : undefined}
-              className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-2xl px-2.5 py-2 transition-colors ${pathname.startsWith("/settings") ? ACTIVE : IDLE}`}
+          <Link
+            href="/settings"
+            aria-current={pathname.startsWith("/settings") ? "page" : undefined}
+            className={`flex min-w-0 items-center gap-2.5 rounded-2xl px-2.5 py-2 transition-colors ${pathname.startsWith("/settings") ? ACTIVE : IDLE}`}
+          >
+            <span
+              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-medium ${
+                pathname.startsWith("/settings") ? "bg-[var(--h-pill-text)] text-[var(--h-pill-bg)]" : "bg-[var(--h-pill-bg)] text-[var(--h-pill-text)]"
+              }`}
+              aria-hidden="true"
             >
-              <span
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-medium ${
-                  pathname.startsWith("/settings") ? "bg-[var(--h-pill-text)] text-[var(--h-pill-bg)]" : "bg-[var(--h-pill-bg)] text-[var(--h-pill-text)]"
-                }`}
-                aria-hidden="true"
-              >
-                {initial}
-              </span>
-              <span className="truncate text-[15px] font-medium">{userName || "Настройки"}</span>
-              <Settings size={17} className="ml-auto shrink-0 opacity-60" aria-hidden="true" />
-            </Link>
-            <LogoutForm>
-              <button type="submit" title="Выйти" aria-label="Выйти" className={`flex h-10 w-10 items-center justify-center rounded-2xl transition-colors ${IDLE}`}>
-                <LogOut size={20} />
-              </button>
-            </LogoutForm>
-          </div>
+              {initial}
+            </span>
+            <span className="truncate text-[15px] font-medium">{userName || "Настройки"}</span>
+            <Settings size={17} className="ml-auto shrink-0 opacity-60" aria-hidden="true" />
+          </Link>
         )}
       </div>
     </aside>

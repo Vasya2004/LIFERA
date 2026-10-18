@@ -4,8 +4,10 @@ import ProfileSettings from "@/components/ProfileSettings";
 import SidebarOrderSettings from "@/components/SidebarOrderSettings";
 import SoundSettings from "@/components/SoundSettings";
 import AppleHealthSettings from "@/components/AppleHealthSettings";
+import LogoutForm from "@/components/offline/LogoutForm";
 import { characterName } from "@/lib/character";
 import { createClient } from "@/lib/supabase/server";
+import { LogOut } from "lucide-react";
 
 export default async function SettingsPage() {
   const supabase = await createClient();
@@ -30,7 +32,22 @@ export default async function SettingsPage() {
           <SoundSettings />
           <SidebarOrderSettings />
         </div>
-        <AiAccessSettings />
+        <div className="flex flex-col gap-4">
+          <AiAccessSettings />
+          <section className="h-glass p-5 sm:p-6" aria-labelledby="account-actions-title">
+            <h2 id="account-actions-title" className="text-lg font-medium">Аккаунт</h2>
+            <p className="h-sub mt-1 text-sm">Завершить текущий сеанс LIFERA на этом устройстве.</p>
+            <LogoutForm>
+              <button
+                type="submit"
+                className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-[var(--h-border)] bg-[var(--h-chip)] px-4 py-2.5 text-sm font-medium text-[var(--h-danger)] transition-[background-color,transform] hover:bg-[var(--h-raise)] active:scale-[0.985]"
+              >
+                <LogOut size={17} aria-hidden="true" />
+                Выйти из аккаунта
+              </button>
+            </LogoutForm>
+          </section>
+        </div>
       </div>
     </div>
   );
