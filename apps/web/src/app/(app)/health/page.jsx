@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Dumbbell, Flame, Footprints, HeartPulse, Moon, MoonStar, Plus, Trash2, Utensils, Zap, CalendarClock } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
 import { MealForm, MetricForm, SleepForm, WorkoutForm } from '@/components/health/HealthForms';
+import HealthPageSkeleton from '@/components/health/HealthPageSkeleton';
 import { AreaChart, Bars, Empty, GlassPanel, TickGauge } from '@/components/home/HomeWidgets';
 import { useHealthMetrics, useMeals, useWorkouts } from '@/hooks/useHealth';
 import { mealApi, workoutApi } from '@/lib/health';
@@ -166,7 +167,7 @@ export default function HealthPage() {
       )}
 
       {isLoading ? (
-        <p className="h-sub text-sm">Загрузка…</p>
+        <HealthPageSkeleton />
       ) : (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 2xl:grid-cols-6">
