@@ -5,6 +5,7 @@ import { activityApi, mediaApi, thingApi, travelApi } from '@/lib/entries';
 import {
   clearCachedByPrefix,
   getCached,
+  hydrateArchive,
   isFresh,
   loadArchive,
   setCached,
@@ -38,42 +39,56 @@ export function useArchiveList(cacheKey, loader) {
   useEffect(() => {
     const id = ++requestId.current;
     let cancelled = false;
-    const hasCache = getCached(cacheKey) != null;
-    // свежие данные уже на экране: лишний запрос только занял бы сеть и вызвал перерисовку
-    if (hasCache && version === 0 && isFresh(cacheKey, FRESH_MS)) return undefined;
+    let timeout;
 
-    const timeout = window.setTimeout(() => {
+    async function load() {
+      // OfflineProvider sets the active user in its effect. A microtask lets it
+      // happen before IndexedDB chooses the per-user snapshot on cold launch.
+      await Promise.resolve();
+      const hydrated = await hydrateArchive(cacheKey);
       if (cancelled || id !== requestId.current) return;
-      if (getCached(cacheKey) == null) {
-        setError(new Error('Превышено время ожидания ответа от сервера'));
-        setDataState([]);
-      }
-    }, 8000);
+      if (Array.isArray(hydrated)) setDataState(hydrated);
 
-    loadArchive(cacheKey, loader, { force: version > 0 || hasCache })
-      .then((rows) => {
+      const hasCache = getCached(cacheKey) != null;
+      // Fresh in-memory data is already visible: do not spend the first tab
+      // switch on an identical request.
+      if (hasCache && version === 0 && isFresh(cacheKey, FRESH_MS)) return;
+
+      timeout = window.setTimeout(() => {
         if (cancelled || id !== requestId.current) return;
-        window.clearTimeout(timeout);
-        setDataState(rows);
-        setError(null);
-      })
-      .catch((err) => {
-        if (cancelled || id !== requestId.current) return;
-        window.clearTimeout(timeout);
-        console.error('Archive load failed:', err);
-        // Keep cached data on background refresh failure.
-        const cached = getCached(cacheKey);
-        if (cached == null) {
-          setError(err instanceof Error ? err : new Error('Не удалось загрузить данные'));
+        if (getCached(cacheKey) == null) {
+          setError(new Error('Превышено время ожидания ответа от сервера'));
           setDataState([]);
-        } else {
-          setDataState(cached);
         }
-      });
+      }, 8000);
+
+      loadArchive(cacheKey, loader, { force: version > 0 })
+        .then((rows) => {
+          if (cancelled || id !== requestId.current) return;
+          window.clearTimeout(timeout);
+          setDataState(rows);
+          setError(null);
+        })
+        .catch((err) => {
+          if (cancelled || id !== requestId.current) return;
+          window.clearTimeout(timeout);
+          console.error('Archive load failed:', err);
+          // Keep cached data on background refresh failure.
+          const cached = getCached(cacheKey);
+          if (cached == null) {
+            setError(err instanceof Error ? err : new Error('Не удалось загрузить данные'));
+            setDataState([]);
+          } else {
+            setDataState(cached);
+          }
+        });
+    }
+
+    void load();
 
     return () => {
       cancelled = true;
-      window.clearTimeout(timeout);
+      if (timeout) window.clearTimeout(timeout);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cacheKey, version]);
