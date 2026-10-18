@@ -2,11 +2,11 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Dumbbell, Flame, Footprints, HeartPulse, Moon, MoonStar, Plus, Trash2, Utensils, Zap, CalendarClock } from 'lucide-react';
+import { Brain, Dumbbell, Flame, Footprints, HeartPulse, Moon, MoonStar, Plus, Trash2, Utensils, Zap, CalendarClock } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
-import { MealForm, MetricForm, SleepForm, WorkoutForm } from '@/components/health/HealthForms';
+import { MealForm, MetricForm, MindfulnessPracticeForm, SleepForm, WorkoutForm } from '@/components/health/HealthForms';
 import HealthPageSkeleton from '@/components/health/HealthPageSkeleton';
-import { AreaChart, Bars, Empty, GlassPanel, TickGauge } from '@/components/home/HomeWidgets';
+import { AreaChart, Bars, Empty, GlassCard, GlassPanel, TickGauge } from '@/components/home/HomeWidgets';
 import { useHealthMetrics, useMeals, useWorkouts } from '@/hooks/useHealth';
 import { mealApi, workoutApi } from '@/lib/health';
 import { MEAL_TYPES, WORKOUT_KINDS, labelOf } from '@/lib/health-catalog';
@@ -29,6 +29,7 @@ const MODALS = {
   meal: { title: 'Добавить еду', Form: MealForm },
   workout: { title: 'Добавить тренировку', Form: WorkoutForm },
   metric: { title: 'Добавить показатель', Form: MetricForm },
+  mindfulness: { title: 'Ментальное здоровье', Form: MindfulnessPracticeForm },
 };
 
 const ACTIONS = [
@@ -36,6 +37,7 @@ const ACTIONS = [
   ['meal', 'Еда', Utensils],
   ['workout', 'Тренировка', Dumbbell],
   ['metric', 'Показатель', Plus],
+  ['mindfulness', 'Практика', Brain],
 ];
 
 function weekdayLabel(day) {
@@ -120,6 +122,10 @@ export default function HealthPage() {
 
   const bioDay = lastDay(bioAgeByDay);
   const bioAge = bioDay ? bioAgeByDay.get(bioDay) : null;
+  const mindfulnessByDay = dailySeries(metrics, 'mindfulness_minutes');
+  const stressByDay = dailySeries(metrics, 'stress_level');
+  const mindfulnessToday = mindfulnessByDay.get(today) ?? 0;
+  const stressToday = stressByDay.get(today) ?? null;
 
   const stepsWeek = recentSeries(metrics, 'steps', today, 7);
   const sleepWeekSeries = recentSeries(metrics, 'sleep_hours', today, 7);
@@ -328,6 +334,17 @@ export default function HealthPage() {
               </ul>
             )}
           </GlassPanel>
+
+          <GlassCard icon={Brain} title="Ментальное здоровье" period="7 дней" href="/health/mind" delay={300}>
+            {mindfulnessToday > 0 || stressToday != null ? (
+              <>
+                <Big unit={mindfulnessToday > 0 ? 'мин практики' : ''}>{mindfulnessToday > 0 ? mindfulnessToday : `уровень ${stressToday}`}</Big>
+                <p className="h-sub mt-3 text-[11px]">{stressToday != null ? `напряжение ${stressToday} из 5` : 'Добавьте короткую практику'}</p>
+              </>
+            ) : (
+              <Empty>Медитации, дыхание и ежедневное самочувствие</Empty>
+            )}
+          </GlassCard>
         </div>
       )}
 
@@ -335,6 +352,8 @@ export default function HealthPage() {
         {ActiveForm && (
           <ActiveForm
             onCancel={() => setModal(null)}
+            existingMinutes={mindfulnessToday}
+            existingStress={stressToday}
             onSaved={() => {
               setModal(null);
             }}

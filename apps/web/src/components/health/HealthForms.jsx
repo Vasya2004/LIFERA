@@ -135,6 +135,70 @@ export function SleepForm({ onSaved, onCancel }) {
   );
 }
 
+export function MindfulnessPracticeForm({ onSaved, onCancel, existingMinutes = 0, existingStress = null, suggestedKind = 'Медитация' }) {
+  const [day, setDay] = useState(todayISO());
+  const [minutes, setMinutes] = useState('');
+  const [stress, setStress] = useState(existingStress == null ? '' : String(existingStress));
+  const [kind, setKind] = useState(suggestedKind);
+
+  const { error, saving, submit } = useSubmit(async () => {
+    const practiceMinutes = num(minutes);
+    const stressLevel = num(stress);
+    if ((practiceMinutes == null || practiceMinutes <= 0) && stressLevel == null) {
+      return 'Добавьте длительность практики или отметьте своё состояние';
+    }
+    if (practiceMinutes != null && (practiceMinutes <= 0 || practiceMinutes > 240)) {
+      return 'Длительность практики — от 1 до 240 минут';
+    }
+    if (stressLevel != null && (!Number.isInteger(stressLevel) || stressLevel < 1 || stressLevel > 5)) {
+      return 'Уровень напряжения — целое число от 1 до 5';
+    }
+    const jobs = [];
+    if (practiceMinutes != null) {
+      const accumulatedMinutes = day === todayISO() ? Number(existingMinutes) : 0;
+      jobs.push(metricApi.save({
+        day,
+        metric: 'mindfulness_minutes',
+        value: accumulatedMinutes + practiceMinutes,
+        unit: 'мин',
+        note: kind,
+      }));
+    }
+    if (stressLevel != null) jobs.push(metricApi.save({ day, metric: 'stress_level', value: stressLevel, unit: 'из 5' }));
+    await Promise.all(jobs);
+    return null;
+  }, onSaved);
+
+  return (
+    <FormShell onSubmit={submit} onCancel={onCancel} error={error} saving={saving}>
+      <Field label="Дата">
+        <input type="date" value={day} onChange={(event) => setDay(event.target.value)} className={INPUT} />
+      </Field>
+      <Field label="Практика">
+        <select value={kind} onChange={(event) => setKind(event.target.value)} className={INPUT}>
+          <option>Медитация</option>
+          <option>Дыхательная практика</option>
+          <option>Прогулка без телефона</option>
+          <option>Свободная практика</option>
+        </select>
+      </Field>
+      <Field label="Сколько минут уделили себе">
+        <NumberInput value={minutes} onChange={setMinutes} step="1" placeholder="10" />
+      </Field>
+      <Field label="Насколько сейчас напряжённо — от 1 до 5">
+        <select value={stress} onChange={(event) => setStress(event.target.value)} className={INPUT}>
+          <option value="">Не отмечать</option>
+          <option value="1">1 — спокойно</option>
+          <option value="2">2 — легко</option>
+          <option value="3">3 — заметно</option>
+          <option value="4">4 — напряжённо</option>
+          <option value="5">5 — очень напряжённо</option>
+        </select>
+      </Field>
+    </FormShell>
+  );
+}
+
 export function MealForm({ onSaved, onCancel }) {
   const [form, setForm] = useState({
     eaten_on: todayISO(),

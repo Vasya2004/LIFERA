@@ -72,7 +72,7 @@ export const metricApi = {
     for (let from = 0; ; from += PAGE) {
       const { data, error } = await client
         .from('health_metrics')
-        .select('id, day, metric, value, unit, source')
+        .select('id, day, metric, value, unit, source, note')
         .gte('day', fromDay)
         .order('day', { ascending: true })
         .order('id', { ascending: true })
@@ -85,10 +85,10 @@ export const metricApi = {
   },
 
   /** Записывает показатель за день; повторная запись за тот же день заменяет значение. */
-  async save({ day, metric, value, unit }) {
+  async save({ day, metric, value, unit, note }) {
     const client = requireClient();
     const userId = await localSessionUserId(client);
-    const row = { user_id: userId, day, metric, value, unit: unit || null, source: 'app' };
+    const row = { user_id: userId, day, metric, value, unit: unit || null, note: note || null, source: 'app' };
     await executeOrQueue(
       { userId, table: 'health_metrics', operation: 'upsert', recordId: `${day}:${metric}:app`, payload: row, dedupeKey: `health:${day}:${metric}:app`, onConflict: 'user_id,day,metric,source' },
       async () => { const { error } = await client.from('health_metrics').upsert(row, { onConflict: 'user_id,day,metric,source' }); await assertNoError(error); },
