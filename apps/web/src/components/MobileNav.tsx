@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Home, LayoutGrid, LogOut, Plus, Settings, X } from "lucide-react";
+import { Home, LayoutGrid, Settings, X } from "lucide-react";
 import { SECTIONS } from "@/components/Sidebar";
-import LogoutForm from "@/components/offline/LogoutForm";
 import { haptic } from "@/lib/native";
 import { applyOrder, placeNewSection } from "@/lib/sidebar-order";
 
@@ -56,11 +55,6 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
     setOpen(!open);
   }
 
-  function quickAdd() {
-    setOpen(false);
-    window.dispatchEvent(new CustomEvent("lifera:quick-add", { detail: { quick: "menu" } }));
-  }
-
   return (
     <div className="md:hidden">
       {/* Затемнение за островом: нажатие закрывает */}
@@ -99,38 +93,12 @@ export default function MobileNav({ sectionOrder }: { sectionOrder?: unknown }) 
                   );
                 })}
                 <li className="mob-tile" style={{ ["--i" as string]: more.length }}>
-                  <Link href="/areas" onClick={tap} className={TILE}>
-                    <span className={ICON_BUBBLE}>
-                      <LayoutGrid size={24} strokeWidth={1.7} />
-                    </span>
-                    Области
-                  </Link>
-                </li>
-                <li className="mob-tile" style={{ ["--i" as string]: more.length + 1 }}>
-                  <button type="button" onClick={quickAdd} className={`${TILE} w-full`}>
-                    <span className={ICON_BUBBLE}>
-                      <Plus size={24} strokeWidth={1.7} />
-                    </span>
-                    Быстрая запись
-                  </button>
-                </li>
-                <li className="mob-tile" style={{ ["--i" as string]: more.length + 2 }}>
                   <Link href="/settings" onClick={tap} className={TILE}>
                     <span className={ICON_BUBBLE}>
                       <Settings size={24} strokeWidth={1.7} />
                     </span>
                     Настройки
                   </Link>
-                </li>
-                <li className="mob-tile" style={{ ["--i" as string]: more.length + 3 }}>
-                  <LogoutForm>
-                    <button type="submit" className={`${TILE} w-full text-[var(--h-sub)]`}>
-                      <span className={ICON_BUBBLE}>
-                        <LogOut size={24} strokeWidth={1.7} />
-                      </span>
-                      Выйти
-                    </button>
-                  </LogoutForm>
                 </li>
               </ul>
             </div>
