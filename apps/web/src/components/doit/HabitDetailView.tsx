@@ -237,7 +237,7 @@ export default function HabitDetailView({
   }
 
   return (
-    <div className="home-content mx-auto w-full max-w-[76rem] px-5 pb-12 pt-5 sm:px-8 lg:px-10">
+    <div className="home-content mx-auto w-full max-w-[120rem] px-5 pb-12 pt-5 sm:px-8 lg:px-10 2xl:px-12">
       <div className="mb-4 flex items-center justify-between gap-3">
         <Link href="/doit/dashboard" className="h-chip flex h-10 items-center gap-1.5 px-3 text-sm font-medium" aria-label="Назад к привычкам">
           <ArrowLeft size={17} /> Привычки
