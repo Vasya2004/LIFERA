@@ -27,7 +27,9 @@ export function isHomePath(pathname: string): boolean {
 
 /** Страницы, которые сами управляют своим контейнером (стеклянные рисуют и фон, и сетку сами). */
 export function managesOwnFrame(pathname: string): boolean {
-  return isHomePath(pathname);
+  // Детальная статистика привычки уже рисует собственный широкий контейнер.
+  // Общий PageFrame здесь дал бы второй набор отступов и визуально сужал страницу.
+  return isHomePath(pathname) || inSection(pathname, "/doit/habits");
 }
 
 /**
