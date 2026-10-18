@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Brain, Dumbbell, Flame, Footprints, HeartPulse, Moon, MoonStar, Plus, Trash2, Utensils, Zap, CalendarClock } from 'lucide-react';
+import { Brain, Dumbbell, Flame, Footprints, HeartPulse, Moon, MoonStar, Trash2, Utensils, Zap, CalendarClock } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
 import { MealForm, MetricForm, MindfulnessPracticeForm, SleepForm, WorkoutForm } from '@/components/health/HealthForms';
 import HealthPageSkeleton from '@/components/health/HealthPageSkeleton';
@@ -36,7 +36,6 @@ const ACTIONS = [
   ['sleep', 'Сон', Moon],
   ['meal', 'Еда', Utensils],
   ['workout', 'Тренировка', Dumbbell],
-  ['metric', 'Показатель', Plus],
   ['mindfulness', 'Практика', Brain],
 ];
 
