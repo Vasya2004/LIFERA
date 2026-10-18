@@ -158,7 +158,7 @@ export function Waveform({ values }: { values: number[] }) {
 export function TickGauge({ fraction, value, caption }: { fraction: number; value: string; caption: string }) {
   const ticks = gaugeTicks(36, fraction, 90, 88, 76, 64);
   return (
-    <div className="relative w-full max-w-[220px]">
+    <div className="relative w-full max-w-[220px] pb-11">
       <svg viewBox="0 0 180 96" className="w-full" role="img" aria-label={`${value}, ${caption}`}>
         {ticks.map((t, i) => (
           <line
@@ -175,7 +175,7 @@ export function TickGauge({ fraction, value, caption }: { fraction: number; valu
           />
         ))}
       </svg>
-      <div className="absolute inset-x-0 bottom-1 text-center">
+      <div className="absolute inset-x-0 bottom-0 text-center">
         <p className="text-[30px] font-light leading-none">{value}</p>
         <p className="h-sub mt-1 text-[11px]">{caption}</p>
       </div>
