@@ -145,14 +145,11 @@ export default function HealthPage() {
   const weekWorkouts = workouts.filter((w) => w.performed_on >= daysAgoISO(6));
 
   const ActiveForm = modal ? MODALS[modal].Form : null;
-  const dateLine = new Date(`${today}T00:00:00`).toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
-
   return (
     <div>
       <header className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
           <h1 className="text-[28px] font-medium leading-tight tracking-tight sm:text-[32px]">Здоровье</h1>
-          <p className="h-sub mt-1 text-sm first-letter:uppercase">{dateLine}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href="/health/metrics" className="h-chip px-4 py-2 text-sm font-medium transition-transform active:scale-95">
