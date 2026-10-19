@@ -1,6 +1,6 @@
 'use client';
 
-import { metricApi, mealApi, workoutApi } from '@/lib/health';
+import { labReportApi, metricApi, mealApi, workoutApi } from '@/lib/health';
 import { useArchiveList } from '@/hooks/useEntries';
 import { clearCachedByPrefix } from '@/lib/archive-cache';
 import { daysAgoISO } from '@/lib/doit-dates';
@@ -28,6 +28,10 @@ export function useMeals() {
 
 export function useWorkouts() {
   return useArchiveList('health:workouts', () => workoutApi.listSince(daysAgoISO(WORKOUT_WINDOW_DAYS)));
+}
+
+export function useLabReports() {
+  return useArchiveList('health:lab-reports', () => labReportApi.list());
 }
 
 /** Сбрасывает кэш «Здоровья»; вызывать после любой записи или удаления. */

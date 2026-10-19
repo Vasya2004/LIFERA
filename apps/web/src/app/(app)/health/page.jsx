@@ -2,12 +2,12 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Brain, Dumbbell, Flame, Footprints, HeartPulse, Moon, MoonStar, Trash2, Utensils, Zap, CalendarClock } from 'lucide-react';
+import { Brain, Dumbbell, Flame, Footprints, HeartPulse, Moon, MoonStar, Trash2, Utensils, Zap, CalendarClock, FlaskConical } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
 import { MealForm, MetricForm, SleepForm, WorkoutForm } from '@/components/health/HealthForms';
 import HealthPageSkeleton from '@/components/health/HealthPageSkeleton';
 import { AreaChart, Bars, Empty, GlassCard, GlassPanel, TickGauge } from '@/components/home/HomeWidgets';
-import { useHealthMetrics, useMeals, useWorkouts } from '@/hooks/useHealth';
+import { useHealthMetrics, useLabReports, useMeals, useWorkouts } from '@/hooks/useHealth';
 import { mealApi, workoutApi } from '@/lib/health';
 import { MEAL_TYPES, WORKOUT_KINDS, labelOf } from '@/lib/health-catalog';
 import {
@@ -36,6 +36,7 @@ const ACTIONS = [
   ['Еда', Utensils, '/health/nutrition'],
   ['Тренировки', Dumbbell, '/health/workouts'],
   ['Стресс', Brain, '/health/stress'],
+  ['Анализы', FlaskConical, '/health/labs'],
 ];
 
 function weekdayLabel(day) {
@@ -69,12 +70,14 @@ export default function HealthPage() {
   const metricsQuery = useHealthMetrics();
   const mealsQuery = useMeals();
   const workoutsQuery = useWorkouts();
+  const reportsQuery = useLabReports();
   const [modal, setModal] = useState(null);
 
   const today = todayISO();
   const metrics = metricsQuery.data ?? [];
   const meals = mealsQuery.data ?? [];
   const workouts = workoutsQuery.data ?? [];
+  const reports = reportsQuery.data ?? [];
   const isLoading = metricsQuery.isLoading || mealsQuery.isLoading || workoutsQuery.isLoading;
   const hasError = metricsQuery.isError || mealsQuery.isError || workoutsQuery.isError;
 
@@ -350,6 +353,19 @@ export default function HealthPage() {
               </>
             ) : (
               <Empty>Медитации, дыхание и ежедневное самочувствие</Empty>
+            )}
+          </GlassCard>
+
+          <GlassCard icon={FlaskConical} title="Анализы" period={reports.length ? `${reports.length} в истории` : undefined} href="/health/labs" delay={350}>
+            {reportsQuery.isLoading ? (
+              <span className="home-skeleton-shimmer mt-3 block h-8 w-3/5 rounded-lg" />
+            ) : reports.length ? (
+              <>
+                <Big>{reports[0].title}</Big>
+                <p className="h-sub mt-3 text-[11px]">{reports[0].collected_on ? new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' }).format(new Date(reports[0].collected_on + 'T00:00:00')) : 'Последний чекап'}</p>
+              </>
+            ) : (
+              <Empty>Файлы и результаты чекапов</Empty>
             )}
           </GlassCard>
         </div>

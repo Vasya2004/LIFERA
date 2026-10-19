@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/client';
 import { executeOrQueue, localSessionUserId } from '@/lib/offline/operations';
 import { mutateCachedList } from '@/lib/archive-cache';
+import { LAB_FILE_MAX_BYTES, labFileError } from '@/lib/health-labs';
 
 function requireClient() {
   return createClient();
@@ -62,6 +63,9 @@ const WORKOUT_FIELDS = [
   'rpe',
   'note',
 ];
+
+const LAB_REPORT_FIELDS = ['title', 'laboratory', 'collected_on', 'file_path', 'file_name', 'file_mime_type', 'analysis_status', 'ai_summary', 'analyzed_at'];
+const LAB_RESULT_FIELDS = ['marker', 'value_text', 'numeric_value', 'unit', 'reference_range', 'status', 'source'];
 
 export const metricApi = {
   async listSince(fromDay) {
@@ -172,5 +176,104 @@ export const workoutApi = {
       async () => { const { error } = await client.from('workouts').delete().eq('id', id); await assertNoError(error); }, undefined,
     );
     mutateCachedList('health:workouts', (items) => items.filter((item) => item.id !== id));
+  },
+};
+
+export const labReportApi = {
+  async list() {
+    const data = await runQuery((client) =>
+      client
+        .from('lab_reports')
+        .select('id, title, laboratory, collected_on, file_path, file_name, file_mime_type, analysis_status, ai_summary, analyzed_at, created_at')
+        .order('collected_on', { ascending: false })
+        .order('created_at', { ascending: false }),
+    );
+    return data ?? [];
+  },
+
+  async get(id) {
+    const data = await runQuery((client) =>
+      client
+        .from('lab_reports')
+        .select('id, title, laboratory, collected_on, file_path, file_name, file_mime_type, analysis_status, ai_summary, analyzed_at, created_at, lab_results(id, marker, value_text, numeric_value, unit, reference_range, status, source, created_at)')
+        .eq('id', id)
+        .single(),
+    );
+    return { ...data, lab_results: data.lab_results ?? [] };
+  },
+
+  async create(payload) {
+    const client = requireClient();
+    const userId = await localSessionUserId(client);
+    const row = {
+      id: crypto.randomUUID(),
+      user_id: userId,
+      ...pick(payload, LAB_REPORT_FIELDS),
+    };
+    const { data, error } = await client.from('lab_reports').insert(row).select().single();
+    await assertNoError(error);
+    mutateCachedList('health:lab-reports', (items) => [data, ...items.filter((item) => item.id !== data.id)]);
+    return data;
+  },
+
+  async update(id, payload) {
+    const client = requireClient();
+    const { data, error } = await client.from('lab_reports').update(pick(payload, LAB_REPORT_FIELDS)).eq('id', id).select().single();
+    await assertNoError(error);
+    mutateCachedList('health:lab-reports', (items) => items.map((item) => (item.id === id ? { ...item, ...data } : item)));
+    return data;
+  },
+
+  async remove(report) {
+    const client = requireClient();
+    const { error } = await client.from('lab_reports').delete().eq('id', report.id);
+    await assertNoError(error);
+    if (report.file_path) {
+      const { error: storageError } = await client.storage.from('lab-reports').remove([report.file_path]);
+      if (storageError) console.warn('Lab report file cleanup failed:', storageError.message);
+    }
+    mutateCachedList('health:lab-reports', (items) => items.filter((item) => item.id !== report.id));
+  },
+
+  async uploadFile(file) {
+    const validationError = labFileError(file);
+    if (validationError) throw new Error(validationError);
+    const client = requireClient();
+    const userId = await localSessionUserId(client);
+    const extension = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : 'bin';
+    const path = `${userId}/${crypto.randomUUID()}.${extension}`;
+    const { error } = await client.storage.from('lab-reports').upload(path, file, {
+      cacheControl: '3600',
+      upsert: false,
+      contentType: file.type || undefined,
+    });
+    await assertNoError(error);
+    return { path, name: file.name.slice(0, 180), mimeType: file.type, size: file.size, maxBytes: LAB_FILE_MAX_BYTES };
+  },
+
+  async openFile(path) {
+    const client = requireClient();
+    const { data, error } = await client.storage.from('lab-reports').createSignedUrl(path, 60);
+    await assertNoError(error);
+    if (!data?.signedUrl) throw new Error('Не удалось создать временную ссылку на файл.');
+    window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
+  },
+};
+
+export const labResultApi = {
+  async createMany(reportId, rows, source = 'manual') {
+    const client = requireClient();
+    const userId = await localSessionUserId(client);
+    const payload = rows.map((item) => ({
+      id: crypto.randomUUID(),
+      user_id: userId,
+      report_id: reportId,
+      source,
+      ...pick(item, LAB_RESULT_FIELDS),
+    }));
+    if (payload.length === 0) return [];
+    const { data, error } = await client.from('lab_results').insert(payload).select();
+    await assertNoError(error);
+    return data ?? [];
   },
 };
