@@ -155,11 +155,26 @@ export function Waveform({ values }: { values: number[] }) {
 }
 
 /** Круговая шкала из делений с числом внутри. */
-export function TickGauge({ fraction, value, caption }: { fraction: number; value: string; caption: string }) {
+export function TickGauge({
+  fraction,
+  value,
+  caption,
+  compact = false,
+  tone = "accent",
+}: {
+  fraction: number;
+  value: string;
+  caption: string;
+  /** Компактный вариант для небольших карточек с фиксированной высотой. */
+  compact?: boolean;
+  /** Цвет активной части шкалы. */
+  tone?: "accent" | "ok";
+}) {
   const ticks = gaugeTicks(36, fraction, 90, 88, 76, 64);
+  const activeStroke = tone === "ok" ? "var(--h-ok)" : "var(--h-accent)";
   return (
-    <div className="relative w-full max-w-[220px] pb-11">
-      <svg viewBox="0 0 180 96" className="w-full" role="img" aria-label={`${value}, ${caption}`}>
+    <div className={`relative w-full ${compact ? "max-w-[158px] pb-8" : "max-w-[220px] pb-11"}`}>
+      <svg viewBox="0 0 180 96" className={compact ? "h-[68px] w-full" : "w-full"} role="img" aria-label={`${value}, ${caption}`}>
         {ticks.map((t, i) => (
           <line
             key={i}
@@ -169,15 +184,15 @@ export function TickGauge({ fraction, value, caption }: { fraction: number; valu
             y1={t.y1}
             x2={t.x2}
             y2={t.y2}
-            stroke={t.on ? "var(--h-accent)" : "var(--h-line)"}
+            stroke={t.on ? activeStroke : "var(--h-line)"}
             strokeWidth={t.long ? 2.6 : 2}
             strokeLinecap="round"
           />
         ))}
       </svg>
       <div className="absolute inset-x-0 bottom-0 text-center">
-        <p className="text-[30px] font-light leading-none">{value}</p>
-        <p className="h-sub mt-1 text-[11px]">{caption}</p>
+        <p className={compact ? "text-[22px] font-light leading-none" : "text-[30px] font-light leading-none"}>{value}</p>
+        <p className={compact ? "h-sub mt-0.5 text-[10px]" : "h-sub mt-1 text-[11px]"}>{caption}</p>
       </div>
     </div>
   );
