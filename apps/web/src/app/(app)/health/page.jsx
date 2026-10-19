@@ -191,10 +191,13 @@ export default function HealthPage() {
             <Link href="/health/metrics/sleep_hours" className="block h-full transition-transform active:scale-[0.99]">
             <GlassPanel className="h-[184px] overflow-hidden sm:h-[192px]" icon={MoonStar} title="Сон" period="7 дней" delay={50}>
               {sleepHours != null ? (
-                <div className="flex h-[102px] flex-col">
-                  <Big unit={relativeDay(sleepDay, today)}>{formatHours(sleepHours)}</Big>
-                  <AreaChart values={sleepWeekSeries.map((p) => p.value)} className="mt-2 h-[42px] w-full overflow-visible" />
-                  <p className="h-sub mt-1 text-[11px]">оценка {sleepPoints}</p>
+                <div className="flex h-[102px] min-h-0 flex-col overflow-hidden">
+                  <div className="flex min-w-0 items-end gap-1.5 whitespace-nowrap">
+                    <span className="shrink-0 text-[26px] font-light leading-none">{formatHours(sleepHours)}</span>
+                    <span className="h-sub min-w-0 truncate pb-px text-[10px]">{relativeDay(sleepDay, today)}</span>
+                  </div>
+                  <AreaChart values={sleepWeekSeries.map((p) => p.value)} className="mt-2 h-[38px] w-full shrink-0 overflow-visible" />
+                  <p className="h-sub mt-auto text-[10px] leading-none">оценка {sleepPoints}</p>
                 </div>
               ) : (
                 <AddHint onClick={() => setModal('sleep')}>Записать первый сон</AddHint>
@@ -218,7 +221,7 @@ export default function HealthPage() {
             <Link href="/health/metrics/recovery" className="block h-full transition-transform active:scale-[0.99]">
             <GlassPanel className="h-[184px] overflow-hidden sm:h-[192px]" icon={Zap} title="Восстановление" delay={150}>
               {recovery != null ? (
-                <div className="flex h-[104px] justify-center pt-0.5">
+                <div className="flex h-[102px] justify-center">
                   <TickGauge fraction={recovery / 100} value={`${recovery}%`} caption="примерно" compact tone="ok" />
                 </div>
               ) : (
