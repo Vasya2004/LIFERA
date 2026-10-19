@@ -16,6 +16,8 @@ const TYPE_CONFIG = {
   game:         { label: 'Игра', fields: ['genre', 'platform', 'hours_played'] },
 };
 
+const MEDIA_TYPES = Object.entries(TYPE_CONFIG);
+
 const GENRES = {
   movie:       ['Драма', 'Комедия', 'Триллер', 'Ужасы', 'Боевик', 'Фантастика', 'Мелодрама', 'Анимация', 'Другое'],
   documentary: ['Природа', 'История', 'Наука', 'Биография', 'Криминал', 'Политика', 'Другое'],
@@ -56,6 +58,19 @@ export default function AddEntryModal({ open, onClose, onSaved, activeTab, editE
 
   function set(key, val) {
     setForm((prev) => ({ ...prev, [key]: val }));
+  }
+
+  function changeType(type) {
+    setForm((prev) => {
+      const fields = TYPE_CONFIG[type].fields;
+      return {
+        ...prev,
+        type,
+        season_count: fields.includes('season_count') ? prev.season_count : null,
+        platform: fields.includes('platform') ? prev.platform : null,
+        hours_played: fields.includes('hours_played') ? prev.hours_played : null,
+      };
+    });
   }
 
   async function handleUpload(e) {
@@ -105,6 +120,28 @@ export default function AddEntryModal({ open, onClose, onSaved, activeTab, editE
           className={fieldClass}
         />
       </div>
+
+      {editEntry && (
+        <div>
+          <label className="mb-2 block text-xs uppercase tracking-wider text-[var(--h-sub)]">Тип записи</label>
+          <div className="grid grid-cols-2 gap-1.5">
+            {MEDIA_TYPES.map(([type, definition]) => (
+              <button
+                key={type}
+                type="button"
+                onClick={() => changeType(type)}
+                className={`${chipClass(form.type === type)} min-h-10 text-left`}
+                aria-pressed={form.type === type}
+              >
+                {definition.label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1.5 text-xs text-[var(--h-sub)]">
+            При смене типа поля, которые к нему не относятся, будут очищены.
+          </p>
+        </div>
+      )}
 
       <div>
         <label className="mb-2 block text-xs uppercase tracking-wider text-[var(--h-sub)]">Обложка</label>
