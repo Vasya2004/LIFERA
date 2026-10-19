@@ -16,7 +16,9 @@ const TYPE_CONFIG = {
   game:         { label: 'Игра', fields: ['genre', 'platform', 'hours_played'] },
 };
 
-const MEDIA_TYPES = Object.entries(TYPE_CONFIG);
+// Игры ведутся в отдельном разделе, поэтому в «Кино» можно исправить тип
+// только среди трёх киноформатов.
+const CINEMA_TYPES = Object.entries(TYPE_CONFIG).filter(([type]) => type !== 'game');
 
 const GENRES = {
   movie:       ['Драма', 'Комедия', 'Триллер', 'Ужасы', 'Боевик', 'Фантастика', 'Мелодрама', 'Анимация', 'Другое'],
@@ -121,11 +123,11 @@ export default function AddEntryModal({ open, onClose, onSaved, activeTab, editE
         />
       </div>
 
-      {editEntry && (
+      {editEntry && form.type !== 'game' && (
         <div>
           <label className="mb-2 block text-xs uppercase tracking-wider text-[var(--h-sub)]">Тип записи</label>
           <div className="grid grid-cols-2 gap-1.5">
-            {MEDIA_TYPES.map(([type, definition]) => (
+            {CINEMA_TYPES.map(([type, definition]) => (
               <button
                 key={type}
                 type="button"
