@@ -176,7 +176,7 @@ export default function HealthPage() {
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 2xl:grid-cols-6">
             <Link href="/health/metrics/steps" className="block h-full transition-transform active:scale-[0.99]">
-            <GlassPanel className="h-[210px] sm:h-[218px]" icon={Footprints} title="Шаги" period="7 дней" delay={0}>
+            <GlassPanel className="h-[196px] sm:h-[204px]" icon={Footprints} title="Шаги" period="7 дней" delay={0}>
               {lastSteps ? (
                 <>
                   <Big unit={ageLabel(lastSteps.ageDays)}>{formatCount(lastSteps.value)}</Big>
@@ -189,7 +189,7 @@ export default function HealthPage() {
             </Link>
 
             <Link href="/health/metrics/sleep_hours" className="block h-full transition-transform active:scale-[0.99]">
-            <GlassPanel className="h-[210px] sm:h-[218px]" icon={MoonStar} title="Сон" period="7 дней" delay={50}>
+            <GlassPanel className="h-[196px] sm:h-[204px]" icon={MoonStar} title="Сон" period="7 дней" delay={50}>
               {sleepHours != null ? (
                 <>
                   <Big unit={relativeDay(sleepDay, today)}>{formatHours(sleepHours)}</Big>
@@ -203,7 +203,7 @@ export default function HealthPage() {
             </Link>
 
             <Link href="/health/metrics/resting_hr" className="block h-full transition-transform active:scale-[0.99]">
-            <GlassPanel className="h-[210px] sm:h-[218px]" icon={HeartPulse} title="Пульс покоя" period="7 дней" delay={100}>
+            <GlassPanel className="h-[196px] sm:h-[204px]" icon={HeartPulse} title="Пульс покоя" period="7 дней" delay={100}>
               {lastHeart ? (
                 <>
                   <Big unit={`уд/мин · ${ageLabel(lastHeart.ageDays)}`}>{formatCount(Math.round(lastHeart.value))}</Big>
@@ -216,7 +216,7 @@ export default function HealthPage() {
             </Link>
 
             <Link href="/health/metrics/recovery" className="block h-full transition-transform active:scale-[0.99]">
-            <GlassPanel className="h-[210px] sm:h-[218px]" icon={Zap} title="Восстановление" delay={150}>
+            <GlassPanel className="h-[196px] sm:h-[204px]" icon={Zap} title="Восстановление" delay={150}>
               {recovery != null ? (
                 <div className="flex justify-center pt-0.5">
                   <TickGauge fraction={recovery / 100} value={`${recovery}%`} caption="примерно" compact tone="ok" />
@@ -228,7 +228,7 @@ export default function HealthPage() {
             </Link>
 
             <Link href="/health/metrics/strain" className="block h-full transition-transform active:scale-[0.99]">
-            <GlassPanel className="h-[210px] sm:h-[218px]" icon={Flame} title="Нагрузка" delay={200}>
+            <GlassPanel className="h-[196px] sm:h-[204px]" icon={Flame} title="Нагрузка" delay={200}>
               <Big>{strain}%</Big>
               <span className="mt-5 block h-1.5 overflow-hidden rounded-full bg-[var(--h-dim)]">
                 <span className="block h-full rounded-full" style={{ width: `${Math.min(strain, 100)}%`, background: 'linear-gradient(90deg, var(--h-accent-2), var(--h-accent))' }} />
@@ -238,7 +238,7 @@ export default function HealthPage() {
             </Link>
 
             <Link href="/health/metrics/bio_age" className="block h-full transition-transform active:scale-[0.99]">
-            <GlassPanel className="h-[210px] sm:h-[218px]" icon={CalendarClock} title="Биовозраст" delay={250}>
+            <GlassPanel className="h-[196px] sm:h-[204px]" icon={CalendarClock} title="Биовозраст" delay={250}>
               {bioAge != null ? (
                 <>
                   <Big unit="лет">{String(bioAge).replace('.', ',')}</Big>
