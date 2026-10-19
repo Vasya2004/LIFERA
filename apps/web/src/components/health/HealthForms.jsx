@@ -158,7 +158,7 @@ export function MindfulnessPracticeForm({ onSaved, onCancel, existingMinutes = 0
       const accumulatedMinutes = day === todayISO() ? Number(existingMinutes) : 0;
       jobs.push(metricApi.save({
         day,
-        metric: 'mindfulness_minutes',
+        metric: 'mindful_min',
         value: accumulatedMinutes + practiceMinutes,
         unit: 'мин',
         note: kind,

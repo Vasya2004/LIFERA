@@ -123,7 +123,7 @@ export default function HealthPage() {
 
   const bioDay = lastDay(bioAgeByDay);
   const bioAge = bioDay ? bioAgeByDay.get(bioDay) : null;
-  const mindfulnessByDay = dailySeries(metrics, 'mindfulness_minutes');
+  const mindfulnessByDay = dailySeries(metrics, 'mindful_min');
   const stressByDay = dailySeries(metrics, 'stress_level');
   const mindfulnessToday = mindfulnessByDay.get(today) ?? 0;
   const stressToday = stressByDay.get(today) ?? null;

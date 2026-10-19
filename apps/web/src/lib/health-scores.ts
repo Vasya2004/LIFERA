@@ -19,6 +19,11 @@ export const SLEEP_NEED_HOURS = 8;
 const RESTORATIVE_TARGET_SHARE = 0.4; // доля глубокого сна и REM от всего сна
 const MIN_BASELINE_DAYS = 5;
 const SOURCE_PRIORITY = ["apple_health", "app", "ai", "import"];
+const METRIC_ALIASES: Record<string, readonly string[]> = {
+  // Older manual entries used mindfulness_minutes while HealthKit has always
+  // sent mindful_min. Prefer the canonical key without hiding existing data.
+  mindful_min: ["mindful_min", "mindfulness_minutes"],
+};
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
@@ -30,10 +35,13 @@ export function average(values: number[]): number | null {
 /** Значение показателя по дням. Если за день есть несколько источников, берётся самый надёжный. */
 export function dailySeries(metrics: MetricRow[], name: string): Map<string, number> {
   const best = new Map<string, { value: number; rank: number }>();
+  const names = METRIC_ALIASES[name] ?? [name];
   for (const row of metrics) {
-    if (row.metric !== name) continue;
-    const rank = SOURCE_PRIORITY.indexOf(row.source ?? "app");
-    const normalized = rank === -1 ? SOURCE_PRIORITY.length : rank;
+    const aliasRank = names.indexOf(row.metric);
+    if (aliasRank === -1) continue;
+    const sourceRank = SOURCE_PRIORITY.indexOf(row.source ?? "app");
+    const normalizedSource = sourceRank === -1 ? SOURCE_PRIORITY.length : sourceRank;
+    const normalized = aliasRank * (SOURCE_PRIORITY.length + 1) + normalizedSource;
     const current = best.get(row.day);
     if (!current || normalized < current.rank) best.set(row.day, { value: row.value, rank: normalized });
   }
