@@ -189,13 +189,13 @@ export default function HealthPage() {
             </Link>
 
             <Link href="/health/metrics/sleep_hours" className="block h-full transition-transform active:scale-[0.99]">
-            <GlassPanel className="h-[184px] sm:h-[192px]" icon={MoonStar} title="Сон" period="7 дней" delay={50}>
+            <GlassPanel className="h-[184px] overflow-hidden sm:h-[192px]" icon={MoonStar} title="Сон" period="7 дней" delay={50}>
               {sleepHours != null ? (
-                <>
+                <div className="flex h-[102px] flex-col">
                   <Big unit={relativeDay(sleepDay, today)}>{formatHours(sleepHours)}</Big>
-                  <AreaChart values={sleepWeekSeries.map((p) => p.value)} />
+                  <AreaChart values={sleepWeekSeries.map((p) => p.value)} className="mt-2 h-[42px] w-full overflow-visible" />
                   <p className="h-sub mt-1 text-[11px]">оценка {sleepPoints}</p>
-                </>
+                </div>
               ) : (
                 <AddHint onClick={() => setModal('sleep')}>Записать первый сон</AddHint>
               )}
@@ -216,9 +216,9 @@ export default function HealthPage() {
             </Link>
 
             <Link href="/health/metrics/recovery" className="block h-full transition-transform active:scale-[0.99]">
-            <GlassPanel className="h-[184px] sm:h-[192px]" icon={Zap} title="Восстановление" delay={150}>
+            <GlassPanel className="h-[184px] overflow-hidden sm:h-[192px]" icon={Zap} title="Восстановление" delay={150}>
               {recovery != null ? (
-                <div className="flex justify-center pt-0.5">
+                <div className="flex h-[104px] justify-center pt-0.5">
                   <TickGauge fraction={recovery / 100} value={`${recovery}%`} caption="примерно" compact tone="ok" />
                 </div>
               ) : (
