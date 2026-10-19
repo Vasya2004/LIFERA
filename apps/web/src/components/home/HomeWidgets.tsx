@@ -174,14 +174,14 @@ export function TickGauge({
   const greenGradientId = useId();
   const activeStroke = tone === "ok" ? `url(#${greenGradientId})` : "var(--h-accent)";
   return (
-    <div className={`relative w-full ${compact ? "max-w-[158px] pb-8" : "max-w-[220px] pb-11"}`}>
-      <svg viewBox="0 0 180 96" className={compact ? "h-[68px] w-full" : "w-full"} role="img" aria-label={`${value}, ${caption}`}>
+    <div className={`relative w-full ${compact ? "max-w-[182px] pb-8" : "max-w-[220px] pb-11"}`}>
+      <svg viewBox="0 0 180 96" className={compact ? "h-[70px] w-full" : "w-full"} role="img" aria-label={`${value}, ${caption}`}>
         {tone === "ok" && (
           <defs>
             <linearGradient id={greenGradientId} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#b8ffd1" />
-              <stop offset="0.55" stopColor="#69eaa5" />
-              <stop offset="1" stopColor="#29c985" />
+              <stop offset="0" stopColor="#8fe7ac" />
+              <stop offset="0.55" stopColor="#43d58d" />
+              <stop offset="1" stopColor="#159d63" />
             </linearGradient>
           </defs>
         )}
