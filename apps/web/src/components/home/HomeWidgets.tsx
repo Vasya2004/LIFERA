@@ -173,9 +173,12 @@ export function TickGauge({
   const ticks = gaugeTicks(36, fraction, 90, 88, 76, 64);
   const greenGradientId = useId();
   const activeStroke = tone === "ok" ? `url(#${greenGradientId})` : "var(--h-accent)";
+  const wrapperClass = compact
+    ? "relative -mx-3 h-[102px] w-[calc(100%+24px)] overflow-hidden"
+    : "relative w-full max-w-[220px] pb-11";
   return (
-    <div className={`relative w-full ${compact ? "max-w-[182px] pb-8" : "max-w-[220px] pb-11"}`}>
-      <svg viewBox="0 0 180 96" className={compact ? "h-[78px] w-full" : "w-full"} role="img" aria-label={`${value}, ${caption}`}>
+    <div className={wrapperClass}>
+      <svg viewBox="0 0 180 96" className={compact ? "h-[88px] w-full" : "w-full"} role="img" aria-label={`${value}, ${caption}`}>
         {tone === "ok" && (
           <defs>
             <linearGradient id={greenGradientId} x1="0" y1="0" x2="1" y2="1">
@@ -200,9 +203,9 @@ export function TickGauge({
           />
         ))}
       </svg>
-      <div className="absolute inset-x-0 bottom-0 text-center">
-        <p className={compact ? "text-[22px] font-light leading-none" : "text-[30px] font-light leading-none"}>{value}</p>
-        <p className={compact ? "h-sub mt-0.5 text-[10px]" : "h-sub mt-1 text-[11px]"}>{caption}</p>
+      <div className={compact ? "absolute inset-x-0 top-[47px] text-center" : "absolute inset-x-0 bottom-0 text-center"}>
+        <p className={compact ? "text-[24px] font-light leading-none" : "text-[30px] font-light leading-none"}>{value}</p>
+        <p className={compact ? "h-sub mt-0.5 text-[9px]" : "h-sub mt-1 text-[11px]"}>{caption}</p>
       </div>
     </div>
   );
