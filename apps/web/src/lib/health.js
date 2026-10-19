@@ -68,19 +68,21 @@ const LAB_REPORT_FIELDS = ['title', 'laboratory', 'collected_on', 'file_path', '
 const LAB_RESULT_FIELDS = ['marker', 'value_text', 'numeric_value', 'unit', 'reference_range', 'status', 'source'];
 
 export const metricApi = {
-  async listSince(fromDay) {
+  async listSince(fromDay, metricNames = null) {
     // База отдаёт не больше 1000 строк за запрос, а показателей из Apple Здоровья много: читаем постранично
     const PAGE = 1000;
     const client = requireClient();
     const rows = [];
     for (let from = 0; ; from += PAGE) {
-      const { data, error } = await client
+      let query = client
         .from('health_metrics')
         .select('id, day, metric, value, unit, source, note')
         .gte('day', fromDay)
         .order('day', { ascending: true })
         .order('id', { ascending: true })
         .range(from, from + PAGE - 1);
+      if (Array.isArray(metricNames) && metricNames.length > 0) query = query.in('metric', metricNames);
+      const { data, error } = await query;
       await assertNoError(error);
       rows.push(...(data ?? []));
       if (!data || data.length < PAGE) break;

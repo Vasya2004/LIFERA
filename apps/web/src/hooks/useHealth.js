@@ -14,8 +14,30 @@ export const WORKOUT_WINDOW_DAYS = 60;
 /** «Главная» умеет показывать период до 90 дней, поэтому её показатели грузятся за 90 дней (на странице «Здоровья» остаётся короткое окно). */
 export const HOME_WINDOW_DAYS = 90;
 
+/** Only the series used by the overview, sleep, mental health and weekly review. */
+export const HEALTH_OVERVIEW_METRICS = [
+  'steps',
+  'active_kcal',
+  'exercise_min',
+  'sleep_hours',
+  'sleep_deep_hours',
+  'sleep_rem_hours',
+  'sleep_core_hours',
+  'sleep_awake_hours',
+  'sleep_in_bed_hours',
+  'resting_hr',
+  'hrv',
+  'resp_rate',
+  'wrist_temp',
+  'spo2',
+  'bio_age',
+  'stress_level',
+  'mindful_min',
+  'mindfulness_minutes',
+];
+
 export function useHealthMetrics() {
-  return useArchiveList('health:metrics', () => metricApi.listSince(daysAgoISO(HEALTH_WINDOW_DAYS)));
+  return useArchiveList('health:metrics', () => metricApi.listSince(daysAgoISO(HEALTH_WINDOW_DAYS), HEALTH_OVERVIEW_METRICS));
 }
 
 export function useHealthMetricsLong() {

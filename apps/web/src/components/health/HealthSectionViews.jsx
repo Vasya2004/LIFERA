@@ -103,7 +103,7 @@ export function StressSection() {
   const [practice, setPractice] = useState(null);
   const metrics = query.data ?? [];
   const today = todayISO();
-  const minutes = dailySeries(metrics, 'mindfulness_minutes');
+  const minutes = dailySeries(metrics, 'mindful_min');
   const stress = dailySeries(metrics, 'stress_level');
   const days = Array.from({ length: 7 }, (_, index) => daysAgoISO(6 - index));
   const minutesWeek = days.map((day) => minutes.get(day) ?? 0);
