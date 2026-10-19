@@ -175,7 +175,7 @@ export function TickGauge({
   const activeStroke = tone === "ok" ? `url(#${greenGradientId})` : "var(--h-accent)";
   return (
     <div className={`relative w-full ${compact ? "max-w-[182px] pb-8" : "max-w-[220px] pb-11"}`}>
-      <svg viewBox="0 0 180 96" className={compact ? "h-[70px] w-full" : "w-full"} role="img" aria-label={`${value}, ${caption}`}>
+      <svg viewBox="0 0 180 96" className={compact ? "h-[78px] w-full" : "w-full"} role="img" aria-label={`${value}, ${caption}`}>
         {tone === "ok" && (
           <defs>
             <linearGradient id={greenGradientId} x1="0" y1="0" x2="1" y2="1">
