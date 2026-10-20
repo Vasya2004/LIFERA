@@ -7,19 +7,17 @@ import Modal from '@/components/ui/Modal';
 import { MealForm, MetricForm, SleepForm, WorkoutForm } from '@/components/health/HealthForms';
 import HealthPageSkeleton from '@/components/health/HealthPageSkeleton';
 import { AreaChart, Bars, Empty, GlassCard, GlassPanel, TickGauge } from '@/components/home/HomeWidgets';
-import { useHealthMetrics, useLabReports, useMeals, useWorkouts } from '@/hooks/useHealth';
+import { useHealthMetrics, useHealthProfile, useLabReports, useMeals, useWorkouts } from '@/hooks/useHealth';
 import { mealApi, workoutApi } from '@/lib/health';
 import { MEAL_TYPES, WORKOUT_KINDS, labelOf } from '@/lib/health-catalog';
 import {
   average,
-  baselineOf,
   dailySeries,
   formatHours,
   mealTotals,
-  recoveryScore,
   sleepScore,
-  strainScore,
 } from '@/lib/health-scores';
+import { healthAgeResult, latestRecoveryResult, loadForDay, recoveryForDay } from '@/lib/health-score-engine';
 import { formatCount } from '@/lib/character-format';
 import { ageLabel, latestMetric, recentSeries, weekdayLetter } from '@/lib/home';
 import { WEEKDAY_LABELS, daysAgoISO, todayISO } from '@/lib/doit-dates';
@@ -35,7 +33,7 @@ const ACTIONS = [
   ['Сон', Moon, '/health/sleep'],
   ['Еда', Utensils, '/health/nutrition'],
   ['Тренировки', Dumbbell, '/health/workouts'],
-  ['Стресс', Brain, '/health/stress'],
+  ['Ментальное здоровье', Brain, '/health/mind'],
   ['Анализы', FlaskConical, '/health/labs'],
 ];
 
@@ -71,6 +69,7 @@ export default function HealthPage() {
   const mealsQuery = useMeals();
   const workoutsQuery = useWorkouts();
   const reportsQuery = useLabReports();
+  const profileQuery = useHealthProfile();
   const [modal, setModal] = useState(null);
 
   const today = todayISO();
@@ -91,9 +90,6 @@ export default function HealthPage() {
   const sleepByDay = dailySeries(metrics, 'sleep_hours');
   const deepByDay = dailySeries(metrics, 'sleep_deep_hours');
   const remByDay = dailySeries(metrics, 'sleep_rem_hours');
-  const hrvByDay = dailySeries(metrics, 'hrv');
-  const restingByDay = dailySeries(metrics, 'resting_hr');
-  const bioAgeByDay = dailySeries(metrics, 'bio_age');
 
   const lastDay = (series) => [...series.keys()].sort().pop() ?? null;
 
@@ -105,24 +101,14 @@ export default function HealthPage() {
       : null;
   const sleepPoints = sleepHours != null ? sleepScore(sleepHours, restorative) : null;
 
-  const recoveryDay = lastDay(new Map([...hrvByDay].filter(([day]) => restingByDay.has(day))));
-  const priorValues = (series) =>
-    [...series].filter(([day]) => day !== recoveryDay).map(([, value]) => value);
-  const recovery = recoveryDay
-    ? recoveryScore({
-        hrv: hrvByDay.get(recoveryDay),
-        restingHr: restingByDay.get(recoveryDay),
-        baselineHrv: baselineOf(priorValues(hrvByDay)),
-        baselineRestingHr: baselineOf(priorValues(restingByDay)),
-        sleep: sleepPoints,
-      })
-    : null;
-
-  const todayWorkouts = workouts.filter((w) => w.performed_on === today);
-  const strain = strainScore(todayWorkouts);
-
-  const bioDay = lastDay(bioAgeByDay);
-  const bioAge = bioDay ? bioAgeByDay.get(bioDay) : null;
+  const recovery = latestRecoveryResult(metrics);
+  const load = loadForDay(metrics, workouts, today, today);
+  const recoveryHistory = Array.from({ length: 35 }, (_, index) => {
+    const day = daysAgoISO(34 - index);
+    return recoveryForDay(metrics, day);
+  });
+  const profile = profileQuery.data?.[0] ?? null;
+  const healthAge = healthAgeResult(profile, metrics, recoveryHistory, today);
   const mindfulnessByDay = dailySeries(metrics, 'mindful_min');
   const stressByDay = dailySeries(metrics, 'stress_level');
   const mindfulnessToday = mindfulnessByDay.get(today) ?? 0;
@@ -218,37 +204,41 @@ export default function HealthPage() {
             </GlassPanel>
             </Link>
 
-            <Link href="/health/metrics/recovery" className="block h-full transition-transform active:scale-[0.99]">
+            <Link href="/health/recovery" className="block h-full transition-transform active:scale-[0.99]">
             <GlassPanel className="h-[184px] overflow-hidden sm:h-[192px]" icon={Zap} title="Восстановление" delay={150}>
-              {recovery != null ? (
+              {recovery.value != null ? (
                 <div className="flex h-[102px] justify-center">
-                  <TickGauge fraction={recovery / 100} value={`${recovery}%`} caption="примерно" compact tone="ok" />
+                  <TickGauge fraction={recovery.value / 100} value={`${recovery.value}%`} caption={`уверенность: ${recovery.confidence === 'high' ? 'высокая' : recovery.confidence === 'medium' ? 'средняя' : 'предварительная'}`} compact tone="ok" />
                 </div>
               ) : (
-                <Empty>нужны пульс покоя и ВСР за 5+ дней</Empty>
+                <Empty>{recovery.missing.slice(0, 2).join(' · ') || 'Нужны ВСР и пульс покоя'}</Empty>
               )}
             </GlassPanel>
             </Link>
 
-            <Link href="/health/metrics/strain" className="block h-full transition-transform active:scale-[0.99]">
+            <Link href="/health/load" className="block h-full transition-transform active:scale-[0.99]">
             <GlassPanel className="h-[184px] sm:h-[192px]" icon={Flame} title="Нагрузка" delay={200}>
-              <Big>{strain}%</Big>
-              <span className="mt-5 block h-1.5 overflow-hidden rounded-full bg-[var(--h-dim)]">
-                <span className="block h-full rounded-full" style={{ width: `${Math.min(strain, 100)}%`, background: 'linear-gradient(90deg, var(--h-accent-2), var(--h-accent))' }} />
-              </span>
-              <p className="h-sub mt-2 text-[11px]">{todayWorkouts.length > 0 ? 'за сегодня, примерно' : 'сегодня тренировок нет'}</p>
+              {load.value != null ? (
+                <>
+                  <Big>{load.value}%</Big>
+                  <span className="mt-5 block h-1.5 overflow-hidden rounded-full bg-[var(--h-dim)]">
+                    <span className="block h-full rounded-full" style={{ width: `${Math.min(load.value, 100)}%`, background: 'linear-gradient(90deg, var(--h-accent-2), var(--h-accent))' }} />
+                  </span>
+                  <p className="h-sub mt-2 text-[11px]">движение и тренировки · день продолжается</p>
+                </>
+              ) : <Empty>{load.missing.slice(0, 2).join(' · ') || 'Нет данных об активности'}</Empty>}
             </GlassPanel>
             </Link>
 
-            <Link href="/health/metrics/bio_age" className="block h-full transition-transform active:scale-[0.99]">
-            <GlassPanel className="h-[184px] sm:h-[192px]" icon={CalendarClock} title="Биовозраст" delay={250}>
-              {bioAge != null ? (
+            <Link href="/health/health-age" className="block h-full transition-transform active:scale-[0.99]">
+            <GlassPanel className="h-[184px] sm:h-[192px]" icon={CalendarClock} title="Возраст здоровья" delay={250}>
+              {healthAge.value != null ? (
                 <>
-                  <Big unit="лет">{String(bioAge).replace('.', ',')}</Big>
-                  <p className="h-sub mt-3 text-[11px]">{relativeDay(bioDay, today)}</p>
+                  <Big unit="лет">≈ {healthAge.value}</Big>
+                  <p className="h-sub mt-3 text-[11px]">диапазон {healthAge.range?.min}–{healthAge.range?.max} · {healthAge.confidence === 'high' ? 'высокая' : healthAge.confidence === 'medium' ? 'средняя' : 'предварительная'} уверенность</p>
                 </>
               ) : (
-                <AddHint onClick={() => setModal('metric')}>Внести вручную: «Показатель»</AddHint>
+                <Empty>{profileQuery.isError ? 'Профиль станет доступен после миграции' : healthAge.missing.slice(0, 2).join(' · ') || 'Подготовить оценку'}</Empty>
               )}
             </GlassPanel>
             </Link>
