@@ -3,6 +3,7 @@
 import { INPUT_CLASS, BUTTON, BUTTON_SIZE } from '@/components/ui/styles';
 import { useState } from 'react';
 import { metricApi, mealApi, workoutApi } from '@/lib/health';
+import { healthProfileRepository } from '@/lib/health-foundation-api';
 import { METRICS, MEAL_TYPES, WORKOUT_KINDS } from '@/lib/health-catalog';
 import { todayISO } from '@/lib/doit-dates';
 
@@ -275,6 +276,88 @@ export function MealForm({ onSaved, onCancel, initial = null }) {
           <NumberInput value={form.carbs_g} onChange={set('carbs_g')} step="0.1" />
         </Field>
       </div>
+    </FormShell>
+  );
+}
+
+export function NutritionTargetsForm({ onSaved, onCancel, initial = null }) {
+  const [form, setForm] = useState({
+    calorie_target: initial?.calorie_target ?? '',
+    protein_target_g: initial?.protein_target_g ?? '',
+    fat_target_g: initial?.fat_target_g ?? '',
+    carbs_target_g: initial?.carbs_target_g ?? '',
+  });
+  const set = (key) => (value) => setForm((prev) => ({ ...prev, [key]: value }));
+
+  const { error, saving, submit } = useSubmit(async () => {
+    const calorieTarget = num(form.calorie_target);
+    const proteinTarget = num(form.protein_target_g);
+    const fatTarget = num(form.fat_target_g);
+    const carbsTarget = num(form.carbs_target_g);
+    if (calorieTarget != null && (calorieTarget < 500 || calorieTarget > 10000)) return 'Ориентир калорий — от 500 до 10 000 ккал';
+    if ([proteinTarget, fatTarget, carbsTarget].some((value) => value != null && (value < 0 || value > 2000))) return 'Проверьте значения БЖУ';
+    await healthProfileRepository.upsert({
+      calorie_target: calorieTarget,
+      protein_target_g: proteinTarget,
+      fat_target_g: fatTarget,
+      carbs_target_g: carbsTarget,
+    });
+    return null;
+  }, onSaved);
+
+  return (
+    <FormShell onSubmit={submit} onCancel={onCancel} error={error} saving={saving}>
+      <p className="h-sub text-sm">Это личные ориентиры, а не обязательная оценка дня. Любое поле можно оставить пустым.</p>
+      <Field label="Калории в день, ккал">
+        <NumberInput value={form.calorie_target} onChange={set('calorie_target')} step="10" placeholder="2200" />
+      </Field>
+      <div className="grid grid-cols-3 gap-3">
+        <Field label="Белки, г">
+          <NumberInput value={form.protein_target_g} onChange={set('protein_target_g')} step="1" placeholder="120" />
+        </Field>
+        <Field label="Жиры, г">
+          <NumberInput value={form.fat_target_g} onChange={set('fat_target_g')} step="1" placeholder="70" />
+        </Field>
+        <Field label="Углеводы, г">
+          <NumberInput value={form.carbs_target_g} onChange={set('carbs_target_g')} step="1" placeholder="250" />
+        </Field>
+      </div>
+    </FormShell>
+  );
+}
+
+export function NutritionExtrasForm({ onSaved, onCancel, day: initialDay, initialWater = null, initialCaffeine = null }) {
+  const [day, setDay] = useState(initialDay ?? todayISO());
+  const [water, setWater] = useState(initialWater ?? '');
+  const [caffeine, setCaffeine] = useState(initialCaffeine ?? '');
+
+  const { error, saving, submit } = useSubmit(async () => {
+    const waterMl = num(water);
+    const caffeineMg = num(caffeine);
+    if (waterMl == null && caffeineMg == null) return 'Укажите воду или кофеин';
+    if (waterMl != null && waterMl > 15000) return 'Проверьте количество воды';
+    if (caffeineMg != null && caffeineMg > 2000) return 'Проверьте количество кофеина';
+    const jobs = [];
+    if (waterMl != null) jobs.push(metricApi.save({ day, metric: 'water_ml', value: waterMl, unit: 'мл' }));
+    if (caffeineMg != null) jobs.push(metricApi.save({ day, metric: 'caffeine_mg', value: caffeineMg, unit: 'мг' }));
+    await Promise.all(jobs);
+    return null;
+  }, onSaved);
+
+  return (
+    <FormShell onSubmit={submit} onCancel={onCancel} error={error} saving={saving}>
+      <Field label="Дата">
+        <input type="date" value={day} onChange={(event) => setDay(event.target.value)} className={INPUT} />
+      </Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Вода, мл">
+          <NumberInput value={water} onChange={setWater} step="50" placeholder="1500" />
+        </Field>
+        <Field label="Кофеин, мг">
+          <NumberInput value={caffeine} onChange={setCaffeine} step="10" placeholder="80" />
+        </Field>
+      </div>
+      <p className="h-sub text-xs">Указывайте итог за выбранный день. Повторное сохранение обновит значение, не создавая дубль.</p>
     </FormShell>
   );
 }

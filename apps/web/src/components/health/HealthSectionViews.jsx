@@ -2,17 +2,18 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Brain, Dumbbell, MoonStar, Plus, Salad, Sparkles, Wind } from 'lucide-react';
+import { ArrowLeft, Bot, Brain, ChevronLeft, ChevronRight, Coffee, Droplets, Dumbbell, MoonStar, Plus, Salad, Settings2, Sparkles, Target, Wind } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
-import { MealForm, MindfulnessPracticeForm, SleepForm, WorkoutForm } from '@/components/health/HealthForms';
+import { MealForm, MindfulnessPracticeForm, NutritionExtrasForm, NutritionTargetsForm, SleepForm, WorkoutForm } from '@/components/health/HealthForms';
 import { AreaChart, Bars, Empty, GlassPanel } from '@/components/home/HomeWidgets';
-import { useHealthMetrics, useHealthMetricsLong, useMeals, useWorkouts } from '@/hooks/useHealth';
+import { useHealthMetrics, useHealthMetricsLong, useHealthProfile, useMeals, useWorkouts } from '@/hooks/useHealth';
 import { mealApi, workoutApi } from '@/lib/health';
 import { MEAL_TYPES, WORKOUT_KINDS, labelOf } from '@/lib/health-catalog';
 import { average, dailySeries, formatHours, mealTotals, sleepScore } from '@/lib/health-scores';
 import { averageWorkoutRpe, completedSleepNights, countMealsByType, sumWorkoutMinutes } from '@/lib/health-section-stats';
 import { daysAgoISO, todayISO } from '@/lib/doit-dates';
 import { weekdayLetter } from '@/lib/home';
+import { addDaysISO } from '@/lib/habitly';
 
 const PRACTICES = [
   { title: 'Медитация', detail: 'Несколько минут внимания к дыханию', minutes: 10, icon: Sparkles },
@@ -77,26 +78,76 @@ export function SleepSection() {
 
 export function NutritionSection() {
   const query = useMeals();
+  const metricsQuery = useHealthMetrics();
+  const profileQuery = useHealthProfile();
   const [editing, setEditing] = useState(null);
+  const [showTargets, setShowTargets] = useState(false);
+  const [showExtras, setShowExtras] = useState(false);
+  const [selectedDay, setSelectedDay] = useState(todayISO());
   const meals = query.data ?? [];
+  const metrics = metricsQuery.data ?? [];
+  const profile = profileQuery.data?.[0] ?? null;
   const today = todayISO();
-  const todayMeals = meals.filter((meal) => meal.eaten_on === today);
-  const totals = mealTotals(todayMeals);
-  const types = countMealsByType(todayMeals);
+  const dayMeals = meals.filter((meal) => meal.eaten_on === selectedDay);
+  const totals = mealTotals(dayMeals);
+  const types = countMealsByType(dayMeals);
   const days = Array.from({ length: 7 }, (_, index) => daysAgoISO(6 - index));
   const kcal = days.map((day) => mealTotals(meals.filter((meal) => meal.eaten_on === day)).kcal);
+  const water = dailySeries(metrics, 'water_ml');
+  const caffeine = dailySeries(metrics, 'caffeine_mg');
+  const waterForDay = water.get(selectedDay) ?? null;
+  const caffeineForDay = caffeine.get(selectedDay) ?? null;
+  const earliestDay = days[0];
+  const dayLabel = selectedDay === today
+    ? 'Сегодня'
+    : new Intl.DateTimeFormat('ru-RU', { weekday: 'short', day: 'numeric', month: 'long' }).format(new Date(`${selectedDay}T00:00:00`));
+  const targets = [
+    { label: 'Калории', value: totals.kcal, target: profile?.calorie_target, unit: 'ккал' },
+    { label: 'Белки', value: totals.protein, target: profile?.protein_target_g, unit: 'г' },
+    { label: 'Жиры', value: totals.fat, target: profile?.fat_target_g, unit: 'г' },
+    { label: 'Углеводы', value: totals.carbs, target: profile?.carbs_target_g, unit: 'г' },
+  ];
+  const hasTargets = targets.some((item) => item.target != null);
+
+  function sourceLabel(source) {
+    if (source === 'ai') return 'добавлено ИИ';
+    if (source === 'apple_health') return 'Apple Health';
+    if (source === 'import') return 'импорт';
+    return 'вручную';
+  }
 
   return <div className="space-y-4">
-    <Back title="Еда" description="Дневник питания без оценок «хорошо» и «плохо» — только ориентиры и ваш реальный ритм." action={<button type="button" onClick={() => setEditing({})} className="h-chip px-4 py-2 text-sm font-medium"><Plus size={15} /> Добавить еду</button>} />
-    <State loading={query.isLoading} error={query.isError}>
+    <Back title="Еда" description="Дневник питания без оценок «хорошо» и «плохо» — ручные записи и добавление через ИИ работают вместе." action={<button type="button" onClick={() => setEditing({ eaten_on: selectedDay })} className="h-chip px-4 py-2 text-sm font-medium"><Plus size={15} /> Добавить еду</button>} />
+    <div className="flex items-center justify-between gap-3 rounded-full border border-[var(--h-border)] bg-[var(--h-chip)] p-1.5">
+      <button type="button" onClick={() => setSelectedDay((day) => addDaysISO(day, -1))} disabled={selectedDay <= earliestDay} className="flex h-9 w-9 items-center justify-center rounded-full disabled:opacity-25" aria-label="Предыдущий день"><ChevronLeft size={17} /></button>
+      <div className="min-w-0 text-center"><p className="text-sm font-medium first-letter:uppercase">{dayLabel}</p><p className="h-sub text-[10px]">{selectedDay}</p></div>
+      <button type="button" onClick={() => setSelectedDay((day) => addDaysISO(day, 1))} disabled={selectedDay >= today} className="flex h-9 w-9 items-center justify-center rounded-full disabled:opacity-25" aria-label="Следующий день"><ChevronRight size={17} /></button>
+    </div>
+    <State loading={query.isLoading || metricsQuery.isLoading || profileQuery.isLoading} error={query.isError || metricsQuery.isError || profileQuery.isError}>
       <div className="grid gap-4 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-        <GlassPanel icon={Salad} title="Сегодня" period={todayMeals.length ? `${todayMeals.length} приёма` : undefined}><p className="text-[34px] font-light leading-none">{totals.kcal}<span className="h-sub ml-1 text-sm">ккал</span></p><div className="mt-5 grid grid-cols-3 gap-2"><Stat label="Белки" value={`${totals.protein} г`} /><Stat label="Жиры" value={`${totals.fat} г`} /><Stat label="Углеводы" value={`${totals.carbs} г`} /></div></GlassPanel>
+        <GlassPanel icon={Salad} title={dayLabel} period={dayMeals.length ? `${dayMeals.length} приёма` : undefined}><p className="text-[34px] font-light leading-none">{totals.kcal}<span className="h-sub ml-1 text-sm">ккал</span></p><div className="mt-5 grid grid-cols-3 gap-2"><Stat label="Белки" value={`${totals.protein} г`} /><Stat label="Жиры" value={`${totals.fat} г`} /><Stat label="Углеводы" value={`${totals.carbs} г`} /></div></GlassPanel>
         <GlassPanel icon={Salad} title="Ритм недели"><Bars values={kcal} labels={days.map(weekdayLetter)} /><p className="h-sub mt-3 text-sm">В среднем {Math.round(kcal.reduce((sum, value) => sum + value, 0) / 7)} ккал в день.</p></GlassPanel>
       </div>
-      <GlassPanel icon={Salad} title="Приёмы пищи сегодня" period={todayMeals.length ? undefined : 'пока пусто'}>{todayMeals.length === 0 ? <Empty>Добавьте первый приём пищи — он появится здесь.</Empty> : <ul>{todayMeals.map((meal) => <li key={meal.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--h-border)] py-3 text-sm"><span className="min-w-0"><span className="h-sub mr-2 text-xs">{labelOf(MEAL_TYPES, meal.meal_type || '')}</span>{meal.description}</span><span className="flex shrink-0 items-center gap-3"><span className="h-sub text-xs">{meal.kcal ?? '—'} ккал</span><button type="button" onClick={() => setEditing(meal)} className="h-sub text-xs hover:text-[var(--h-text)]">Изменить</button><button type="button" onClick={() => remove(mealApi, meal.id)} className="h-sub text-xs hover:text-[var(--h-danger)]">Удалить</button></span></li>)}</ul>}</GlassPanel>
+      <div className="grid gap-4 md:grid-cols-2">
+        <GlassPanel icon={Target} title="Ориентиры" period={hasTargets ? 'на день' : 'не заданы'}>
+          <div className="space-y-3">{targets.map((item) => { const share = item.target ? Math.min(100, Math.round((item.value / Number(item.target)) * 100)) : 0; return <div key={item.label}><div className="mb-1.5 flex items-center justify-between gap-2 text-xs"><span>{item.label}</span><span className="h-sub tabular-nums">{item.value} {item.unit}{item.target != null ? ` из ${Math.round(Number(item.target))}` : ''}</span></div><span className="block h-1.5 overflow-hidden rounded-full bg-[var(--h-dim)]"><span className="block h-full rounded-full bg-[var(--h-accent)] transition-[width]" style={{ width: `${share}%` }} /></span></div>; })}</div>
+          <button type="button" onClick={() => setShowTargets(true)} className="h-sub mt-4 inline-flex items-center gap-1.5 text-sm hover:text-[var(--h-text)]"><Settings2 size={14} /> {hasTargets ? 'Изменить ориентиры' : 'Задать ориентиры'}</button>
+        </GlassPanel>
+        <GlassPanel icon={Droplets} title="Вода и кофеин" period={selectedDay === today ? 'сегодня' : selectedDay}>
+          <div className="grid grid-cols-2 gap-3"><Stat label="Вода" value={waterForDay == null ? '—' : `${Math.round(waterForDay)} мл`} /><Stat label="Кофеин" value={caffeineForDay == null ? '—' : `${Math.round(caffeineForDay)} мг`} /></div>
+          <button type="button" onClick={() => setShowExtras(true)} className="h-sub mt-4 inline-flex items-center gap-1.5 text-sm hover:text-[var(--h-text)]"><Coffee size={14} /> Записать итог дня</button>
+        </GlassPanel>
+      </div>
+      <section className="h-glass flex items-start gap-3 p-4">
+        <span className="h-tile shrink-0"><Bot size={17} strokeWidth={1.8} /></span>
+        <div className="min-w-0"><h2 className="text-[15px] font-medium">Можно добавить через ИИ</h2><p className="h-sub mt-1 text-sm">Напишите в чате, например: «Добавь мой обед: гречка 200 г, куриная грудка 180 г и салат». Ассистент занесёт описание, тип приёма пищи, калории и БЖУ. Если точных данных нет, значения будут отмечены только там, где их можно уверенно оценить.</p></div>
+      </section>
+      <GlassPanel icon={Salad} title={`Приёмы пищи · ${dayLabel.toLowerCase()}`} period={dayMeals.length ? undefined : 'пока пусто'}>{dayMeals.length === 0 ? <Empty>Добавьте первый приём пищи вручную или попросите ИИ записать его из чата.</Empty> : <ul>{dayMeals.map((meal) => <li key={meal.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--h-border)] py-3 text-sm"><span className="min-w-0"><span className="h-sub mr-2 text-xs">{labelOf(MEAL_TYPES, meal.meal_type || '')}</span>{meal.description}<span className="h-sub mt-0.5 block text-[10px]">{sourceLabel(meal.source)}</span></span><span className="flex shrink-0 items-center gap-3"><span className="h-sub text-xs">{meal.kcal ?? '—'} ккал</span><button type="button" onClick={() => setEditing(meal)} className="h-sub text-xs hover:text-[var(--h-text)]">Изменить</button><button type="button" onClick={() => remove(mealApi, meal.id)} className="h-sub text-xs hover:text-[var(--h-danger)]">Удалить</button></span></li>)}</ul>}</GlassPanel>
       <GlassPanel icon={Salad} title="Структура дня"><div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{MEAL_TYPES.map((type) => <Stat key={type.key} label={type.label} value={types[type.key] ?? 0} detail="записей" />)}</div></GlassPanel>
     </State>
-    <Modal open={editing != null} onClose={() => setEditing(null)} title={editing?.id ? 'Изменить приём пищи' : 'Добавить еду'}>{editing && <MealForm initial={editing.id ? editing : null} onCancel={() => setEditing(null)} onSaved={() => setEditing(null)} />}</Modal>
+    <Modal open={editing != null} onClose={() => setEditing(null)} title={editing?.id ? 'Изменить приём пищи' : 'Добавить еду'}>{editing && <MealForm initial={editing} onCancel={() => setEditing(null)} onSaved={() => setEditing(null)} />}</Modal>
+    <Modal open={showTargets} onClose={() => setShowTargets(false)} title="Ориентиры питания"><NutritionTargetsForm initial={profile} onCancel={() => setShowTargets(false)} onSaved={() => { setShowTargets(false); profileQuery.refetch(); }} /></Modal>
+    <Modal open={showExtras} onClose={() => setShowExtras(false)} title="Вода и кофеин"><NutritionExtrasForm day={selectedDay} initialWater={waterForDay} initialCaffeine={caffeineForDay} onCancel={() => setShowExtras(false)} onSaved={() => { setShowExtras(false); metricsQuery.refetch(); }} /></Modal>
   </div>;
 }
 

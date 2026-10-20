@@ -38,6 +38,8 @@ export const HEALTH_OVERVIEW_METRICS = [
   'stress_level',
   'mindful_min',
   'mindfulness_minutes',
+  'water_ml',
+  'caffeine_mg',
 ];
 
 export function useHealthMetrics() {
