@@ -42,12 +42,9 @@ export const healthProfileRepository = {
     const client = createClient();
     const userId = await localSessionUserId(client);
     const row = { ...value, user_id: userId };
-    await executeOrQueue(
-      { userId, table: "health_profiles", operation: "upsert", recordId: userId, payload: row, dedupeKey: "health-profile", onConflict: "user_id" },
-      async () => undefined,
-      undefined,
-    );
-    return row as HealthProfile;
+    const { data, error } = await client.from("health_profiles").upsert(row, { onConflict: "user_id" }).select().single();
+    if (error) throw error;
+    return numbers(data, ["sleep_target_minutes", "calorie_target", "protein_target_g", "fat_target_g", "carbs_target_g"]) as HealthProfile;
   },
 };
 

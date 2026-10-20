@@ -1,6 +1,7 @@
 'use client';
 
 import { labReportApi, metricApi, mealApi, workoutApi } from '@/lib/health';
+import { healthProfileRepository } from '@/lib/health-foundation-api';
 import { useArchiveList } from '@/hooks/useEntries';
 import { clearCachedByPrefix } from '@/lib/archive-cache';
 import { daysAgoISO } from '@/lib/doit-dates';
@@ -30,6 +31,9 @@ export const HEALTH_OVERVIEW_METRICS = [
   'resp_rate',
   'wrist_temp',
   'spo2',
+  'vo2max',
+  'body_fat',
+  'bmi',
   'bio_age',
   'stress_level',
   'mindful_min',
@@ -54,6 +58,13 @@ export function useWorkouts() {
 
 export function useLabReports() {
   return useArchiveList('health:lab-reports', () => labReportApi.list());
+}
+
+export function useHealthProfile() {
+  return useArchiveList('health:profile', async () => {
+    const profile = await healthProfileRepository.load();
+    return profile ? [profile] : [];
+  });
 }
 
 /** Сбрасывает кэш «Здоровья»; вызывать после любой записи или удаления. */
