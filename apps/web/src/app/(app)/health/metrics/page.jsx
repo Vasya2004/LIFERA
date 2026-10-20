@@ -1,96 +1,50 @@
 'use client';
 
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, HeartPulse } from 'lucide-react';
+import { ArrowLeft, HeartPulse, Search } from 'lucide-react';
 import { AreaChart, Empty, GlassPanel } from '@/components/home/HomeWidgets';
 import { useAppleHealthSync } from '@/hooks/useAppleHealthSync';
-import { useArchiveList } from '@/hooks/useEntries';
-import { daysAgoISO, todayISO } from '@/lib/doit-dates';
-import { listAppleMetricsSince } from '@/lib/apple-health-api';
+import { useHealthMetricsLong } from '@/hooks/useHealth';
+import { todayISO } from '@/lib/doit-dates';
 import { APPLE_METRICS, GROUPS, formatMetric, summarizeMetric } from '@/lib/apple-health';
-import { BUTTON, BUTTON_SIZE } from '@/components/ui/styles';
+import { METRICS } from '@/lib/health-catalog';
+import { BUTTON, BUTTON_SIZE, INPUT_CLASS } from '@/components/ui/styles';
 
-const WINDOW_DAYS = 60;
+const MANUAL_DEFS = METRICS.filter((item) => !APPLE_METRICS.some((apple) => apple.key === item.key)).map((item) => ({ ...item, group: 'vitals', decimals: Number(item.step) < 1 ? 1 : 0 }));
+const DEFINITIONS = [...APPLE_METRICS, ...MANUAL_DEFS];
 
 function dayLabel(iso) {
   return new Date(`${iso}T00:00:00`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '');
 }
 
 export default function AllMetricsPage() {
-  const query = useArchiveList('health:apple', () => listAppleMetricsSince(daysAgoISO(WINDOW_DAYS)));
+  const query = useHealthMetricsLong();
   const [sync, runSync] = useAppleHealthSync();
-  const rows = query.data ?? [];
+  const [search, setSearch] = useState('');
+  const [source, setSource] = useState('all');
+  const [group, setGroup] = useState('all');
+  const rows = useMemo(() => query.data ?? [], [query.data]);
   const today = todayISO();
 
-  const byMetric = new Map();
-  for (const row of rows) {
-    if (!byMetric.has(row.metric)) byMetric.set(row.metric, []);
-    byMetric.get(row.metric).push({ day: row.day, value: row.value });
-  }
-  const summaries = APPLE_METRICS.filter((def) => byMetric.has(def.key)).map((def) => summarizeMetric(def, byMetric.get(def.key), today));
+  const summaries = useMemo(() => {
+    const selected = source === 'all' ? rows : rows.filter((row) => source === 'apple' ? row.source === 'apple_health' : row.source !== 'apple_health');
+    const byMetric = new Map();
+    for (const row of selected) {
+      if (!byMetric.has(row.metric)) byMetric.set(row.metric, []);
+      byMetric.get(row.metric).push({ day: row.day, value: row.value, source: row.source });
+    }
+    return DEFINITIONS.filter((def) => byMetric.has(def.key)).map((def) => ({ ...summarizeMetric(def, byMetric.get(def.key), today), sources: [...new Set(byMetric.get(def.key).map((item) => item.source))] }));
+  }, [rows, source, today]);
 
-  return (
-    <div>
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        <div className="min-w-0">
-          <h1 className="text-[28px] font-medium leading-tight tracking-tight sm:text-[32px]">Все показатели</h1>
-          <p className="h-sub mt-1 text-sm">Всё, что приходит из Apple Здоровья: {summaries.length} показателей за {WINDOW_DAYS} дней</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {sync.native && (
-            <button type="button" onClick={() => runSync()} disabled={sync.status === 'syncing'} className={`${BUTTON.primary} ${BUTTON_SIZE.sm}`}>
-              {sync.status === 'syncing' ? 'Синхронизирую…' : 'Синхронизировать'}
-            </button>
-          )}
-          <Link href="/health" className="h-chip gap-1.5 px-4 py-2 text-sm font-medium">
-            <ArrowLeft size={15} />
-            Здоровье
-          </Link>
-        </div>
-      </header>
+  const needle = search.trim().toLowerCase();
+  const visible = summaries.filter((item) => (group === 'all' || item.def.group === group) && item.def.label.toLowerCase().includes(needle));
 
-      {query.isLoading ? (
-        <p className="h-sub text-sm">Загрузка…</p>
-      ) : summaries.length === 0 ? (
-        <div className="h-glass flex flex-col items-center p-8 text-center">
-          <span className="h-tile mb-3">
-            <HeartPulse size={20} strokeWidth={1.8} />
-          </span>
-          <p className="h-sub max-w-md text-sm">Данных из Apple Здоровья пока нет. Откройте LIFERA на iPhone, зайдите в «Настройки» и нажмите «Подключить и загрузить год».</p>
-        </div>
-      ) : (
-        <div className="space-y-6">
-          {GROUPS.map((group) => {
-            const items = summaries.filter((s) => s.def.group === group.key);
-            if (items.length === 0) return null;
-            return (
-              <section key={group.key}>
-                <h2 className="mb-3 px-1 text-lg font-medium">{group.label}</h2>
-                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-4">
-                  {items.map((s, index) => (
-                    <Link key={s.def.key} href={`/health/metrics/${s.def.key}`} className="block transition-transform active:scale-[0.99]">
-                    <GlassPanel icon={HeartPulse} title={s.def.label} period={s.latest ? dayLabel(s.latest.day) : undefined} delay={Math.min(index, 8) * 40}>
-                      {s.latest ? (
-                        <>
-                          <p className="text-[28px] font-light leading-none">
-                            {formatMetric(s.def, s.latest.value)}
-                            {s.def.unit && <span className="h-sub ml-1.5 text-xs">{s.def.unit}</span>}
-                          </p>
-                          <p className="h-sub mt-1 text-xs">{s.average30 != null ? `в среднем ${formatMetric(s.def, s.average30)} за 30 дней` : ''}</p>
-                          <AreaChart values={s.series} />
-                        </>
-                      ) : (
-                        <Empty />
-                      )}
-                    </GlassPanel>
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
+  return <div className="space-y-5">
+    <header className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-[28px] font-medium leading-tight tracking-tight sm:text-[32px]">Все показатели</h1><p className="h-sub mt-1 text-sm">Apple Health и ручные записи · {visible.length} показателей за 90 дней</p></div><div className="flex gap-2">{sync.native && <button type="button" onClick={() => runSync()} disabled={sync.status === 'syncing'} className={`${BUTTON.primary} ${BUTTON_SIZE.sm}`}>{sync.status === 'syncing' ? 'Синхронизирую…' : 'Синхронизировать'}</button>}<Link href="/health" className="h-chip px-4 py-2 text-sm font-medium"><ArrowLeft size={15} /> Здоровье</Link></div></header>
+
+    <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]"><label className="relative"><Search className="h-sub absolute left-3 top-1/2 -translate-y-1/2" size={16} /><input className={`${INPUT_CLASS} pl-9`} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Найти показатель" /></label><select className={INPUT_CLASS} value={group} onChange={(event) => setGroup(event.target.value)}><option value="all">Все категории</option>{GROUPS.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}</select><select className={INPUT_CLASS} value={source} onChange={(event) => setSource(event.target.value)}><option value="all">Все источники</option><option value="apple">Apple Health</option><option value="manual">Ручные</option></select></div>
+
+    {query.isLoading ? <div className="grid grid-cols-2 gap-3 lg:grid-cols-3" aria-busy="true">{Array.from({ length: 6 }, (_, index) => <div key={index} className="home-skeleton-shimmer h-44 rounded-[1.35rem]" />)}</div> : query.isError ? <Empty>Не удалось обновить показатели. Показанные ранее данные останутся в локальном кеше.</Empty> : visible.length === 0 ? <div className="h-glass flex flex-col items-center p-8 text-center"><span className="h-tile mb-3"><HeartPulse size={20} /></span><p className="h-sub max-w-md text-sm">По выбранным фильтрам данных нет. Пустые дни не заменяются нулями.</p></div> : <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-4">{visible.map((item, index) => <Link key={item.def.key} href={`/health/metrics/${item.def.key}`}><GlassPanel className="h-full min-h-44" icon={HeartPulse} title={item.def.label} period={item.latest ? dayLabel(item.latest.day) : undefined} delay={Math.min(index, 8) * 35}>{item.latest ? <><p className="text-[28px] font-light leading-none">{formatMetric(item.def, item.latest.value)}{item.def.unit && <span className="h-sub ml-1.5 text-xs">{item.def.unit}</span>}</p><p className="h-sub mt-1 text-[11px]">{item.sources.includes('apple_health') ? 'Apple Health' : 'Ручная запись'}{item.average30 != null ? ` · среднее ${formatMetric(item.def, item.average30)}` : ''}</p><AreaChart values={item.series} /></> : <Empty>нет данных</Empty>}</GlassPanel></Link>)}</div>}
+  </div>;
 }

@@ -1,5 +1,5 @@
-import { redirect } from 'next/navigation';
+import { MentalHealthSection } from '@/components/health/HealthSectionViews';
 
 export default function Page() {
-  redirect('/health/stress');
+  return <MentalHealthSection />;
 }

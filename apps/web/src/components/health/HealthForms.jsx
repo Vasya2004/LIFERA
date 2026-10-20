@@ -199,21 +199,21 @@ export function MindfulnessPracticeForm({ onSaved, onCancel, existingMinutes = 0
   );
 }
 
-export function MealForm({ onSaved, onCancel }) {
+export function MealForm({ onSaved, onCancel, initial = null }) {
   const [form, setForm] = useState({
-    eaten_on: todayISO(),
-    meal_type: '',
-    description: '',
-    kcal: '',
-    protein_g: '',
-    fat_g: '',
-    carbs_g: '',
+    eaten_on: initial?.eaten_on ?? todayISO(),
+    meal_type: initial?.meal_type ?? '',
+    description: initial?.description ?? '',
+    kcal: initial?.kcal ?? '',
+    protein_g: initial?.protein_g ?? '',
+    fat_g: initial?.fat_g ?? '',
+    carbs_g: initial?.carbs_g ?? '',
   });
   const set = (key) => (value) => setForm((prev) => ({ ...prev, [key]: value }));
 
   const { error, saving, submit } = useSubmit(async () => {
     if (!form.description.trim()) return 'Опишите, что вы съели';
-    await mealApi.create({
+    const payload = {
       eaten_on: form.eaten_on,
       meal_type: form.meal_type || null,
       description: form.description.trim(),
@@ -221,7 +221,9 @@ export function MealForm({ onSaved, onCancel }) {
       protein_g: num(form.protein_g),
       fat_g: num(form.fat_g),
       carbs_g: num(form.carbs_g),
-    });
+    };
+    if (initial?.id) await mealApi.update(initial.id, payload);
+    else await mealApi.create(payload);
     return null;
   }, onSaved);
 
@@ -277,17 +279,17 @@ export function MealForm({ onSaved, onCancel }) {
   );
 }
 
-export function WorkoutForm({ onSaved, onCancel }) {
+export function WorkoutForm({ onSaved, onCancel, initial = null }) {
   const [form, setForm] = useState({
-    performed_on: todayISO(),
-    kind: 'run',
-    title: '',
-    duration_min: '',
-    distance_km: '',
-    kcal: '',
-    avg_hr: '',
-    rpe: '',
-    note: '',
+    performed_on: initial?.performed_on ?? todayISO(),
+    kind: initial?.kind ?? 'run',
+    title: initial?.title ?? '',
+    duration_min: initial?.duration_min ?? '',
+    distance_km: initial?.distance_km ?? '',
+    kcal: initial?.kcal ?? '',
+    avg_hr: initial?.avg_hr ?? '',
+    rpe: initial?.rpe ?? '',
+    note: initial?.note ?? '',
   });
   const set = (key) => (value) => setForm((prev) => ({ ...prev, [key]: value }));
 
@@ -298,7 +300,7 @@ export function WorkoutForm({ onSaved, onCancel }) {
     if (rpe != null && (!Number.isInteger(rpe) || rpe < 1 || rpe > 10)) {
       return 'Тяжесть — целое число от 1 до 10';
     }
-    await workoutApi.create({
+    const payload = {
       performed_on: form.performed_on,
       kind: form.kind,
       title: form.title.trim() || null,
@@ -308,7 +310,9 @@ export function WorkoutForm({ onSaved, onCancel }) {
       avg_hr: num(form.avg_hr),
       rpe,
       note: form.note.trim() || null,
-    });
+    };
+    if (initial?.id) await workoutApi.update(initial.id, payload);
+    else await workoutApi.create(payload);
     return null;
   }, onSaved);
 

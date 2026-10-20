@@ -1,5 +1,5 @@
-import { StressSection } from '@/components/health/HealthSectionViews';
+import { redirect } from 'next/navigation';
 
 export default function Page() {
-  return <StressSection />;
+  redirect('/health/mind');
 }
