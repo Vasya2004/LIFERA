@@ -135,6 +135,20 @@ export const mealApi = {
     return normalized;
   },
 
+  async update(id, payload) {
+    const client = requireClient();
+    const userId = await localSessionUserId(client);
+    const changes = pick(payload, MEAL_FIELDS);
+    const data = await executeOrQueue(
+      { userId, table: 'meals', operation: 'update', recordId: id, payload: changes, dedupeKey: `meal:${id}` },
+      async () => { const { data: saved, error } = await client.from('meals').update(changes).eq('id', id).select().single(); await assertNoError(error); return saved; },
+      { id, user_id: userId, ...changes },
+    );
+    const normalized = toNumbers(data, NUMERIC_MEAL);
+    mutateCachedList('health:meals', (items) => items.map((item) => item.id === id ? { ...item, ...normalized } : item));
+    return normalized;
+  },
+
   async remove(id) {
     const client = requireClient(); const userId = await localSessionUserId(client);
     await executeOrQueue(
@@ -168,6 +182,20 @@ export const workoutApi = {
     );
     const normalized = toNumbers(data, NUMERIC_WORKOUT);
     mutateCachedList('health:workouts', (items) => [normalized, ...items.filter((item) => item.id !== normalized.id)]);
+    return normalized;
+  },
+
+  async update(id, payload) {
+    const client = requireClient();
+    const userId = await localSessionUserId(client);
+    const changes = pick(payload, WORKOUT_FIELDS);
+    const data = await executeOrQueue(
+      { userId, table: 'workouts', operation: 'update', recordId: id, payload: changes, dedupeKey: `workout:${id}` },
+      async () => { const { data: saved, error } = await client.from('workouts').update(changes).eq('id', id).select().single(); await assertNoError(error); return saved; },
+      { id, user_id: userId, ...changes },
+    );
+    const normalized = toNumbers(data, NUMERIC_WORKOUT);
+    mutateCachedList('health:workouts', (items) => items.map((item) => item.id === id ? { ...item, ...normalized } : item));
     return normalized;
   },
 
