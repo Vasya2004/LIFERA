@@ -22,11 +22,10 @@ const PRACTICES = [
 ];
 
 function Back({ title, description, action }) {
-  const displayTitle = title === 'Стресс' ? 'Ментальное здоровье' : title;
   const displayDescription = title === 'Стресс'
     ? 'Замечайте настроение, энергию и напряжение. Раздел поддерживает самонаблюдение и не ставит диагнозов.'
     : description;
-  return <header className="flex flex-wrap items-start justify-between gap-3"><div><Link href="/health" className="h-sub inline-flex items-center gap-1 text-sm transition-colors hover:text-[var(--h-text)]"><ArrowLeft size={15} /> Здоровье</Link><h1 className="mt-2 text-[28px] font-medium leading-tight tracking-tight sm:text-[32px]">{displayTitle}</h1><p className="h-sub mt-1 max-w-xl text-sm">{displayDescription}</p></div>{action}</header>;
+  return <header className="flex flex-wrap items-start justify-between gap-3"><div><Link href="/health" className="h-sub inline-flex items-center gap-1 text-sm transition-colors hover:text-[var(--h-text)]"><ArrowLeft size={15} /> Здоровье</Link><h1 className="mt-2 text-[28px] font-medium leading-tight tracking-tight sm:text-[32px]">{title}</h1><p className="h-sub mt-1 max-w-xl text-sm">{displayDescription}</p></div>{action}</header>;
 }
 
 function State({ loading, error, children }) {
