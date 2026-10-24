@@ -42,3 +42,14 @@ targets:
           LIFERA_URL: http:/$()/localhost:3001
         Release:
           LIFERA_URL: https:/$()/lifera.app
+  LiferaAppTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: LiferaAppTests
+    dependencies:
+      - target: LiferaApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.lifera.phone.tests
+        SWIFT_VERSION: "5.0"
