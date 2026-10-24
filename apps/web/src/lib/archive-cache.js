@@ -65,6 +65,18 @@ export function clearCachedByPrefix(prefix) {
 }
 
 /**
+ * Invalidates matching lists and asks mounted hooks to fetch them again.
+ * Clearing the Map alone is not enough: a mounted hook still owns its last
+ * React state and would keep rendering that stale snapshot.
+ */
+export function invalidateCachedByPrefix(prefix) {
+  clearCachedByPrefix(prefix);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('lifera:cache-invalidate', { detail: { prefix } }));
+  }
+}
+
+/**
  * Restores the latest per-user snapshot before the network request finishes.
  * It deliberately marks the record as stale: the caller still refreshes it in
  * the background, but the first screen and first tab switch do not wait for it.

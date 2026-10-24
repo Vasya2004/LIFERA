@@ -101,6 +101,17 @@ export function useArchiveList(cacheKey, loader) {
     return () => window.removeEventListener('lifera:cache-change', changed);
   }, [cacheKey]);
 
+  useEffect(() => {
+    const invalidated = (event) => {
+      const prefix = event.detail?.prefix;
+      if (typeof prefix === 'string' && cacheKey.startsWith(prefix)) {
+        setVersion((value) => value + 1);
+      }
+    };
+    window.addEventListener('lifera:cache-invalidate', invalidated);
+    return () => window.removeEventListener('lifera:cache-invalidate', invalidated);
+  }, [cacheKey]);
+
   return {
     data: getCached(cacheKey) ?? data,
     isLoading: (getCached(cacheKey) ?? data) === null,

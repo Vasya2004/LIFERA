@@ -19,8 +19,21 @@ export default function AppleHealthBridge() {
     const onVisible = () => {
       if (document.visibilityState === "visible") refresh();
     };
+    const forceRefresh = () => {
+      const s = getState();
+      if (s.native && s.status !== "syncing") requestSync();
+    };
     document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
+    // WKWebView normally remains `visible` while the native app is in the
+    // background, so visibilitychange alone cannot refresh newly finalised
+    // sleep samples. The native shell sends these explicit lifecycle events.
+    window.addEventListener("lifera:native-resume", refresh);
+    window.addEventListener("lifera:native-refresh", forceRefresh);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("lifera:native-resume", refresh);
+      window.removeEventListener("lifera:native-refresh", forceRefresh);
+    };
   }, []);
   return null;
 }

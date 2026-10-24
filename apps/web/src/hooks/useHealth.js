@@ -3,7 +3,7 @@
 import { labReportApi, metricApi, mealApi, workoutApi } from '@/lib/health';
 import { healthProfileRepository } from '@/lib/health-foundation-api';
 import { useArchiveList } from '@/hooks/useEntries';
-import { clearCachedByPrefix } from '@/lib/archive-cache';
+import { invalidateCachedByPrefix } from '@/lib/archive-cache';
 import { daysAgoISO } from '@/lib/doit-dates';
 
 /** За сколько дней показываем данные: хватает на неделю и на личную норму для оценки восстановления. */
@@ -71,5 +71,5 @@ export function useHealthProfile() {
 
 /** Сбрасывает кэш «Здоровья»; вызывать после любой записи или удаления. */
 export function clearHealthCache() {
-  clearCachedByPrefix('health');
+  invalidateCachedByPrefix('health');
 }
