@@ -68,6 +68,7 @@ struct WebContainer: UIViewRepresentable {
         private let networkMonitor = NWPathMonitor()
         private let networkQueue = DispatchQueue(label: "app.lifera.network")
         private var lastResumeToken = -1
+        private var requestedInitialHealthSync = false
 
         func startNetworkMonitoring() {
             networkMonitor.pathUpdateHandler = { [weak self] path in
@@ -209,6 +210,14 @@ struct WebContainer: UIViewRepresentable {
             webView.scrollView.refreshControl?.endRefreshing()
             // даём странице один кадр отрисоваться, затем убираем заставку
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { self.state.ready = true }
+            // После установки новой нативной версии localStorage сохраняется и
+            // может удерживать 30-минутный cooldown от старого алгоритма. Один
+            // раз за запуск принудительно перечитываем последние дни HealthKit.
+            guard !requestedInitialHealthSync else { return }
+            requestedInitialHealthSync = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                self?.evaluateNativeEvent("lifera:native-refresh")
+            }
         }
 
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {

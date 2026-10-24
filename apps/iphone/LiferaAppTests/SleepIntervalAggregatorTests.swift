@@ -42,4 +42,39 @@ final class SleepIntervalAggregatorTests: XCTestCase {
             accuracy: 0.001
         )
     }
+
+    func testReconstructsShortUnclassifiedGapsInsideNightSession() {
+        let asleep = [
+            interval(0, 2),
+            interval(2.2, 5),
+            interval(5.5, 8),
+        ]
+
+        XCTAssertEqual(
+            SleepIntervalAggregator.sleepHours(asleep: asleep, awake: []),
+            8,
+            accuracy: 0.001
+        )
+    }
+
+    func testSubtractsExplicitAwakeTimeFromSession() {
+        let asleep = [interval(0, 3), interval(3.25, 8)]
+        let awake = [interval(3, 3.25)]
+
+        XCTAssertEqual(
+            SleepIntervalAggregator.sleepHours(asleep: asleep, awake: awake),
+            7.75,
+            accuracy: 0.001
+        )
+    }
+
+    func testDoesNotFillLongGapBetweenNightAndNap() {
+        let asleep = [interval(0, 7.5), interval(12, 12.5)]
+
+        XCTAssertEqual(
+            SleepIntervalAggregator.sleepHours(asleep: asleep, awake: []),
+            8,
+            accuracy: 0.001
+        )
+    }
 }
