@@ -33,7 +33,7 @@ const ACTIONS = [
   ['Сон', Moon, '/health/sleep'],
   ['Еда', Utensils, '/health/nutrition'],
   ['Тренировки', Dumbbell, '/health/workouts'],
-  ['Ментальное здоровье', Brain, '/health/mind'],
+  ['Стресс', Brain, '/health/mind'],
   ['Анализы', FlaskConical, '/health/labs'],
 ];
 
