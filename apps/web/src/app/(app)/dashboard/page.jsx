@@ -6,7 +6,7 @@ import HomePortrait from '@/components/home/HomePortrait';
 import HomeDashboardSkeleton from '@/components/home/HomeDashboardSkeleton';
 import { useWeeklyReview } from '@/hooks/useWeekly';
 import { tileWeekOffset, weekLabel } from '@/lib/weekly';
-import { Bars, AreaChart, CountUp, Empty, GlassCard, HeartLine, TickGauge, Waveform, Waves } from '@/components/home/HomeWidgets';
+import { Bars, AreaChart, CountUp, Empty, GlassCard, GlassPanel, HeartLine, TickGauge, Waveform, Waves } from '@/components/home/HomeWidgets';
 import { cumulativeSeries, currencyTotals, movementsByCurrency } from '@/lib/capital';
 import { useArchiveItems } from '@/hooks/useArchive';
 import { useAchievements, useGoalSteps, useGoals } from '@/hooks/useGoals';
@@ -299,7 +299,7 @@ export default function HomePage() {
             )}
 
             {insights.length > 0 && (
-              <GlassCard icon={Lightbulb} title="Личные наблюдения" period="последние недели" delay={350}>
+              <GlassPanel icon={Lightbulb} title="Личные наблюдения" period="последние недели" delay={350}>
                 <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
                   {insights.map((insight) => (
                     <div key={insight.id} className="rounded-2xl border border-[var(--h-border)] bg-[var(--h-chip)] p-3">
@@ -308,7 +308,7 @@ export default function HomePage() {
                     </div>
                   ))}
                 </div>
-              </GlassCard>
+              </GlassPanel>
             )}
 
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
