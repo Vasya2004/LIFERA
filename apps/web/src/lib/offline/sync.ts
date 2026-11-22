@@ -17,7 +17,12 @@ async function apply(client: SupabaseClient, mutation: OfflineMutation) {
   let request;
   // Client-generated UUID makes retrying an insert idempotent: a lost response
   // updates the same row instead of creating a duplicate.
-  if (mutation.operation === "insert") request = client.from(mutation.table).upsert(mutation.payload);
+  if (mutation.operation === "insert" && mutation.table === "daily_habit_logs") {
+    // A completion may already exist under another ID (e.g. from another device).
+    // Preserve the server row and its note rather than replacing its primary key.
+    request = client.from(mutation.table).upsert(mutation.payload, { onConflict: "habit_id,log_date", ignoreDuplicates: true });
+  }
+  else if (mutation.operation === "insert") request = client.from(mutation.table).upsert(mutation.payload);
   else if (mutation.operation === "upsert") request = client.from(mutation.table).upsert(mutation.payload, mutation.onConflict ? { onConflict: mutation.onConflict } : undefined);
   else if (mutation.operation === "update") request = client.from(mutation.table).update(mutation.payload).eq("id", mutation.recordId);
   else request = client.from(mutation.table).delete().eq("id", mutation.recordId);
