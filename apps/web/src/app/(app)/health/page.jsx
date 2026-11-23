@@ -6,6 +6,7 @@ import { Brain, Dumbbell, Flame, Footprints, HeartPulse, Moon, MoonStar, Trash2,
 import Modal from '@/components/ui/Modal';
 import { MealForm, MetricForm, SleepForm, WorkoutForm } from '@/components/health/HealthForms';
 import HealthPageSkeleton from '@/components/health/HealthPageSkeleton';
+import HealthDiaryCard from '@/components/health/HealthDiaryCard';
 import { AreaChart, Bars, Empty, GlassCard, GlassPanel, TickGauge } from '@/components/home/HomeWidgets';
 import { useHealthMetrics, useHealthProfile, useLabReports, useMeals, useWorkouts } from '@/hooks/useHealth';
 import { mealApi, workoutApi } from '@/lib/health';
@@ -151,6 +152,8 @@ export default function HealthPage() {
           ))}
         </div>
       </header>
+
+      <HealthDiaryCard />
 
       {hasError && (
         <p className="mb-4 rounded-2xl border border-red-300/60 bg-red-500/15 px-4 py-2 text-sm">Не удалось загрузить данные. Обновите страницу.</p>
