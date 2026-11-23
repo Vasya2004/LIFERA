@@ -16,6 +16,8 @@ export const EXTRA_TABLES = [
   "items",
   "custom_fields",
   "item_field_values",
+  "health_diary_entries",
+  "health_diary_ai_access",
 ];
 
 /** Служебное, не данные пользователя: реестр блоков закрыт от пользователя и воссоздаётся миграциями. */
