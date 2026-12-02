@@ -52,6 +52,7 @@ export function registerTools(server: McpServer): void {
               add_with: "add_event",
               note: "Всё, для чего нет отдельного блока: заметка, настроение, мысль, идея. kind — короткий вид записи.",
             },
+            wishlist: { title: "Вишлист", read_with: "timeline" },
             health: {
               title: "Здоровье",
               add_with: ["add_meal", "add_workout", "set_metric"],
@@ -89,7 +90,7 @@ export function registerTools(server: McpServer): void {
       inputSchema: {
         from: dateSchema.optional().describe("С какой даты, включительно (ГГГГ-ММ-ДД)"),
         to: dateSchema.optional().describe("По какую дату, включительно (ГГГГ-ММ-ДД)"),
-        module: z.enum(["journal", "health", "goals", "skills", "vaultera", "doit"]).optional().describe("Только этот блок"),
+        module: z.enum(["journal", "wishlist", "health", "goals", "skills", "vaultera", "doit"]).optional().describe("Только этот блок"),
         kind: z.string().max(40).optional().describe("Только этот вид записей, например meal, run, mood"),
         limit: z.number().int().min(1).max(MAX_LIST).default(50).describe("Сколько записей вернуть"),
       },

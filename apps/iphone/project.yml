@@ -24,8 +24,10 @@ targets:
           - UIInterfaceOrientationPortrait
         NSFaceIDUsageDescription: LIFERA использует Face ID, чтобы закрывать ваши личные данные.
         NSHealthShareUsageDescription: LIFERA читает данные из Здоровья (шаги, сон, пульс, тренировки и другие показатели) и сохраняет их в вашу личную базу.
+        NSLocalNetworkUsageDescription: LIFERA подключается к вашему компьютеру в домашней сети, когда вы проверяете новую версию до публикации.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+          NSAllowsArbitraryLoadsInWebContent: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.lifera.phone

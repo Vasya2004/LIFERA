@@ -111,7 +111,7 @@ export function registerDataTools(server: McpServer): void {
         "по ним можно вызвать update_entry. Закрытые блоки не ищутся.",
       inputSchema: {
         query: z.string().trim().min(1).max(100).describe("Что искать"),
-        module: z.enum(["journal", "health", "goals", "skills", "vaultera", "doit"]).optional().describe("Только этот блок"),
+        module: z.enum(["journal", "wishlist", "health", "goals", "skills", "vaultera", "doit"]).optional().describe("Только этот блок"),
         from: dateSchema.optional(),
         to: dateSchema.optional(),
         limit: z.number().int().min(1).max(MAX_LIST).default(20),

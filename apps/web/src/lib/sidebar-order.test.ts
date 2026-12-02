@@ -34,4 +34,14 @@ describe("sidebar order", () => {
     const custom = ["archive", "journal", "wealthera"];
     expect(placeNewSection(applyOrder(sections, custom), custom, "journal", "wealthera").map((item) => item.key)).toEqual(custom);
   });
+
+  it("ставит новый вишлист сразу после впечатлений для старого порядка", () => {
+    const sections = [{ key: "vaultera" }, { key: "wealthera" }, { key: "wishlist" }];
+    const oldOrder = ["vaultera", "wealthera"];
+    expect(placeNewSection(applyOrder(sections, oldOrder), oldOrder, "wishlist", "vaultera").map((item) => item.key)).toEqual([
+      "vaultera",
+      "wishlist",
+      "wealthera",
+    ]);
+  });
 });

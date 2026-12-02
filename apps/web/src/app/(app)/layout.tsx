@@ -10,24 +10,28 @@ import { SIDEBAR_ORDER_KEY } from "@/lib/sidebar-order";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
-  const { data: lifeAreas } = await supabase
-    .from("life_areas")
-    .select("id, name")
-    .order("sort_order", { ascending: true })
-    .order("created_at", { ascending: true });
-  const { data: orderSetting } = await supabase
-    .from("user_settings")
-    .select("value")
-    .eq("key", SIDEBAR_ORDER_KEY)
-    .maybeSingle();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: profile } = user
-    ? await supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle()
+  const [lifeAreasResult, orderSettingResult, claimsResult] = await Promise.all([
+    supabase
+      .from("life_areas")
+      .select("id, name")
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("user_settings")
+      .select("value")
+      .eq("key", SIDEBAR_ORDER_KEY)
+      .maybeSingle(),
+    supabase.auth.getClaims(),
+  ]);
+  const { data: lifeAreas } = lifeAreasResult;
+  const { data: orderSetting } = orderSettingResult;
+  const claims = claimsResult.data?.claims;
+  const userId = claims?.sub;
+  const userEmail = typeof claims?.email === "string" ? claims.email : undefined;
+  const { data: profile } = userId
+    ? await supabase.from("profiles").select("display_name").eq("id", userId).maybeSingle()
     : { data: null };
-  const userName = user ? characterName(profile?.display_name, user.email) : null;
+  const userName = userId ? characterName(profile?.display_name, userEmail) : null;
 
   // На телефоне боковая панель скрыта: вместо неё нижняя панель и кнопка быстрой записи.
   // h-dvh: высота по видимой области, чтобы нижняя панель не пряталась под панелью адреса в Safari.

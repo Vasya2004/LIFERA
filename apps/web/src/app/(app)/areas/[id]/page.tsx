@@ -59,29 +59,28 @@ export default async function AreaDetailPage({
   const { id } = await params;
   const supabase = await createClient();
 
-  const { data: area } = await supabase
-    .from("life_areas")
-    .select("id, name")
-    .eq("id", id)
-    .single();
+  const [areaResult, fieldsResult, itemsResult] = await Promise.all([
+    supabase.from("life_areas").select("id, name").eq("id", id).single(),
+    supabase
+      .from("custom_fields")
+      .select("id, name, type, options")
+      .eq("life_area_id", id)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("items")
+      .select("id, title, status, item_field_values(field_id, value)")
+      .eq("life_area_id", id)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true }),
+  ]);
+  const { data: area } = areaResult;
 
   if (!area) notFound();
 
-  const { data: fields } = await supabase
-    .from("custom_fields")
-    .select("id, name, type, options")
-    .eq("life_area_id", id)
-    .order("sort_order", { ascending: true })
-    .order("created_at", { ascending: true });
-
+  const { data: fields } = fieldsResult;
   const customFields = (fields ?? []) as CustomField[];
-
-  const { data: items } = await supabase
-    .from("items")
-    .select("id, title, status, item_field_values(field_id, value)")
-    .eq("life_area_id", id)
-    .order("sort_order", { ascending: true })
-    .order("created_at", { ascending: true });
+  const { data: items } = itemsResult;
 
   const createItemForArea = createItem.bind(null, id);
   const createCustomFieldForArea = createCustomField.bind(null, id);

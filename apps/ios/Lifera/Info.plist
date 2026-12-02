@@ -24,7 +24,18 @@
 	<string>$(SUPABASE_ANON_KEY)</string>
 	<key>SupabaseURL</key>
 	<string>$(SUPABASE_URL)</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>LIFERA использует Face ID для защиты ваших личных данных.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>LIFERA читает показатели здоровья, чтобы показывать их в вашей личной панели.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array><string>lifera</string></array>
+		</dict>
+	</array>
 </dict>
 </plist>

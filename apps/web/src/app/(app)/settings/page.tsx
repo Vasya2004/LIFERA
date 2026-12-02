@@ -9,11 +9,12 @@ import { createClient } from "@/lib/supabase/server";
 
 export default async function SettingsPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: profile } = user
-    ? await supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle()
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const claims = claimsData?.claims;
+  const userId = claims?.sub;
+  const userEmail = typeof claims?.email === "string" ? claims.email : null;
+  const { data: profile } = userId
+    ? await supabase.from("profiles").select("display_name").eq("id", userId).maybeSingle()
     : { data: null };
 
   return (
@@ -24,7 +25,7 @@ export default async function SettingsPage() {
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <div className="flex flex-col gap-4">
-          <ProfileSettings initialName={characterName(profile?.display_name, user?.email)} email={user?.email ?? null} />
+          <ProfileSettings initialName={characterName(profile?.display_name, userEmail ?? undefined)} email={userEmail} />
           <HomeThemeSettings />
           <AppleHealthSettings />
           <SoundSettings />

@@ -37,4 +37,11 @@ final class AuthViewModel: ObservableObject {
     func signOut() async throws {
         try await supabase.auth.signOut()
     }
+
+    func requestPasswordReset(email: String) async throws {
+        try await supabase.auth.resetPasswordForEmail(
+            email,
+            redirectTo: URL(string: "lifera://auth/reset")
+        )
+    }
 }

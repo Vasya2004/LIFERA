@@ -1,10 +1,10 @@
 import { expect, test } from "vitest";
 import { closedModules, normalizeClosed } from "./ai-access";
 
-test("нет настройки: закрыты дневник и архив", () => {
-  expect(closedModules(undefined)).toEqual(["journal", "archive"]);
-  expect(closedModules(null)).toEqual(["journal", "archive"]);
-  expect(closedModules("мусор")).toEqual(["journal", "archive"]);
+test("нет настройки: закрыты личные текстовые блоки", () => {
+  expect(closedModules(undefined)).toEqual(["journal", "wishlist", "archive"]);
+  expect(closedModules(null)).toEqual(["journal", "wishlist", "archive"]);
+  expect(closedModules("мусор")).toEqual(["journal", "wishlist", "archive"]);
 });
 
 test("сохранённый пустой список: всё открыто", () => {

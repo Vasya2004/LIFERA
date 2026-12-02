@@ -8,6 +8,7 @@ describe("маршруты авторизации", () => {
     expect(isProtectedRoute("/dashboard")).toBe(true);
     expect(isProtectedRoute("/areas/123")).toBe(true);
     expect(isProtectedRoute("/vaultera/movies")).toBe(true);
+    expect(isProtectedRoute("/wishlist")).toBe(true);
     expect(isProtectedRoute("/settings/profile")).toBe(true);
   });
 
