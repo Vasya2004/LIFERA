@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { TABLE_MODULE } from "./catalog.js";
-import { EXTRA_TABLES, NOT_EXPORTED, backupFolderName, exportTables, mediaUrlsFrom } from "./export.js";
+import { EXTRA_TABLES, NOT_EXPORTED, backupFolderName, exportTables, labReportPathsFrom, mediaUrlsFrom, safeTarget } from "./export.js";
 
 test("в экспорт входят все таблицы блоков и дополнительные, без повторов, по алфавиту", () => {
   const tables = exportTables();
@@ -71,4 +71,24 @@ test("неизвестный параметр даёт подсказку", () =
   });
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /Использование/);
+});
+
+test("файлы анализов берутся из lab_reports.file_path, без повторов и пустых", () => {
+  const paths = labReportPathsFrom([
+    { file_path: "u1/a.pdf" },
+    { file_path: "u1/a.pdf" },
+    { file_path: null },
+    { file_path: "  " },
+    { file_path: "u1/b.jpg" },
+  ]);
+  assert.deepEqual(paths.sort(), ["u1/a.pdf", "u1/b.jpg"]);
+});
+
+test("путь из базы не может выйти за папку копии", () => {
+  const folder = path.join(os.tmpdir(), "lifera-copy");
+  assert.equal(safeTarget(folder, "u1/a.pdf"), path.join(folder, "u1", "a.pdf"));
+  assert.equal(safeTarget(folder, "../../etc/passwd"), null);
+  assert.equal(safeTarget(folder, "/etc/passwd"), null);
+  assert.equal(safeTarget(folder, "u1/../../x"), null);
+  assert.equal(safeTarget(folder, ""), null);
 });
