@@ -17,7 +17,17 @@ export const EXTRA_TABLES = [
   "custom_fields",
   "item_field_values",
   "health_diary_entries",
+  // медицинские таблицы не входят в справочник блоков (ИИ их не видит), но в копии быть обязаны
+  "health_profiles",
+  "lab_reports",
+  "lab_results",
+  "mindfulness_sessions",
+  "sleep_sessions",
+  "wellbeing_entries",
 ];
+
+/** Закрытый bucket с файлами анализов: в lab_reports.file_path лежит путь внутри него. */
+export const LAB_REPORTS_BUCKET = "lab-reports";
 
 /** Служебное, не данные пользователя: реестр блоков закрыт от пользователя и воссоздаётся миграциями. */
 export const NOT_EXPORTED = ["life_blocks"];
@@ -48,6 +58,23 @@ export function mediaUrlsFrom(rows: Record<string, unknown>[]): string[] {
     }
   }
   return [...found];
+}
+
+/** Пути файлов анализов из строк lab_reports (без повторов и пустых значений). */
+export function labReportPathsFrom(rows: Record<string, unknown>[]): string[] {
+  const found = new Set<string>();
+  for (const row of rows) {
+    const value = row.file_path;
+    if (typeof value === "string" && value.trim() !== "") found.add(value);
+  }
+  return [...found];
+}
+
+/** Путь из базы внутри папки копии; null, если он пытается выйти за её пределы. */
+export function safeTarget(folder: string, storedPath: string): string | null {
+  const root = path.resolve(folder);
+  const target = path.resolve(root, storedPath);
+  return target.startsWith(`${root}${path.sep}`) ? target : null;
 }
 
 /** Находит ближайший каталог .git вверх по дереву: копию нельзя класть внутрь репозитория. */
@@ -115,32 +142,36 @@ function parseArgs(argv: string[]) {
   return { out: path.resolve(out.replace(/^~(?=$|\/)/, os.homedir())), withMedia };
 }
 
-async function downloadMedia(client: Client, urls: string[], folder: string): Promise<{ saved: number; bytes: number; skipped: number; failed: number }> {
-  const own = `${supabaseUrl()}/storage/v1/object/public/`;
+type DownloadStats = { saved: number; bytes: number; skipped: number; failed: number };
+
+/** Ссылка на фото → путь в bucket media; null для внешних ссылок. */
+function mediaPath(url: string): string | null {
+  const own = `${supabaseUrl()}/storage/v1/object/public/media/`;
+  if (url.startsWith("media:")) return url.slice("media:".length);
+  if (url.startsWith(own)) return url.slice(own.length);
+  return null;
+}
+
+async function downloadFiles(client: Client, bucket: string, paths: (string | null)[], folder: string): Promise<DownloadStats> {
   let saved = 0;
   let bytes = 0;
   let skipped = 0;
   let failed = 0;
-  const queue = [...urls];
+  const queue = [...paths];
 
   async function worker() {
-    for (;;) {
-      const url = queue.pop();
-      if (!url) return;
-      const storedPath = url.startsWith("media:")
-        ? url.slice("media:".length)
-        : url.startsWith(`${own}media/`)
-          ? url.slice(`${own}media/`.length)
-          : null;
+    while (queue.length > 0) {
+      const storedPath = queue.pop();
       if (!storedPath) {
         skipped += 1; // внешняя ссылка: сохраняем только адрес
         continue;
       }
       try {
-        const { data: blob, error } = await client.storage.from("media").download(storedPath);
+        const target = safeTarget(folder, storedPath);
+        if (!target) throw new Error(`путь вне папки копии: ${storedPath}`);
+        const { data: blob, error } = await client.storage.from(bucket).download(storedPath);
         if (error) throw error;
         const data = Buffer.from(await blob.arrayBuffer());
-        const target = path.join(folder, storedPath);
         await fs.mkdir(path.dirname(target), { recursive: true, mode: 0o700 });
         await fs.writeFile(target, data, { mode: 0o600 });
         await fs.chmod(target, 0o600);
@@ -171,6 +202,7 @@ async function main() {
   const tables: Record<string, { rows: number; db_count: number; file: string; bytes: number; sha256: string }> = {};
   const mismatches: string[] = [];
   const mediaUrls = new Set<string>();
+  const labFiles = new Set<string>();
   let total = 0;
 
   console.log(`Копия в ${folder}\n`);
@@ -189,6 +221,7 @@ async function main() {
     };
     total += rows.length;
     for (const url of mediaUrlsFrom(rows)) mediaUrls.add(url);
+    if (table === "lab_reports") for (const file of labReportPathsFrom(rows)) labFiles.add(file);
     const ok = rows.length === dbCount;
     if (!ok) mismatches.push(`${table}: записано ${rows.length}, в базе ${dbCount}`);
     console.log(`${ok ? "ок " : "ОШИБКА"} ${table.padEnd(22)} ${String(rows.length).padStart(6)} строк`);
@@ -196,10 +229,14 @@ async function main() {
 
   await writePrivate(path.join(folder, "media-urls.json"), `${JSON.stringify([...mediaUrls].sort(), null, 1)}\n`);
 
-  let media: Awaited<ReturnType<typeof downloadMedia>> | null = null;
+  await writePrivate(path.join(folder, "lab-report-files.json"), `${JSON.stringify([...labFiles].sort(), null, 1)}\n`);
+
+  let media: DownloadStats | null = null;
+  let labReportFiles: DownloadStats | null = null;
   if (withMedia) {
-    console.log(`\nСкачиваю файлы (${mediaUrls.size} ссылок)…`);
-    media = await downloadMedia(client, [...mediaUrls], path.join(folder, "media"));
+    console.log(`\nСкачиваю файлы (${mediaUrls.size} ссылок на фото, ${labFiles.size} файлов анализов)…`);
+    media = await downloadFiles(client, "media", [...mediaUrls].map(mediaPath), path.join(folder, "media"));
+    labReportFiles = await downloadFiles(client, LAB_REPORTS_BUCKET, [...labFiles], path.join(folder, LAB_REPORTS_BUCKET));
   }
 
   await writePrivate(
@@ -212,6 +249,8 @@ async function main() {
         tables,
         media_urls: mediaUrls.size,
         media,
+        lab_report_files: labFiles.size,
+        lab_report_media: labReportFiles,
         not_exported: NOT_EXPORTED,
         mismatches,
       },
@@ -221,7 +260,10 @@ async function main() {
   );
 
   console.log(`\nВсего строк: ${total}, таблиц: ${Object.keys(tables).length}, ссылок на файлы: ${mediaUrls.size}`);
-  if (media) console.log(`Файлы: сохранено ${media.saved} (${(media.bytes / 1e6).toFixed(1)} МБ), внешних ссылок ${media.skipped}, ошибок ${media.failed}`);
+  if (media) console.log(`Фото: сохранено ${media.saved} (${(media.bytes / 1e6).toFixed(1)} МБ), внешних ссылок ${media.skipped}, ошибок ${media.failed}`);
+  if (labReportFiles) {
+    console.log(`Анализы: сохранено ${labReportFiles.saved} (${(labReportFiles.bytes / 1e6).toFixed(1)} МБ), ошибок ${labReportFiles.failed}`);
+  }
   if (mismatches.length > 0) {
     console.error(`\nРасхождения с базой:\n  ${mismatches.join("\n  ")}`);
     process.exit(1);
