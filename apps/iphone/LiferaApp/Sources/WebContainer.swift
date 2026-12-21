@@ -68,6 +68,9 @@ struct WebContainer: UIViewRepresentable {
         private let networkMonitor = NWPathMonitor()
         private let networkQueue = DispatchQueue(label: "app.lifera.network")
         private var lastResumeToken = -1
+        private var requestedInitialHealthSync = false
+        private var isShowingFailurePage = false
+        private var attemptedSessionRecovery = false
 
         func startNetworkMonitoring() {
             networkMonitor.pathUpdateHandler = { [weak self] path in
@@ -86,7 +89,14 @@ struct WebContainer: UIViewRepresentable {
 
         private func notifyNetwork(online: Bool) {
             evaluateNativeEvent(online ? "online" : "offline")
-            if online { evaluateNativeEvent("lifera:native-resume") }
+            if online {
+                if isShowingFailurePage {
+                    isShowingFailurePage = false
+                    webView?.load(URLRequest(url: Config.startURL, cachePolicy: .reloadIgnoringLocalCacheData))
+                } else {
+                    evaluateNativeEvent("lifera:native-resume")
+                }
+            }
         }
 
         private func evaluateNativeEvent(_ name: String) {
@@ -205,10 +215,56 @@ struct WebContainer: UIViewRepresentable {
             decisionHandler(.allow)
         }
 
+        func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+            if let scheme = webView.url?.scheme, ["http", "https"].contains(scheme) {
+                isShowingFailurePage = false
+            }
+        }
+
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self, weak webView] in
+                webView?.evaluateJavaScript("document.body?.innerText || ''") { value, _ in
+                    guard let self, let webView, let text = value as? String else { return }
+                    if text.contains("This page couldn’t load") || text.contains("This page couldn't load") {
+                        self.recoverBrokenSession(in: webView)
+                    }
+                }
+            }
             webView.scrollView.refreshControl?.endRefreshing()
             // даём странице один кадр отрисоваться, затем убираем заставку
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { self.state.ready = true }
+            guard !isShowingFailurePage else { return }
+            // После установки новой нативной версии localStorage сохраняется и
+            // может удерживать 30-минутный cooldown от старого алгоритма. Один
+            // раз за запуск принудительно перечитываем последние дни HealthKit.
+            guard !requestedInitialHealthSync else { return }
+            requestedInitialHealthSync = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                self?.evaluateNativeEvent("lifera:native-refresh")
+            }
+        }
+
+        private func recoverBrokenSession(in webView: WKWebView) {
+            guard !attemptedSessionRecovery else {
+                showOffline(in: webView, error: URLError(.cannotLoadFromNetwork))
+                return
+            }
+            attemptedSessionRecovery = true
+            let loginURL = Config.baseURL.appendingPathComponent("login")
+            let cookieStore = webView.configuration.websiteDataStore.httpCookieStore
+            cookieStore.getAllCookies { cookies in
+                let authCookies = cookies.filter {
+                    $0.domain.hasSuffix("lifera.app") || $0.domain.hasSuffix("supabase.co")
+                }
+                let group = DispatchGroup()
+                for cookie in authCookies {
+                    group.enter()
+                    cookieStore.delete(cookie) { group.leave() }
+                }
+                group.notify(queue: .main) {
+                    webView.load(URLRequest(url: loginURL, cachePolicy: .reloadIgnoringLocalCacheData))
+                }
+            }
         }
 
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
@@ -219,6 +275,8 @@ struct WebContainer: UIViewRepresentable {
 
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
             webView.scrollView.refreshControl?.endRefreshing()
+            state.ready = true
+            showOffline(in: webView, error: error)
         }
 
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
@@ -227,15 +285,21 @@ struct WebContainer: UIViewRepresentable {
 
         private func showOffline(in webView: WKWebView, error: Error) {
             if (error as NSError).code == NSURLErrorCancelled { return }
+            guard !isShowingFailurePage else { return }
+            isShowingFailurePage = true
             let html = """
-            <html><head><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"></head>
-            <body style="margin:0;background:#0a0908;color:#fff;font-family:-apple-system,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;text-align:center">
-            <p style="font-size:20px;font-weight:500;margin:0 0 8px">Нет связи с LIFERA</p>
-            <p style="font-size:15px;opacity:.6;margin:0 24px 24px">Проверьте интернет и попробуйте ещё раз.</p>
-            <a href="\(Config.startURL.absoluteString)" style="background:#f26a1b;color:#fff;text-decoration:none;padding:12px 28px;border-radius:999px;font-size:15px;font-weight:500">Повторить</a>
+            <html><head>
+            <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+            <meta name="color-scheme" content="light dark">
+            </head>
+            <body style="margin:0;background:#0a0908;color:#fff;font-family:-apple-system,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;text-align:center;padding:env(safe-area-inset-top) 24px env(safe-area-inset-bottom);box-sizing:border-box">
+            <div style="width:46px;height:46px;border:1px solid rgba(255,255,255,.14);border-radius:16px;display:grid;place-items:center;margin-bottom:18px;color:#f4772a;font-size:23px">↻</div>
+            <p style="font-size:21px;font-weight:600;margin:0 0 8px">LIFERA временно недоступна</p>
+            <p style="font-size:15px;line-height:1.45;opacity:.62;margin:0 0 26px;max-width:290px">Проверьте подключение. Приложение продолжит загрузку автоматически, когда связь восстановится.</p>
+            <a href="\(Config.startURL.absoluteString)" style="background:#f26a1b;color:#fff;text-decoration:none;padding:12px 28px;border-radius:999px;font-size:15px;font-weight:600">Повторить сейчас</a>
             </body></html>
             """
-            webView.loadHTMLString(html, baseURL: nil)
+            webView.loadHTMLString(html, baseURL: URL(string: "lifera-offline://local"))
         }
 
         // MARK: окна, которые WKWebView сам не показывает (confirm / alert / prompt)

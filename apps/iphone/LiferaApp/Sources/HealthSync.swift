@@ -187,7 +187,7 @@ final class HealthSync {
         let first = dayFormatter.string(from: start)
         var out: [MetricValue] = []
         for (day, d) in days where day >= first {
-            let total = SleepIntervalAggregator.hours(d.asleep)
+            let total = SleepIntervalAggregator.sleepHours(asleep: d.asleep, awake: d.awake)
             let deep = SleepIntervalAggregator.hours(d.deep)
             let rem = SleepIntervalAggregator.hours(d.rem)
             let core = SleepIntervalAggregator.hours(d.core)
