@@ -1,3 +1,9 @@
 {
-  "regions": ["fra1"]
+  "regions": ["fra1"],
+  "crons": [
+    {
+      "path": "/api/internal/media-cover-mirror",
+      "schedule": "*/5 * * * *"
+    }
+  ]
 }
