@@ -342,6 +342,7 @@ export function registerTools(server: McpServer): void {
       title: "Отменить изменение ИИ",
       description:
         "Отменяет одно изменение, сделанное ИИ (номер из recent_ai_changes или из ответа на запись). " +
+        "Отмена невозможна, если после него запись менялась. " +
         "Без confirm=true только показывает, что произойдёт. Сначала вызови без confirm, расскажи пользователю " +
         "и вызови с confirm=true только после его согласия.",
       inputSchema: {
@@ -367,6 +368,17 @@ export function registerTools(server: McpServer): void {
         const module = moduleOfTable(change.table_name);
         if (!module || isModuleClosed(module, hidden)) {
           throw new ToolError("Это изменение относится к блоку, закрытому от ИИ");
+        }
+        if (!confirm) {
+          const { data: later, error: historyError } = await ctx.client
+            .from("change_log")
+            .select("id")
+            .eq("table_name", change.table_name)
+            .eq("row_id", change.row_id)
+            .gt("id", change.id)
+            .limit(1);
+          if (historyError) throw new ToolError(dbMessage(historyError));
+          if (later?.length) throw new ToolError("Не удалось отменить: после этого действия запись уже изменена");
         }
 
         const effect: Record<string, string> = {

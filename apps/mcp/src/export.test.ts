@@ -4,8 +4,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { createClient } from "@supabase/supabase-js";
 import { TABLE_MODULE } from "./catalog.js";
-import { EXTRA_TABLES, NOT_EXPORTED, backupFolderName, exportTables, mediaUrlsFrom } from "./export.js";
+import { EXTRA_TABLES, NOT_EXPORTED, backupFolderName, exportTables, fetchAll, mediaUrlsFrom } from "./export.js";
 
 test("в экспорт входят все таблицы блоков и дополнительные, без повторов, по алфавиту", () => {
   const tables = exportTables();
@@ -33,6 +34,37 @@ test("имя папки копии: местная дата и время", () =
   assert.equal(backupFolderName(new Date(2027, 0, 3, 0, 0)), "2027-01-03-0000");
 });
 
+function mockedClient(handler: (url: URL) => Response) {
+  return createClient("https://example.supabase.co", "test-key", {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: async (input) => handler(new URL(String(input))) },
+  });
+}
+
+test("отсутствующие необязательные таблицы пропускаются, остальные ошибки останавливают экспорт", async () => {
+  const missing = mockedClient(() => Response.json({ code: "PGRST205", message: "Table not found" }, { status: 404 }));
+  assert.equal(await fetchAll(missing, "items"), null);
+  assert.equal(await fetchAll(missing, "health_profiles"), null);
+  await assert.rejects(() => fetchAll(missing, "goals"), /goals: Table not found/);
+  const forbidden = mockedClient(() => Response.json({ code: "42501", message: "Permission denied" }, { status: 403 }));
+  await assert.rejects(() => fetchAll(forbidden, "items"), /Permission denied/);
+});
+
+test("экспорт таблицы с составным ключом идёт постранично в стабильном порядке", async () => {
+  const orders: Array<string | null> = [];
+  const offsets: Array<string | null> = [];
+  const client = mockedClient((url) => {
+    orders.push(url.searchParams.get("order"));
+    offsets.push(url.searchParams.get("offset"));
+    const offset = Number(url.searchParams.get("offset"));
+    return Response.json(Array.from({ length: offset === 0 ? 1000 : 1 }, (_, index) => ({ item_id: offset + index, field_id: 1 })));
+  });
+  const rows = await fetchAll(client, "item_field_values");
+  assert.equal(rows?.length, 1001);
+  assert.deepEqual(orders, ["item_id.asc,field_id.asc", "item_id.asc,field_id.asc"]);
+  assert.deepEqual(offsets, ["0", "1000"]);
+});
+
 test("ссылки на фото берутся из обложек и массивов фото, без повторов и не-ссылок", () => {
   const urls = mediaUrlsFrom([
     { cover_url: "https://x.supabase.co/storage/v1/object/public/media/u/a.jpg", photos: [] },
@@ -40,6 +72,7 @@ test("ссылки на фото берутся из обложек и масс�
     { photos: ["https://x.supabase.co/storage/v1/object/public/media/u/b.jpg", "не ссылка", 5] },
     { photo_url: "https://example.com/c.png", cover_url: "" },
     { cover_url: null, photos: null },
+    { file_path: "u/report.pdf" },
     { cover_url: "/относительный/путь.jpg" },
     { cover_url: "media:u/private.jpg" },
   ]);
@@ -47,6 +80,7 @@ test("ссылки на фото берутся из обложек и масс�
     "https://example.com/c.png",
     "https://x.supabase.co/storage/v1/object/public/media/u/a.jpg",
     "https://x.supabase.co/storage/v1/object/public/media/u/b.jpg",
+    "lab-reports:u/report.pdf",
     "media:u/private.jpg",
   ]);
 });

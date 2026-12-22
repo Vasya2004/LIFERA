@@ -17,10 +17,23 @@ export const EXTRA_TABLES = [
   "custom_fields",
   "item_field_values",
   "health_diary_entries",
+  "lab_reports",
+  "lab_results",
+  "health_profiles",
+  "sleep_sessions",
+  "wellbeing_entries",
+  "mindfulness_sessions",
 ];
 
 /** Служебное, не данные пользователя: реестр блоков закрыт от пользователя и воссоздаётся миграциями. */
 export const NOT_EXPORTED = ["life_blocks"];
+
+/** Эти таблицы могут отсутствовать в базе с другой версией миграций. */
+const OPTIONAL_TABLES = new Set([
+  "lists", "items", "custom_fields", "item_field_values", "creator_habits", "creator_habit_logs",
+  "wishlist_items", "health_diary_entries", "lab_reports", "lab_results",
+  "health_profiles", "sleep_sessions", "wellbeing_entries", "mindfulness_sessions",
+]);
 
 export function exportTables(): string[] {
   return [...new Set([...Object.keys(TABLE_MODULE), ...EXTRA_TABLES])].sort();
@@ -46,6 +59,7 @@ export function mediaUrlsFrom(rows: Record<string, unknown>[]): string[] {
         if (typeof item === "string" && (/^https?:\/\//.test(item) || item.startsWith("media:"))) found.add(item);
       }
     }
+    if (typeof row.file_path === "string" && row.file_path) found.add(`lab-reports:${row.file_path}`);
   }
   return [...found];
 }
@@ -69,20 +83,15 @@ const PAGE = 1000;
 
 type Client = Awaited<ReturnType<typeof getUserContext>>["client"];
 
-async function fetchAll(client: Client, table: string): Promise<Record<string, unknown>[]> {
+export async function fetchAll(client: Client, table: string): Promise<Record<string, unknown>[] | null> {
   const rows: Record<string, unknown>[] = [];
-  let ordered = true;
+  const keys = table === "item_field_values" ? ["item_id", "field_id"] : table === "health_profiles" ? ["user_id"] : ["id"];
   for (let from = 0; ; from += PAGE) {
     let query = client.from(table).select("*").range(from, from + PAGE - 1);
-    if (ordered) query = query.order("id", { ascending: true });
+    for (const key of keys) query = query.order(key, { ascending: true });
     const { data, error } = await query;
     if (error) {
-      // у таблицы нет колонки id (например, составной ключ): читаем без сортировки, сверка числа строк поймает расхождение
-      if (ordered && error.code === "42703") {
-        ordered = false;
-        from -= PAGE;
-        continue;
-      }
+      if (from === 0 && OPTIONAL_TABLES.has(table) && ["42P01", "PGRST205"].includes(error.code)) return null;
       throw new Error(`${table}: ${error.message}`);
     }
     rows.push(...((data ?? []) as Record<string, unknown>[]));
@@ -127,7 +136,10 @@ async function downloadMedia(client: Client, urls: string[], folder: string): Pr
     for (;;) {
       const url = queue.pop();
       if (!url) return;
-      const storedPath = url.startsWith("media:")
+      const bucket = url.startsWith("lab-reports:") ? "lab-reports" : "media";
+      const storedPath = url.startsWith("lab-reports:")
+        ? url.slice("lab-reports:".length)
+        : url.startsWith("media:")
         ? url.slice("media:".length)
         : url.startsWith(`${own}media/`)
           ? url.slice(`${own}media/`.length)
@@ -137,10 +149,12 @@ async function downloadMedia(client: Client, urls: string[], folder: string): Pr
         continue;
       }
       try {
-        const { data: blob, error } = await client.storage.from("media").download(storedPath);
+        const { data: blob, error } = await client.storage.from(bucket).download(storedPath);
         if (error) throw error;
         const data = Buffer.from(await blob.arrayBuffer());
-        const target = path.join(folder, storedPath);
+        const bucketFolder = bucket === "media" ? folder : path.join(folder, bucket);
+        const target = path.resolve(bucketFolder, storedPath);
+        if (!target.startsWith(path.resolve(bucketFolder) + path.sep)) throw new Error("Недопустимый путь файла");
         await fs.mkdir(path.dirname(target), { recursive: true, mode: 0o700 });
         await fs.writeFile(target, data, { mode: 0o600 });
         await fs.chmod(target, 0o600);
@@ -170,12 +184,18 @@ async function main() {
 
   const tables: Record<string, { rows: number; db_count: number; file: string; bytes: number; sha256: string }> = {};
   const mismatches: string[] = [];
+  const missingTables: string[] = [];
   const mediaUrls = new Set<string>();
   let total = 0;
 
   console.log(`Копия в ${folder}\n`);
   for (const table of exportTables()) {
     const rows = await fetchAll(client, table);
+    if (rows === null) {
+      missingTables.push(table);
+      console.log(`пропуск ${table}: таблица отсутствует в текущей схеме`);
+      continue;
+    }
     const dbCount = await countRows(client, table);
     const body = rows.length === 0 ? "[]\n" : `[\n${rows.map((row) => JSON.stringify(row)).join(",\n")}\n]\n`;
     const file = `${table}.json`;
@@ -213,6 +233,7 @@ async function main() {
         media_urls: mediaUrls.size,
         media,
         not_exported: NOT_EXPORTED,
+        missing_tables: missingTables,
         mismatches,
       },
       null,
@@ -224,6 +245,10 @@ async function main() {
   if (media) console.log(`Файлы: сохранено ${media.saved} (${(media.bytes / 1e6).toFixed(1)} МБ), внешних ссылок ${media.skipped}, ошибок ${media.failed}`);
   if (mismatches.length > 0) {
     console.error(`\nРасхождения с базой:\n  ${mismatches.join("\n  ")}`);
+    process.exit(1);
+  }
+  if (media && media.failed > 0) {
+    console.error("Не все файлы удалось сохранить.");
     process.exit(1);
   }
   console.log("Число строк совпало с базой по каждой таблице.");
