@@ -4,6 +4,46 @@ import { parseSyntropyExport } from "./syntropy";
 const TZ = "Europe/Kyiv";
 
 describe("Syntropy daily import", () => {
+  it("reads Syntropy's grouped export with capitalized heart-rate statistics and daily sleep summaries", () => {
+    const result = parseSyntropyExport({ data: { metrics: [
+      { name: "heart_rate", units: "count/min", data: [{ date: "2026-10-10 00:00:00 +0300", Avg: 72, Min: 48, Max: 142 }] },
+      { name: "blood_oxygen_saturation", units: "%", data: [{ date: "2026-10-10 00:00:00 +0300", qty: 97 }] },
+      { name: "vo2_max", units: "mL/(kg·min)", data: [{ date: "2026-10-10 00:00:00 +0300", qty: 43.5 }] },
+      { name: "weight_body_mass", units: "kg", data: [{ date: "2026-10-10 00:00:00 +0300", qty: 75 }] },
+      { name: "body_fat_percentage", units: "%", data: [{ date: "2026-10-10 00:00:00 +0300", qty: 0 }] },
+      { name: "sleep_analysis", units: "hr", data: [
+        { date: "2026-10-11 00:00:00 +0300", totalSleep: 7.5, asleep: 0, core: 5, deep: 1, rem: 1.5, awake: 0.5, inBed: 8, source: "Watch" },
+        { date: "2026-10-12 00:00:00 +0300", totalSleep: 0, asleep: 0, core: 0, deep: 0, rem: 0, awake: 0, inBed: 8, source: "Phone" },
+      ] },
+      { name: "apple_stand_hour", units: "count", data: [
+        { start: "2026-10-10 08:00:00 +0300", end: "2026-10-10 09:00:00 +0300", qty: 1, value: "Stood", source: "Watch" },
+        { start: "2026-10-10 08:00:00 +0300", end: "2026-10-10 09:00:00 +0300", qty: 1, value: "Stood", source: "Watch" },
+        { start: "2026-10-10 09:00:00 +0300", end: "2026-10-10 10:00:00 +0300", qty: 1, value: "Idle", source: "Watch" },
+        { start: "2026-10-10 10:00:00 +0300", end: "2026-10-10 11:00:00 +0300", qty: 1, value: "Stood", source: "Watch" },
+      ] },
+      { name: "physical_effort", units: "kcal/(kg·hr)", data: [{ date: "2026-10-10 00:00:00 +0300", qty: 5 }] },
+      { name: "running_power", units: "W", data: [{ date: "2026-10-10 00:00:00 +0300", qty: 200 }] },
+      { name: "running_stride_length", units: "m", data: [{ date: "2026-10-10 00:00:00 +0300", qty: 1.25 }] },
+    ], workouts: [] } }, "America/New_York");
+    const get = (metric: string, day = "2026-10-10") => result.metrics.find(row => row.metric === metric && row.day === day)?.value;
+    expect(get("hr_avg")).toBe(72);
+    expect(get("hr_min")).toBe(48);
+    expect(get("hr_max")).toBe(142);
+    expect(get("spo2")).toBe(97);
+    expect(get("vo2max")).toBe(43.5);
+    expect(get("weight")).toBe(75);
+    expect(get("body_fat")).toBeUndefined();
+    expect(get("sleep_hours", "2026-10-11")).toBe(7.5);
+    expect(get("sleep_rem_hours", "2026-10-11")).toBe(1.5);
+    expect(get("sleep_hours", "2026-10-12")).toBeUndefined();
+    expect(get("sleep_in_bed_hours", "2026-10-12")).toBe(8);
+    expect(get("physical_effort")).toBe(5);
+    expect(get("running_power")).toBe(200);
+    expect(get("running_stride_length")).toBe(125);
+    expect(get("stand_hours")).toBe(2);
+    expect(result.ignoredTypes).toEqual([]);
+  });
+
   it("maps grouped metrics into the existing Apple Health catalog", () => {
     const result = parseSyntropyExport({
       grouping: "day",

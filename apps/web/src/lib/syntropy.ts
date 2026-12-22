@@ -30,13 +30,15 @@ const METRIC_NAMES: Record<string, string> = {
   heartratevariabilitysdnn: "hrv", heartratevariability: "hrv",
   heartraterecoveryoneminute: "hr_recovery", vo2max: "vo2max",
   applesleepingwristtemperature: "wrist_temp",
-  bodymass: "weight", bodyfatpercentage: "body_fat", leanbodymass: "lean_mass",
+  bodymass: "weight", weightbodymass: "weight", bodyfatpercentage: "body_fat", leanbodymass: "lean_mass",
   bodymassindex: "bmi", height: "height",
-  oxygensaturation: "spo2", respiratoryrate: "resp_rate", bodytemperature: "body_temp",
+  oxygensaturation: "spo2", bloodoxygensaturation: "spo2", respiratoryrate: "resp_rate", bodytemperature: "body_temp",
   bloodpressuresystolic: "bp_sys", bloodpressurediastolic: "bp_dia", bloodglucose: "glucose",
   walkingspeed: "walking_speed", walkingsteplength: "step_length",
   walkingasymmetrypercentage: "walking_asymmetry", walkingdoublesupportpercentage: "double_support",
   applewalkingsteadiness: "walking_steadiness", sixminutewalktestdistance: "six_min_walk",
+  sixminutewalkingtestdistance: "six_min_walk",
+  sleepingbreathingdisturbances: "sleep_breathing_disturbances",
   dietaryenergyconsumed: "dietary_kcal", dietaryprotein: "protein_g",
   dietaryfattotal: "fat_g", dietarycarbohydrates: "carbs_g", dietarywater: "water_ml",
   dietarycaffeine: "caffeine_mg", headphoneaudioexposure: "headphone_db",
@@ -94,6 +96,16 @@ function localDay(value: unknown, timeZone: string): string {
   return `${component("year")}-${component("month")}-${component("day")}`;
 }
 
+// Syntropy's grouped export uses local day labels with a midnight timestamp.
+// The original calendar date must survive travel and later timezone changes.
+function dailyDate(value: unknown, timeZone: string): string {
+  if (typeof value === "string" && validDay(value.slice(0, 10)) &&
+      (/^\d{4}-\d{2}-\d{2}$/.test(value) || /^\d{4}-\d{2}-\d{2}[T ]00:00:00/.test(value))) {
+    return value.slice(0, 10);
+  }
+  return localDay(value, timeZone);
+}
+
 function nextDay(day: string) {
   const date = new Date(day + "T00:00:00Z");
   date.setUTCDate(date.getUTCDate() + 1);
@@ -135,7 +147,9 @@ function convert(value: number, unit: unknown, key: string): number {
   if (expected === "км/ч") return scale({ "km/h": 1, kph: 1, "m/s": 3.6, mph: 1.609344 });
   if (expected === "мм рт. ст.") return scale({ mmhg: 1, kpa: 7.50061683 });
   if (expected === "ммоль/л") return scale({ "mmol/l": 1, "mg/dl": 0.0555 });
-  if (expected === "мл/кг·мин") return scale({ "ml/kg/min": 1, "ml/(kg*min)": 1, "ml/kg/minute": 1 });
+  if (expected === "мл/кг·мин") return scale({ "ml/kg/min": 1, "ml/(kg*min)": 1, "ml/(kg·min)": 1, "ml/kg/minute": 1 });
+  if (expected === "ккал/кг·ч") return scale({ "kcal/(kg·hr)": 1, "kcal/kg/hr": 1 });
+  if (expected === "Вт") return scale({ w: 1, watt: 1, watts: 1 });
   if (expected === "дБ") return scale({ db: 1, dba: 1, dbaspl: 1, "db(a)": 1 });
   throw new Error(`Unsupported unit for ${key}`);
 }
@@ -146,11 +160,11 @@ function valueFor(row: JsonObject, key: string): unknown {
   const sums = ["steps", "distance_km", "cycling_km", "flights", "active_kcal", "basal_kcal", "exercise_min",
     "stand_min", "daylight_min", "mindful_min", "dietary_kcal", "protein_g", "fat_g", "carbs_g", "water_ml", "caffeine_mg"];
   const latest = ["weight", "body_fat", "lean_mass", "height", "bmi", "six_min_walk"];
-  const preferred = sums.includes(key) ? ["sum", "total"] : latest.includes(key) ? ["last", "latest"] : ["average", "avg", "mean"];
+  const preferred = sums.includes(key) ? ["sum", "total", "Sum"] : latest.includes(key) ? ["last", "latest", "Last"] : ["average", "avg", "Avg", "mean"];
   return first(row, ...preferred, "value", "qty", "quantity");
 }
 
-function metricRow(row: JsonObject, key: string, defaultUnit: unknown, timeZone: string): SyncMetric {
+function metricRow(row: JsonObject, key: string, defaultUnit: unknown, timeZone: string): SyncMetric | null {
   const value = number(valueFor(row, key));
   if (value === null) throw new Error(`Missing daily value for ${key}`);
   const date = first(row, "day", "date", "startDate", "start_date", "start", "timestamp");
@@ -161,7 +175,10 @@ function metricRow(row: JsonObject, key: string, defaultUnit: unknown, timeZone:
   }
   const normalizedValue = convert(value, first(row, "unit", "units") ?? defaultUnit, key);
   if (!Number.isFinite(normalizedValue) || Math.abs(normalizedValue) >= 1e9) throw new Error(`Invalid daily value for ${key}`);
-  return { day: localDay(date, timeZone), metric: key, value: Math.round(normalizedValue * 1000) / 1000, unit: metricDef(key)!.unit };
+  // An unset body measurement can be exported as zero. Preserve existing
+  // measured values instead of overwriting them with the placeholder.
+  if (normalizedValue === 0 && ["body_fat", "weight", "height", "bmi"].includes(key)) return null;
+  return { day: dailyDate(date, timeZone), metric: key, value: Math.round(normalizedValue * 1000) / 1000, unit: metricDef(key)!.unit };
 }
 
 function sleepStage(row: JsonObject) {
@@ -186,6 +203,60 @@ function hours(intervals: Interval[]) {
 }
 
 type SleepDay = Map<string, Interval[]>;
+
+const SLEEP_SUMMARY_KEYS: Record<string, string> = {
+  totalSleep: "sleep_hours", deep: "sleep_deep_hours", rem: "sleep_rem_hours",
+  core: "sleep_core_hours", awake: "sleep_awake_hours", inBed: "sleep_in_bed_hours",
+};
+
+function sleepSummaryRows(rows: JsonObject[], unit: unknown, timeZone: string): SyncMetric[] {
+  const nights = new Map<string, JsonObject>();
+  for (const row of rows) {
+    const day = dailyDate(first(row, "date", "day", "sleepEnd"), timeZone);
+    const total = number(row.totalSleep);
+    if (total === null || total < 0) throw new Error("Invalid daily sleep summary");
+    const previous = nights.get(day);
+    if (!previous || total > (number(previous.totalSleep) ?? 0)) nights.set(day, row);
+  }
+  const result: SyncMetric[] = [];
+  for (const [day, row] of nights) {
+    const total = convert(number(row.totalSleep)!, unit, "sleep_hours");
+    const sleepStages = ["core", "deep", "rem"];
+    const staged = sleepStages.reduce((sum, stage) => sum + convert(number(row[stage]) ?? 0, unit, "sleep_hours"), 0);
+    for (const [field, metric] of Object.entries(SLEEP_SUMMARY_KEYS)) {
+      const raw = number(row[field]);
+      if (raw === null) continue;
+      const value = convert(raw, unit, metric);
+      if (value < 0 || value > 24) throw new Error("Invalid duration in sleep summary");
+      if (sleepStages.includes(field)) {
+        if (staged <= 0 || staged > total + 0.02) continue;
+      } else if (value === 0) {
+        // Syntropy includes dates with no measured sleep; absence is not a
+        // zero-hour night and should not erase valid historical entries.
+        continue;
+      }
+      result.push({ day, metric, value: Math.round(value * 1000) / 1000, unit: "ч" });
+    }
+  }
+  return result;
+}
+
+function standHourRows(rows: JsonObject[]): SyncMetric[] {
+  const days = new Map<string, Set<string>>();
+  for (const row of rows) {
+    const rawStart = text(first(row, "start", "startDate", "start_date"));
+    const start = dateTime(rawStart);
+    if (!start || !rawStart) throw new Error("Invalid standing hour timestamp");
+    const day = rawStart.slice(0, 10);
+    if (!validDay(day)) throw new Error("Invalid standing hour day");
+    const stood = days.get(day) ?? new Set<string>();
+    const state = text(first(row, "value", "state"))?.toLowerCase();
+    if (state === "stood") stood.add(start.toISOString().slice(0, 13));
+    else if (state !== "idle") throw new Error("Unknown standing hour state");
+    days.set(day, stood);
+  }
+  return [...days].map(([day, stood]) => ({ day, metric: "stand_hours", value: stood.size, unit: "шт" }));
+}
 
 function sourceName(row: JsonObject): string | null {
   const source = first(row, "sourceName", "source_name", "source", "device");
@@ -355,16 +426,22 @@ export function parseSyntropyExport(payload: unknown, timeZone: string): Syntrop
         workouts.set(workout.external_id, { workout, source });
       }
     } else if (["sleep", "sleepanalysis", "sleepsamples", "sleepstages", "sleepsessions"].includes(name)) {
-      sleep.push(...group.rows);
+      const summaries = group.rows.filter(row => row.totalSleep !== undefined);
+      const intervals = group.rows.filter(row => row.totalSleep === undefined);
+      for (const metric of sleepSummaryRows(summaries, group.unit ?? "hr", timeZone)) add(metric);
+      sleep.push(...intervals);
+    } else if (name === "applestandhour") {
+      for (const metric of standHourRows(group.rows)) add(metric);
     } else {
       const key = metricKey(group.name);
       if (!key) { ignoredTypes.add(group.name.slice(0, 80)); continue; }
       for (const row of group.rows) {
         const metric = metricRow(row, key, group.unit, timeZone);
+        if (!metric) continue;
         add(metric);
         if (key === "hr_avg") {
           for (const [field, alias] of [["min", "hr_min"], ["max", "hr_max"]] as const) {
-            const value = number(row[field]);
+            const value = number(first(row, field, field === "min" ? "Min" : "Max"));
             if (value !== null) add({ ...metric, metric: alias, value: convert(value, first(row, "unit", "units") ?? group.unit, alias) });
           }
         }

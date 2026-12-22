@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { parseSyntropyExport } from "@/lib/syntropy";
 
-const MAX_BYTES = 2 * 1024 * 1024;
+const MAX_BYTES = 4 * 1024 * 1024;
 const TOKEN = /^Bearer (lifera_syntropy_[0-9a-f]{64})$/i;
 
 function reply(body: object, status = 200) {
@@ -58,7 +58,7 @@ export async function POST(request: Request) {
   } catch (error) {
     return reply({ error: error instanceof Error ? error.message : "Unsupported export format" }, 422);
   }
-  if (batch.metrics.length > 5000 || batch.workouts.length > 500) {
+  if (batch.metrics.length > 30000 || batch.workouts.length > 2000) {
     return reply({ error: "Export too large; use a shorter date range" }, 413);
   }
 

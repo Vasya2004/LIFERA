@@ -80,6 +80,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
+set statement_timeout = '15s'
 as $$
 declare
   connection public.syntropy_connections%rowtype;
@@ -99,7 +100,7 @@ begin
   if jsonb_typeof(p_metrics) is distinct from 'array' or jsonb_typeof(p_workouts) is distinct from 'array' then
     raise exception 'Invalid sync batch' using errcode = '22023';
   end if;
-  if jsonb_array_length(p_metrics) > 5000 or jsonb_array_length(p_workouts) > 500 then
+  if jsonb_array_length(p_metrics) > 30000 or jsonb_array_length(p_workouts) > 2000 then
     raise exception 'Sync batch too large' using errcode = '22023';
   end if;
 
@@ -108,12 +109,15 @@ begin
     where m.day is null or m.day < date '1900-01-01' or m.day > current_date + 1
       or m.metric is null or m.metric not in (
         'steps', 'distance_km', 'cycling_km', 'flights', 'active_kcal', 'basal_kcal', 'exercise_min',
-        'stand_min', 'daylight_min', 'mindful_min', 'resting_hr', 'hr_avg', 'hr_min', 'hr_max',
+        'stand_min', 'stand_hours', 'daylight_min', 'mindful_min', 'physical_effort', 'running_speed',
+        'running_power', 'running_stride_length', 'running_vertical_oscillation', 'running_ground_contact_time',
+        'resting_hr', 'hr_avg', 'hr_min', 'hr_max',
         'walking_hr', 'hrv', 'hr_recovery', 'vo2max', 'sleep_hours', 'sleep_deep_hours',
         'sleep_rem_hours', 'sleep_core_hours', 'sleep_awake_hours', 'sleep_in_bed_hours', 'wrist_temp',
-        'weight', 'body_fat', 'lean_mass', 'bmi', 'height', 'spo2', 'resp_rate', 'body_temp',
+        'sleep_breathing_disturbances', 'weight', 'body_fat', 'lean_mass', 'bmi', 'height', 'waist_circumference',
+        'spo2', 'resp_rate', 'body_temp',
         'bp_sys', 'bp_dia', 'glucose', 'walking_speed', 'step_length', 'walking_asymmetry',
-        'double_support', 'walking_steadiness', 'six_min_walk', 'dietary_kcal', 'protein_g',
+        'double_support', 'walking_steadiness', 'six_min_walk', 'stair_speed_up', 'stair_speed_down', 'dietary_kcal', 'protein_g',
         'fat_g', 'carbs_g', 'water_ml', 'caffeine_mg', 'headphone_db', 'environment_db'
       )
       or m.value is null or not (abs(m.value) < 1000000000)

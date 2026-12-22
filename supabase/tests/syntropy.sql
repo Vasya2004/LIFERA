@@ -60,6 +60,7 @@ do $$
 declare
   old_token text := current_setting('lifera.test_token');
   new_token text;
+  history jsonb;
 begin
   assert (select count(*) from public.health_metrics where metric = 'steps') = 2;
   assert (select value from public.health_metrics where metric = 'steps' and source = 'apple_health') = 8000;
@@ -67,6 +68,29 @@ begin
   assert (select count(*) from public.workouts where source = 'apple_health') = 2;
   assert public.lifera_syntropy_status()->>'metrics' = '1';
   assert public.lifera_syntropy_status()->>'last_sync_at' is not null;
+
+  -- Synthetic full-history export: exercise the bulk limit, newly supported
+  -- metrics and a repeated request without using the user's health data.
+  select jsonb_agg(jsonb_build_object('day', date '2024-01-01' + day_offset,
+    'metric', metric, 'value', 1, 'unit', 'test'))
+  into history
+  from generate_series(0, 419) as days(day_offset)
+  cross join unnest(array[
+    'distance_km', 'flights', 'active_kcal', 'basal_kcal', 'exercise_min', 'stand_min',
+    'stand_hours', 'daylight_min', 'physical_effort', 'running_speed', 'running_power',
+    'running_stride_length', 'running_vertical_oscillation', 'running_ground_contact_time',
+    'resting_hr', 'hr_avg', 'hr_min', 'hr_max', 'walking_hr', 'hrv', 'vo2max',
+    'sleep_hours', 'sleep_deep_hours', 'sleep_rem_hours', 'sleep_core_hours',
+    'sleep_awake_hours', 'sleep_in_bed_hours', 'sleep_breathing_disturbances', 'wrist_temp',
+    'weight', 'bmi', 'height', 'waist_circumference', 'spo2', 'resp_rate',
+    'walking_speed', 'step_length', 'walking_asymmetry', 'double_support',
+    'six_min_walk', 'stair_speed_up', 'stair_speed_down', 'walking_steadiness'
+  ]) as keys(metric);
+  assert jsonb_array_length(history) > 16000;
+  perform public.lifera_ingest_syntropy(old_token, history, '[]');
+  perform public.lifera_ingest_syntropy(old_token, history, '[]');
+  assert (select count(*) from public.health_metrics where metric = 'physical_effort') = 420;
+
   new_token := public.lifera_create_syntropy_connection('Europe/Kyiv');
   assert public.lifera_syntropy_context(old_token) is null;
   assert public.lifera_syntropy_context(new_token) = 'Europe/Kyiv';
