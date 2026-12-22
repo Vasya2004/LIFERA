@@ -10,6 +10,16 @@ describe("health scores", () => {
     expect(series.get("2026-10-12")).toBe(7.5);
   });
 
+  it("reads legacy mindfulness rows but prefers the canonical HealthKit key", () => {
+    const series = dailySeries([
+      { day: "2026-10-12", metric: "mindfulness_minutes", value: 8, source: "app" },
+      { day: "2026-10-12", metric: "mindful_min", value: 12, source: "apple_health" },
+      { day: "2026-10-13", metric: "mindfulness_minutes", value: 5, source: "app" },
+    ], "mindful_min");
+    expect(series.get("2026-10-12")).toBe(12);
+    expect(series.get("2026-10-13")).toBe(5);
+  });
+
   it("keeps scores and totals predictable", () => {
     expect(sleepScore(8)).toBe(100);
     expect(strainScore([{ performed_on: "2026-10-12", duration_min: 60, avg_hr: null, rpe: 5 }]))

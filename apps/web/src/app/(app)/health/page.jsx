@@ -2,16 +2,23 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Dumbbell, Footprints, HeartPulse, Moon, MoonStar, Plus, Trash2, Utensils, CalendarClock } from 'lucide-react';
+import { Brain, Dumbbell, Flame, Footprints, HeartPulse, Moon, MoonStar, Trash2, Utensils, Zap, CalendarClock, FlaskConical } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
 import { MealForm, MetricForm, SleepForm, WorkoutForm } from '@/components/health/HealthForms';
-import { Bars, Empty, GlassPanel } from '@/components/home/HomeWidgets';
-import NutritionCard from '@/components/health/NutritionCard';
-import TodayRings from '@/components/health/TodayRings';
-import { clearHealthCache, useHealthMetrics, useMeals, useWorkouts } from '@/hooks/useHealth';
+import HealthPageSkeleton from '@/components/health/HealthPageSkeleton';
+import HealthDiaryCard from '@/components/health/HealthDiaryCard';
+import { AreaChart, Bars, Empty, GlassCard, GlassPanel, TickGauge } from '@/components/home/HomeWidgets';
+import { useHealthMetrics, useHealthProfile, useLabReports, useMeals, useWorkouts } from '@/hooks/useHealth';
 import { mealApi, workoutApi } from '@/lib/health';
 import { MEAL_TYPES, WORKOUT_KINDS, labelOf } from '@/lib/health-catalog';
-import { average, dailySeries, formatHours, mealTotals } from '@/lib/health-scores';
+import {
+  average,
+  dailySeries,
+  formatHours,
+  mealTotals,
+  sleepScore,
+} from '@/lib/health-scores';
+import { healthAgeResult, latestRecoveryResult, loadForDay, recoveryForDay } from '@/lib/health-score-engine';
 import { formatCount } from '@/lib/character-format';
 import { ageLabel, latestMetric, recentSeries, weekdayLetter } from '@/lib/home';
 import { WEEKDAY_LABELS, daysAgoISO, todayISO } from '@/lib/doit-dates';
@@ -24,10 +31,11 @@ const MODALS = {
 };
 
 const ACTIONS = [
-  ['sleep', 'Сон', Moon],
-  ['meal', 'Еда', Utensils],
-  ['workout', 'Тренировка', Dumbbell],
-  ['metric', 'Показатель', Plus],
+  ['Сон', Moon, '/health/sleep'],
+  ['Еда', Utensils, '/health/nutrition'],
+  ['Тренировки', Dumbbell, '/health/workouts'],
+  ['Стресс', Brain, '/health/mind'],
+  ['Анализы', FlaskConical, '/health/labs'],
 ];
 
 function weekdayLabel(day) {
@@ -61,39 +69,54 @@ export default function HealthPage() {
   const metricsQuery = useHealthMetrics();
   const mealsQuery = useMeals();
   const workoutsQuery = useWorkouts();
+  const reportsQuery = useLabReports();
+  const profileQuery = useHealthProfile();
   const [modal, setModal] = useState(null);
 
   const today = todayISO();
   const metrics = metricsQuery.data ?? [];
   const meals = mealsQuery.data ?? [];
   const workouts = workoutsQuery.data ?? [];
+  const reports = reportsQuery.data ?? [];
   const isLoading = metricsQuery.isLoading || mealsQuery.isLoading || workoutsQuery.isLoading;
   const hasError = metricsQuery.isError || mealsQuery.isError || workoutsQuery.isError;
-
-  function reload() {
-    clearHealthCache();
-    metricsQuery.refetch();
-    mealsQuery.refetch();
-    workoutsQuery.refetch();
-  }
 
   function removeEntry(api, id) {
     if (!window.confirm('Удалить запись?')) return;
     api
       .remove(id)
-      .then(reload)
       .catch((err) => console.error('Delete failed:', err));
   }
 
   const sleepByDay = dailySeries(metrics, 'sleep_hours');
-  const bioAgeByDay = dailySeries(metrics, 'bio_age');
+  const deepByDay = dailySeries(metrics, 'sleep_deep_hours');
+  const remByDay = dailySeries(metrics, 'sleep_rem_hours');
 
   const lastDay = (series) => [...series.keys()].sort().pop() ?? null;
 
-  const bioDay = lastDay(bioAgeByDay);
-  const bioAge = bioDay ? bioAgeByDay.get(bioDay) : null;
+  const sleepDay = lastDay(sleepByDay);
+  const sleepHours = sleepDay ? sleepByDay.get(sleepDay) : null;
+  const restorative =
+    sleepDay && (deepByDay.has(sleepDay) || remByDay.has(sleepDay))
+      ? (deepByDay.get(sleepDay) ?? 0) + (remByDay.get(sleepDay) ?? 0)
+      : null;
+  const sleepPoints = sleepHours != null ? sleepScore(sleepHours, restorative) : null;
+
+  const recovery = latestRecoveryResult(metrics);
+  const load = loadForDay(metrics, workouts, today, today);
+  const recoveryHistory = Array.from({ length: 35 }, (_, index) => {
+    const day = daysAgoISO(34 - index);
+    return recoveryForDay(metrics, day);
+  });
+  const profile = profileQuery.data?.[0] ?? null;
+  const healthAge = healthAgeResult(profile, metrics, recoveryHistory, today);
+  const mindfulnessByDay = dailySeries(metrics, 'mindful_min');
+  const stressByDay = dailySeries(metrics, 'stress_level');
+  const mindfulnessToday = mindfulnessByDay.get(today) ?? 0;
+  const stressToday = stressByDay.get(today) ?? null;
 
   const stepsWeek = recentSeries(metrics, 'steps', today, 7);
+  const sleepWeekSeries = recentSeries(metrics, 'sleep_hours', today, 7);
   const heartWeek = recentSeries(metrics, 'resting_hr', today, 7);
   const lastSteps = latestMetric(metrics, 'steps', today);
   const lastHeart = latestMetric(metrics, 'resting_hr', today);
@@ -111,40 +134,38 @@ export default function HealthPage() {
   const weekWorkouts = workouts.filter((w) => w.performed_on >= daysAgoISO(6));
 
   const ActiveForm = modal ? MODALS[modal].Form : null;
-  const dateLine = new Date(`${today}T00:00:00`).toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
-
   return (
     <div>
       <header className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
           <h1 className="text-[28px] font-medium leading-tight tracking-tight sm:text-[32px]">Здоровье</h1>
-          <p className="h-sub mt-1 text-sm first-letter:uppercase">{dateLine}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href="/health/metrics" className="h-chip px-4 py-2 text-sm font-medium transition-transform active:scale-95">
             Все показатели
           </Link>
-          {ACTIONS.map(([key, label, Icon]) => (
-            <button key={key} type="button" onClick={() => setModal(key)} className="h-chip px-4 py-2 text-sm font-medium transition-transform active:scale-95">
+          {ACTIONS.map(([label, Icon, href]) => (
+            <Link key={label} href={href} className="h-chip px-4 py-2 text-sm font-medium transition-transform active:scale-95">
               <Icon size={15} />
               {label}
-            </button>
+            </Link>
           ))}
         </div>
       </header>
+
+      <HealthDiaryCard />
 
       {hasError && (
         <p className="mb-4 rounded-2xl border border-red-300/60 bg-red-500/15 px-4 py-2 text-sm">Не удалось загрузить данные. Обновите страницу.</p>
       )}
 
       {isLoading ? (
-        <p className="h-sub text-sm">Загрузка…</p>
+        <HealthPageSkeleton />
       ) : (
         <div className="space-y-4">
-          <TodayRings metrics={metrics} workouts={workouts} today={today} period="today" />
-          <NutritionCard meals={meals} metrics={metrics} today={today} onAddMeal={() => setModal('meal')} />
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-            <GlassPanel icon={Footprints} title="Шаги" period="7 дней" delay={0}>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 2xl:grid-cols-6">
+            <Link href="/health/metrics/steps" className="block h-full transition-transform active:scale-[0.99]">
+            <GlassPanel className="h-[184px] sm:h-[192px]" icon={Footprints} title="Шаги" period="7 дней" delay={0}>
               {lastSteps ? (
                 <>
                   <Big unit={ageLabel(lastSteps.ageDays)}>{formatCount(lastSteps.value)}</Big>
@@ -154,8 +175,27 @@ export default function HealthPage() {
                 <Empty>нет данных</Empty>
               )}
             </GlassPanel>
+            </Link>
 
-            <GlassPanel icon={HeartPulse} title="Пульс покоя" period="7 дней" delay={100}>
+            <Link href="/health/metrics/sleep_hours" className="block h-full transition-transform active:scale-[0.99]">
+            <GlassPanel className="h-[184px] overflow-hidden sm:h-[192px]" icon={MoonStar} title="Сон" period="7 дней" delay={50}>
+              {sleepHours != null ? (
+                <div className="flex h-[102px] min-h-0 flex-col overflow-hidden">
+                  <div className="flex min-w-0 items-end gap-1.5 whitespace-nowrap">
+                    <span className="shrink-0 text-[26px] font-light leading-none">{formatHours(sleepHours)}</span>
+                    <span className="h-sub min-w-0 truncate pb-px text-[10px]">{relativeDay(sleepDay, today)}</span>
+                  </div>
+                  <AreaChart values={sleepWeekSeries.map((p) => p.value)} className="mt-2 h-[38px] w-full shrink-0 overflow-visible" />
+                  <p className="h-sub mt-auto text-[10px] leading-none">оценка {sleepPoints}</p>
+                </div>
+              ) : (
+                <AddHint onClick={() => setModal('sleep')}>Записать первый сон</AddHint>
+              )}
+            </GlassPanel>
+            </Link>
+
+            <Link href="/health/metrics/resting_hr" className="block h-full transition-transform active:scale-[0.99]">
+            <GlassPanel className="h-[184px] sm:h-[192px]" icon={HeartPulse} title="Пульс покоя" period="7 дней" delay={100}>
               {lastHeart ? (
                 <>
                   <Big unit={`уд/мин · ${ageLabel(lastHeart.ageDays)}`}>{formatCount(Math.round(lastHeart.value))}</Big>
@@ -165,17 +205,46 @@ export default function HealthPage() {
                 <Empty>нет данных</Empty>
               )}
             </GlassPanel>
+            </Link>
 
-            <GlassPanel icon={CalendarClock} title="Биовозраст" delay={250}>
-              {bioAge != null ? (
-                <>
-                  <Big unit="лет">{String(bioAge).replace('.', ',')}</Big>
-                  <p className="h-sub mt-3 text-[11px]">{relativeDay(bioDay, today)}</p>
-                </>
+            <Link href="/health/recovery" className="block h-full transition-transform active:scale-[0.99]">
+            <GlassPanel className="h-[184px] overflow-hidden sm:h-[192px]" icon={Zap} title="Восстановление" delay={150}>
+              {recovery.value != null ? (
+                <div className="flex h-[102px] justify-center">
+                  <TickGauge fraction={recovery.value / 100} value={`${recovery.value}%`} caption={`уверенность: ${recovery.confidence === 'high' ? 'высокая' : recovery.confidence === 'medium' ? 'средняя' : 'предварительная'}`} compact tone="ok" />
+                </div>
               ) : (
-                <AddHint onClick={() => setModal('metric')}>Внести вручную: «Показатель»</AddHint>
+                <Empty>{recovery.missing.slice(0, 2).join(' · ') || 'Нужны ВСР и пульс покоя'}</Empty>
               )}
             </GlassPanel>
+            </Link>
+
+            <Link href="/health/load" className="block h-full transition-transform active:scale-[0.99]">
+            <GlassPanel className="h-[184px] sm:h-[192px]" icon={Flame} title="Нагрузка" delay={200}>
+              {load.value != null ? (
+                <>
+                  <Big>{load.value}%</Big>
+                  <span className="mt-5 block h-1.5 overflow-hidden rounded-full bg-[var(--h-dim)]">
+                    <span className="block h-full rounded-full" style={{ width: `${Math.min(load.value, 100)}%`, background: 'linear-gradient(90deg, var(--h-accent-2), var(--h-accent))' }} />
+                  </span>
+                  <p className="h-sub mt-2 text-[11px]">движение и тренировки · день продолжается</p>
+                </>
+              ) : <Empty>{load.missing.slice(0, 2).join(' · ') || 'Нет данных об активности'}</Empty>}
+            </GlassPanel>
+            </Link>
+
+            <Link href="/health/health-age" className="block h-full transition-transform active:scale-[0.99]">
+            <GlassPanel className="h-[184px] sm:h-[192px]" icon={CalendarClock} title="Возраст здоровья" delay={250}>
+              {healthAge.value != null ? (
+                <>
+                  <Big unit="лет">≈ {healthAge.value}</Big>
+                  <p className="h-sub mt-3 text-[11px]">диапазон {healthAge.range?.min}–{healthAge.range?.max} · {healthAge.confidence === 'high' ? 'высокая' : healthAge.confidence === 'medium' ? 'средняя' : 'предварительная'} уверенность</p>
+                </>
+              ) : (
+                <Empty>{profileQuery.isError ? 'Профиль станет доступен после миграции' : healthAge.missing.slice(0, 2).join(' · ') || 'Подготовить оценку'}</Empty>
+              )}
+            </GlassPanel>
+            </Link>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
@@ -271,6 +340,30 @@ export default function HealthPage() {
               </ul>
             )}
           </GlassPanel>
+
+          <GlassCard icon={Brain} title="Стресс" period="7 дней" href="/health/stress" delay={300}>
+            {mindfulnessToday > 0 || stressToday != null ? (
+              <>
+                <Big unit={mindfulnessToday > 0 ? 'мин практики' : ''}>{mindfulnessToday > 0 ? mindfulnessToday : `уровень ${stressToday}`}</Big>
+                <p className="h-sub mt-3 text-[11px]">{stressToday != null ? `напряжение ${stressToday} из 5` : 'Добавьте короткую практику'}</p>
+              </>
+            ) : (
+              <Empty>Медитации, дыхание и ежедневное самочувствие</Empty>
+            )}
+          </GlassCard>
+
+          <GlassCard icon={FlaskConical} title="Анализы" period={reports.length ? `${reports.length} в истории` : undefined} href="/health/labs" delay={350}>
+            {reportsQuery.isLoading ? (
+              <span className="home-skeleton-shimmer mt-3 block h-8 w-3/5 rounded-lg" />
+            ) : reports.length ? (
+              <>
+                <Big>{reports[0].title}</Big>
+                <p className="h-sub mt-3 text-[11px]">{reports[0].collected_on ? new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' }).format(new Date(reports[0].collected_on + 'T00:00:00')) : 'Последний чекап'}</p>
+              </>
+            ) : (
+              <Empty>Файлы и результаты чекапов</Empty>
+            )}
+          </GlassCard>
         </div>
       )}
 
@@ -278,9 +371,10 @@ export default function HealthPage() {
         {ActiveForm && (
           <ActiveForm
             onCancel={() => setModal(null)}
+            existingMinutes={mindfulnessToday}
+            existingStress={stressToday}
             onSaved={() => {
               setModal(null);
-              reload();
             }}
           />
         )}

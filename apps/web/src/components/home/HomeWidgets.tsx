@@ -155,11 +155,39 @@ export function Waveform({ values }: { values: number[] }) {
 }
 
 /** Круговая шкала из делений с числом внутри. */
-export function TickGauge({ fraction, value, caption }: { fraction: number; value: string; caption: string }) {
+export function TickGauge({
+  fraction,
+  value,
+  caption,
+  compact = false,
+  tone = "accent",
+}: {
+  fraction: number;
+  value: string;
+  caption: string;
+  /** Компактный вариант для небольших карточек с фиксированной высотой. */
+  compact?: boolean;
+  /** Цвет активной части шкалы. */
+  tone?: "accent" | "ok";
+}) {
   const ticks = gaugeTicks(36, fraction, 90, 88, 76, 64);
+  const greenGradientId = useId();
+  const activeStroke = tone === "ok" ? `url(#${greenGradientId})` : "var(--h-accent)";
+  const wrapperClass = compact
+    ? "relative -mx-3 h-[102px] w-[calc(100%+24px)] overflow-hidden"
+    : "relative w-full max-w-[220px] pb-11";
   return (
-    <div className="relative w-full max-w-[220px]">
-      <svg viewBox="0 0 180 96" className="w-full" role="img" aria-label={`${value}, ${caption}`}>
+    <div className={wrapperClass}>
+      <svg viewBox="0 0 180 96" className={compact ? "h-[88px] w-full" : "w-full"} role="img" aria-label={`${value}, ${caption}`}>
+        {tone === "ok" && (
+          <defs>
+            <linearGradient id={greenGradientId} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#8fe7ac" />
+              <stop offset="0.55" stopColor="#43d58d" />
+              <stop offset="1" stopColor="#159d63" />
+            </linearGradient>
+          </defs>
+        )}
         {ticks.map((t, i) => (
           <line
             key={i}
@@ -169,15 +197,15 @@ export function TickGauge({ fraction, value, caption }: { fraction: number; valu
             y1={t.y1}
             x2={t.x2}
             y2={t.y2}
-            stroke={t.on ? "var(--h-accent)" : "var(--h-line)"}
+            stroke={t.on ? activeStroke : "var(--h-line)"}
             strokeWidth={t.long ? 2.6 : 2}
             strokeLinecap="round"
           />
         ))}
       </svg>
-      <div className="absolute inset-x-0 bottom-1 text-center">
-        <p className="text-[30px] font-light leading-none">{value}</p>
-        <p className="h-sub mt-1 text-[11px]">{caption}</p>
+      <div className={compact ? "absolute inset-x-0 top-[47px] text-center" : "absolute inset-x-0 bottom-0 text-center"}>
+        <p className={compact ? "text-[24px] font-light leading-none" : "text-[30px] font-light leading-none"}>{value}</p>
+        <p className={compact ? "h-sub mt-0.5 text-[9px]" : "h-sub mt-1 text-[11px]"}>{caption}</p>
       </div>
     </div>
   );

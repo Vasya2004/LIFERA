@@ -3,23 +3,30 @@
 import { useEffect } from "react";
 
 /**
- * Невидимый узел: сразу после открытия приложения подгружает данные главных разделов в память (пока играет заставка).
- * Тогда при переходе страница сразу показывает данные, а не «Загрузка…» (свежие данные подтягиваются следом).
+ * Невидимый узел: прогревает неактивные разделы, когда браузер уже закончил
+ * первый рендер. На холодном запуске нельзя конкурировать с данными текущей
+ * страницы — это делало первое нажатие в нижнем меню медленнее.
  */
 export default function WarmCache() {
   useEffect(() => {
     let cancelled = false;
+    let idleId: number | null = null;
     const run = () => {
       if (cancelled) return;
       import("@/lib/warm-cache").then((m) => {
         if (!cancelled) void m.warmCache();
       });
     };
-    // Почти сразу после открытия: пока играет заставка и человек ещё не нажал первую кнопку, чтобы первые переходы были мгновенными
-    const timer = window.setTimeout(run, 300);
+    // First render and the first intentional tab change get a clear network
+    // lane. Only then use an idle slice for invisible prefetching.
+    const timer = window.setTimeout(() => {
+      if (window.requestIdleCallback) idleId = window.requestIdleCallback(run, { timeout: 2500 });
+      else run();
+    }, 1200);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
+      if (idleId !== null && window.cancelIdleCallback) window.cancelIdleCallback(idleId);
     };
   }, []);
   return null;

@@ -24,6 +24,7 @@ struct LiferaApp: App {
             .animation(.easeOut(duration: 0.25), value: lock.isLocked)
             .onChange(of: scenePhase) { _, phase in
                 lock.scenePhaseChanged(phase)
+                if phase == .active { web.resume() }
             }
         }
     }

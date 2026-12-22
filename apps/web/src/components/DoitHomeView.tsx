@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { BarChart3, Check, Flame, ListChecks, Plus, Trophy, X } from "lucide-react";
+import { ArrowDown, ArrowUp, BarChart3, Check, Flame, GripVertical, ListChecks, ListOrdered, Plus, Trophy, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { WEEKDAY_LABELS, daysAgoISO } from "@/lib/doit-dates";
 import { DEFAULT_DAILY_HABITS } from "@/lib/doit-default-habits";
@@ -12,7 +12,6 @@ import {
   type AchievementKind,
   addDaysISO,
   currentStreak,
-  dateText,
   earnedAchievements,
   habitColorFor,
   levelInfo,
@@ -31,6 +30,10 @@ import HabitHeatmapCard from "@/components/doit/HabitHeatmapCard";
 import { Confetti } from "@/components/doit/Particles";
 import { playComplete, playPerfect, playUndo } from "@/lib/sound";
 import { haptic } from "@/lib/native";
+import { executeOrQueue } from "@/lib/offline/operations";
+import { listMutations, readSnapshot, writeSnapshot } from "@/lib/offline/idb";
+import { reconcilePendingRows } from "@/lib/offline/reconcile";
+import { moveHabit, normalizeHabitOrder, sortHabits } from "@/lib/habit-order";
 
 function weekdayOf(iso: string): number {
   return new Date(`${iso}T00:00:00Z`).getUTCDay();
@@ -60,7 +63,7 @@ export default function DoitHomeView({
   renderedAt: number;
 }) {
   const supabase = createClient();
-  const [habits, setHabits] = useState(initialHabits);
+  const [habits, setHabits] = useState(() => sortHabits(initialHabits));
   const [logs, setLogs] = useState(initialLogs);
   const [selected, setSelected] = useState(today);
   const [showForm, setShowForm] = useState(false);
@@ -71,8 +74,40 @@ export default function DoitHomeView({
   const [submitting, setSubmitting] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
   const [unlocked, setUnlocked] = useState<AchievementKind[]>([]);
+  const [showOrder, setShowOrder] = useState(false);
+  const [orderDraft, setOrderDraft] = useState<DailyHabit[]>([]);
+  const [orderSaving, setOrderSaving] = useState(false);
+  const [orderError, setOrderError] = useState("");
   const seeded = useRef(false);
   const userActed = useRef(false);
+  const [offlineHydrated, setOfflineHydrated] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!userId) return;
+    void Promise.all([
+      readSnapshot<DailyHabit[]>("habits:list", userId),
+      readSnapshot<DailyHabitLog[]>("habits:logs", userId),
+    ]).then(([cachedHabits, cachedLogs]) => {
+      if (cancelled || userActed.current) return;
+      if (cachedHabits) setHabits(sortHabits(cachedHabits));
+      if (cachedLogs) setLogs(cachedLogs);
+      setOfflineHydrated(true);
+    }).catch(() => {
+      setOfflineHydrated(true);
+    });
+    return () => { cancelled = true; };
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId || !offlineHydrated) return;
+    void writeSnapshot("habits:list", habits, userId);
+  }, [habits, offlineHydrated, userId]);
+
+  useEffect(() => {
+    if (!userId || !offlineHydrated) return;
+    void writeSnapshot("habits:logs", logs, userId);
+  }, [logs, offlineHydrated, userId]);
 
   // Первый заход без привычек — подтягиваем стартовый набор из Notion-проекта "ПРОСТО СДЕЛАЙ".
   useEffect(() => {
@@ -97,7 +132,7 @@ export default function DoitHomeView({
         )
         .select();
 
-      if (data) setHabits(data);
+      if (data) setHabits(sortHabits(data));
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -111,8 +146,9 @@ export default function DoitHomeView({
         .rpc("doit_home_page_data", { p_today: today, p_history_from: daysAgoISO(365) })
         .single<{ habits: DailyHabit[]; logs: DailyHabitLog[] }>();
       if (cancelled || !data) return;
-      setHabits(data.habits);
-      setLogs(data.logs);
+      const queue = await listMutations(userId);
+      setHabits(sortHabits(reconcilePendingRows(data.habits, queue, "daily_habits") as DailyHabit[]));
+      setLogs(reconcilePendingRows(data.logs, queue, "daily_habit_logs") as DailyHabitLog[]);
     })();
     return () => {
       cancelled = true;
@@ -168,8 +204,14 @@ export default function DoitHomeView({
       playUndo();
       haptic("light");
       setLogs((prev) => prev.filter((l) => l.id !== log.id));
-      const { error } = await supabase.from("daily_habit_logs").delete().eq("id", log.id);
-      if (error) setLogs((prev) => (prev.some((l) => l.id === log.id) ? prev : [...prev, log])); // не удалось: возвращаем отметку
+      try {
+        await executeOrQueue(
+          { userId: log.user_id, table: "daily_habit_logs", operation: "delete", recordId: log.id, payload: {}, dedupeKey: `habit-log:${habit.id}:${selected}` },
+          async () => { const { error } = await supabase.from("daily_habit_logs").delete().eq("id", log.id); if (error) throw error; }, undefined,
+        );
+      } catch {
+        setLogs((prev) => (prev.some((l) => l.id === log.id) ? prev : [...prev, log]));
+      }
       return;
     }
 
@@ -193,17 +235,19 @@ export default function DoitHomeView({
       haptic("medium");
     }
 
-    const { data, error } = await supabase
-      .from("daily_habit_logs")
-      .insert({ habit_id: habit.id, user_id: userId, log_date: selected })
-      .select()
-      .single();
-
-    if (error || !data) {
+    try {
+      const data = await executeOrQueue(
+        { userId, table: "daily_habit_logs", operation: "insert", recordId: optimistic.id, payload: optimistic, dedupeKey: `habit-log:${habit.id}:${selected}` },
+        async () => {
+          const { data: saved, error } = await supabase.from("daily_habit_logs").insert(optimistic).select().single();
+          if (error || !saved) throw error ?? new Error("Не удалось сохранить отметку");
+          return saved;
+        }, optimistic,
+      );
+      setLogs((prev) => prev.map((l) => (l.id === optimistic.id ? data : l)));
+    } catch {
       setLogs((prev) => prev.filter((l) => l.id !== optimistic.id)); // не удалось: убираем отметку
-      return;
     }
-    setLogs((prev) => prev.map((l) => (l.id === optimistic.id ? data : l)));
   }
 
   async function addHabit(e: React.FormEvent) {
@@ -217,31 +261,78 @@ export default function DoitHomeView({
     }
 
     const color = HABIT_PALETTE.find((c) => c.id === colorId) ?? HABIT_PALETTE[0];
-    const { data, error } = await supabase
-      .from("daily_habits")
-      .insert({
-        title: title.trim(),
-        icon: icon.trim() || null,
-        color: color.start,
-        user_id: userId,
-      })
-      .select()
-      .single();
-
-    setSubmitting(false);
-
-    if (!error && data) {
+    const now = new Date().toISOString();
+    const optimistic: DailyHabit = {
+      id: crypto.randomUUID(), user_id: userId, title: title.trim(), description: null, icon: icon.trim() || null,
+      color: color.start, weekdays: [0, 1, 2, 3, 4, 5, 6], reminder_time: null,
+      sort_order: habits.length === 0 ? 0 : Math.max(...habits.map((habit) => habit.sort_order)) + 10,
+      is_archived: false, created_at: now, updated_at: now,
+    };
+    try {
+      const data = await executeOrQueue(
+        { userId, table: "daily_habits", operation: "insert", recordId: optimistic.id, payload: optimistic, dedupeKey: `habit:${optimistic.id}` },
+        async () => { const { data: saved, error } = await supabase.from("daily_habits").insert(optimistic).select().single(); if (error || !saved) throw error ?? new Error("Не удалось создать привычку"); return saved; },
+        optimistic,
+      );
       setHabits([...habits, data]);
       setTitle("");
       setIcon("");
       setColorId(HABIT_PALETTE[0].id);
       setShowForm(false);
+    } finally {
+      setSubmitting(false);
     }
   }
 
   async function removeHabit(id: string) {
     setHabits(habits.filter((h) => h.id !== id));
-    await supabase.from("daily_habits").update({ is_archived: true }).eq("id", id);
+    if (!userId) return;
+    await executeOrQueue(
+      { userId, table: "daily_habits", operation: "update", recordId: id, payload: { is_archived: true }, dedupeKey: `habit:${id}` },
+      async () => { const { error } = await supabase.from("daily_habits").update({ is_archived: true }).eq("id", id); if (error) throw error; }, undefined,
+    );
+  }
+
+  function openHabitOrder() {
+    setOrderDraft(sortHabits(habits));
+    setOrderError("");
+    setShowOrder(true);
+  }
+
+  function shiftHabit(index: number, direction: -1 | 1) {
+    const target = index + direction;
+    if (target < 0 || target >= orderDraft.length) return;
+    haptic("light");
+    setOrderDraft((current) => moveHabit(current, index, target));
+  }
+
+  async function saveHabitOrder() {
+    if (!userId) return;
+    const previous = habits;
+    const ordered = normalizeHabitOrder(orderDraft);
+    const changed = ordered.filter((habit) => previous.find((row) => row.id === habit.id)?.sort_order !== habit.sort_order);
+    setOrderSaving(true);
+    setOrderError("");
+    setHabits(ordered);
+    try {
+      for (const habit of changed) {
+        await executeOrQueue(
+          { userId, table: "daily_habits", operation: "update", recordId: habit.id, payload: { sort_order: habit.sort_order }, dedupeKey: `habit:${habit.id}` },
+          async () => {
+            const { error } = await supabase.from("daily_habits").update({ sort_order: habit.sort_order }).eq("id", habit.id);
+            if (error) throw error;
+          },
+          undefined,
+        );
+      }
+      haptic("success");
+      setShowOrder(false);
+    } catch {
+      setHabits(previous);
+      setOrderError("Не удалось сохранить порядок. Попробуйте ещё раз.");
+    } finally {
+      setOrderSaving(false);
+    }
   }
 
   const days = weekDays(today);
@@ -267,10 +358,7 @@ export default function DoitHomeView({
 
         <header className="h-rise mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div className="min-w-0">
-            <h1 className="break-words text-[28px] font-medium leading-tight tracking-tight sm:text-[32px]">
-              Привычки
-            </h1>
-            <p className="h-sub mt-1 text-sm">{dateText(selected)}</p>
+            <h1 className="break-words text-[28px] font-medium leading-tight tracking-tight sm:text-[32px]">Привычки</h1>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <button
@@ -290,6 +378,15 @@ export default function DoitHomeView({
             </Link>
             <button
               type="button"
+              onClick={openHabitOrder}
+              className="h-chip px-4 py-2 text-sm font-medium transition-transform active:scale-95"
+              title="Изменить порядок привычек"
+            >
+              <ListOrdered size={16} />
+              <span className="hidden sm:inline">Порядок</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setShowForm(true)}
               className="h-chip px-4 py-2 text-sm font-medium transition-transform active:scale-95"
               style={{ background: ACCENT_GRADIENT, color: "#fff", borderColor: "transparent" }}
@@ -302,7 +399,7 @@ export default function DoitHomeView({
 
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start">
           <div className="flex min-w-0 flex-col gap-4">
-            <div className="h-glass h-rise p-3" style={{ animationDelay: "120ms" }}>
+            <div className="h-glass h-rise px-3 py-2" style={{ animationDelay: "120ms" }}>
               <WeekStrip days={days} today={today} selected={selected} onSelect={setSelected} />
             </div>
 
@@ -327,6 +424,7 @@ export default function DoitHomeView({
                       color={habitColorFor(habit.color)}
                       streak={currentStreak(logsByHabit.get(habit.id) ?? new Set(), today)}
                       done={done}
+                      href={`/doit/habits/${habit.id}`}
                       onToggle={() => toggleHabit(habit)}
                       onDelete={() => removeHabit(habit.id)}
                     />
@@ -490,6 +588,38 @@ export default function DoitHomeView({
             );
           })}
         </ul>
+      </Modal>
+
+      <Modal open={showOrder} onClose={() => !orderSaving && setShowOrder(false)} title="Порядок привычек">
+        <p className="h-sub text-sm">Расположите привычки так, как они должны отображаться каждый день.</p>
+        <ol className="flex flex-col gap-2">
+          {orderDraft.map((habit, index) => {
+            const color = habitColorFor(habit.color);
+            return (
+              <li key={habit.id} className="flex items-center gap-2 rounded-2xl border border-[var(--h-border)] bg-[var(--h-chip)] p-2.5">
+                <GripVertical size={17} className="h-sub shrink-0" aria-hidden="true" />
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base" style={{ background: `linear-gradient(135deg, ${color.start}, ${color.end})` }}>
+                  {habit.icon || "⭐️"}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">{habit.title}</span>
+                <button type="button" onClick={() => shiftHabit(index, -1)} disabled={index === 0 || orderSaving} className="h-chip flex h-9 w-9 items-center justify-center p-0 disabled:opacity-30" aria-label={`Поднять «${habit.title}»`}>
+                  <ArrowUp size={15} />
+                </button>
+                <button type="button" onClick={() => shiftHabit(index, 1)} disabled={index === orderDraft.length - 1 || orderSaving} className="h-chip flex h-9 w-9 items-center justify-center p-0 disabled:opacity-30" aria-label={`Опустить «${habit.title}»`}>
+                  <ArrowDown size={15} />
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+        {orderDraft.length === 0 && <p className="h-sub py-5 text-center text-sm">Сначала добавьте хотя бы одну привычку.</p>}
+        {orderError && <p className="text-sm text-[var(--h-danger)]" role="alert">{orderError}</p>}
+        <div className="flex justify-end gap-2 pt-1">
+          <button type="button" onClick={() => setShowOrder(false)} disabled={orderSaving} className="h-chip px-4 py-2 text-sm">Отмена</button>
+          <button type="button" onClick={saveHabitOrder} disabled={orderSaving || orderDraft.length === 0} className={`${BUTTON.primary} ${BUTTON_SIZE.md} disabled:opacity-50`}>
+            {orderSaving ? "Сохраняю…" : "Сохранить порядок"}
+          </button>
+        </div>
       </Modal>
 
       {currentUnlock && (() => {

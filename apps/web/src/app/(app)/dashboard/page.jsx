@@ -1,19 +1,21 @@
 'use client';
 
 import { useMemo } from 'react';
-import { Brain, CalendarRange, Footprints, Heart, HeartPulse, ListChecks, MoonStar, Target, Trophy, Wallet, Zap } from 'lucide-react';
+import { Brain, CalendarRange, Footprints, Heart, HeartPulse, Lightbulb, ListChecks, MoonStar, Target, Trophy, Wallet, Zap } from 'lucide-react';
 import HomePortrait from '@/components/home/HomePortrait';
+import HomeDashboardSkeleton from '@/components/home/HomeDashboardSkeleton';
 import { useWeeklyReview } from '@/hooks/useWeekly';
 import { tileWeekOffset, weekLabel } from '@/lib/weekly';
-import { Bars, AreaChart, CountUp, Empty, GlassCard, HeartLine, TickGauge, Waveform, Waves } from '@/components/home/HomeWidgets';
+import { Bars, AreaChart, CountUp, Empty, GlassCard, GlassPanel, HeartLine, TickGauge, Waveform, Waves } from '@/components/home/HomeWidgets';
 import { cumulativeSeries, currencyTotals, movementsByCurrency } from '@/lib/capital';
 import { useArchiveItems } from '@/hooks/useArchive';
 import { useAchievements, useGoalSteps, useGoals } from '@/hooks/useGoals';
 import { useHealthMetricsLong, useWorkouts } from '@/hooks/useHealth';
 import { useHomePeriod } from '@/hooks/useHomePeriod';
-import { useHomeCompletions, useHomeDone, useHomeHabits } from '@/hooks/useHome';
+import { useHomeCompletions, useHomeDone, useHomeHabitLogs, useHomeHabits } from '@/hooks/useHome';
 import { useProfile } from '@/hooks/useProfile';
 import { useSkillSessions, useSkills } from '@/hooks/useSkills';
+import { useJournalEntries } from '@/hooks/useJournal';
 import { useAccounts, useAllMovements, useHoldings } from '@/hooks/useWealthera';
 import { buildCharacter, characterName } from '@/lib/character';
 import { capitalize, deltaLabel, formatCount, formatMoney } from '@/lib/character-format';
@@ -23,6 +25,7 @@ import { addDaysISO, greeting, levelInfo, xpFromCompletions } from '@/lib/habitl
 import { aggregate, barLabels, bucketCount, bucketSeries, periodCaption, periodDays, periodPhrase } from '@/lib/home-period';
 import { ageLabel, habitsToday, latestAchievement, latestMetric, nearestGoal, practiceSeries, recentSeries, weekdayLetter } from '@/lib/home';
 import { formatSpan } from '@/lib/skills-catalog';
+import { weeklyInsights } from '@/lib/weekly-insights';
 
 const TREND_COLOR = { up: 'text-[var(--h-ok)]', down: 'text-[var(--h-danger)]', flat: 'h-sub' };
 
@@ -52,6 +55,8 @@ export default function HomePage() {
   const habits = useHomeHabits();
   const done = useHomeDone();
   const completions = useHomeCompletions();
+  const habitLogs = useHomeHabitLogs();
+  const journal = useJournalEntries();
 
   const today = todayISO();
   const reviewOffset = tileWeekOffset(today);
@@ -123,6 +128,7 @@ export default function HomePage() {
   const habitsState = habitsToday(habits.data ?? [], (done.data ?? []).map((row) => row.habit_id), today);
   const habitsFraction = habitsState.total === 0 ? 0 : habitsState.done / habitsState.total;
   const goal = nearestGoal(goals.data ?? [], steps.data ?? [], today);
+  const insights = useMemo(() => weeklyInsights({ metrics: metricRows, journal: journal.data ?? [], workouts: workouts.data ?? [], habitLogs: habitLogs.data ?? [] }), [habitLogs.data, journal.data, metricRows, workouts.data]);
   const lastAchievement = latestAchievement(achievements.data ?? []);
   const level = completions.data ? levelInfo(xpFromCompletions(completions.data[0]?.count ?? 0)) : null;
 
@@ -157,7 +163,7 @@ export default function HomePage() {
         )}
 
         {isLoading ? (
-          <p className="h-sub text-sm">Загрузка…</p>
+          <HomeDashboardSkeleton />
         ) : (
           <div className="space-y-4">
             <div className="grid gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] 2xl:grid-cols-[20rem_minmax(0,1fr)]">
@@ -262,7 +268,7 @@ export default function HomePage() {
                 </div>
               </GlassCard>
 
-              <GlassCard icon={Brain} title="Практика навыков" period={isToday ? 'сегодня' : periodCaption(period)} href="/skills" className="sm:col-span-1 lg:col-span-3" delay={300}>
+              <GlassCard icon={Brain} title="Навыки" period={isToday ? 'сегодня' : periodCaption(period)} href="/skills" className="sm:col-span-1 lg:col-span-3" delay={300}>
                 <div className="text-center">
                   {practiceMinutes > 0 ? (
                     <p className="h-accent text-[34px] font-light leading-none">{formatSpan(practiceMinutes)}</p>
@@ -290,6 +296,19 @@ export default function HomePage() {
                   <span className="h-chip px-3 py-1.5 text-xs">Открыть итоги →</span>
                 </div>
               </GlassCard>
+            )}
+
+            {insights.length > 0 && (
+              <GlassPanel icon={Lightbulb} title="Личные наблюдения" period="последние недели" delay={350}>
+                <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+                  {insights.map((insight) => (
+                    <div key={insight.id} className="rounded-2xl border border-[var(--h-border)] bg-[var(--h-chip)] p-3">
+                      <p className="text-[13px] font-medium">{insight.title}</p>
+                      <p className="h-sub mt-1 text-[11px] leading-relaxed">{insight.detail}</p>
+                    </div>
+                  ))}
+                </div>
+              </GlassPanel>
             )}
 
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -362,7 +381,7 @@ export default function HomePage() {
                 )}
               </GlassCard>
 
-              <GlassCard icon={Target} title="Ближайшая цель" href="/goals" delay={420}>
+              <GlassCard icon={Target} title="Цели" href="/goals" delay={420}>
                 {goal ? (
                   <>
                     <p className="truncate text-[17px]">{goal.title}</p>
@@ -378,7 +397,7 @@ export default function HomePage() {
                 )}
               </GlassCard>
 
-              <GlassCard icon={Trophy} title="Последнее достижение" href="/achievements" delay={480}>
+              <GlassCard icon={Trophy} title="Достижения" href="/achievements" delay={480}>
                 {lastAchievement ? (
                   <p className="line-clamp-2 text-[17px] leading-snug">{lastAchievement.title}</p>
                 ) : (

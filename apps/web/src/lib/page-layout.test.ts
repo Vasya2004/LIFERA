@@ -29,6 +29,7 @@ describe("ширина страницы", () => {
     expect(managesOwnFrame("/dashboard")).toBe(true);
     expect(managesOwnFrame("/dashboard/x")).toBe(false);
     expect(managesOwnFrame("/health")).toBe(false);
+    expect(managesOwnFrame("/doit/habits/example-id")).toBe(true);
   });
 
   it("главная определяется точно", () => {

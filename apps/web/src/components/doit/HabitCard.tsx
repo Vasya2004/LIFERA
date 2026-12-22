@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { Flame, Trash2 } from "lucide-react";
 import type { HabitColor } from "@/lib/habitly";
 import { XP_PER_COMPLETION } from "@/lib/habitly";
@@ -15,6 +16,7 @@ export default function HabitCard({
   color,
   streak,
   done,
+  href,
   onToggle,
   onDelete,
 }: {
@@ -24,6 +26,7 @@ export default function HabitCard({
   color: HabitColor;
   streak: number;
   done: boolean;
+  href?: string;
   onToggle: () => void;
   onDelete?: () => void;
 }) {
@@ -68,6 +71,13 @@ export default function HabitCard({
         } as React.CSSProperties
       }
     >
+      {href && (
+        <Link
+          href={href}
+          aria-label={`Открыть статистику привычки «${title}»`}
+          className="absolute inset-0 z-[1] rounded-[26px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--h-accent)] focus-visible:ring-offset-2"
+        />
+      )}
       {done && (
         <span
           aria-hidden="true"
@@ -82,13 +92,13 @@ export default function HabitCard({
       )}
       {active && <span key={`edge-${burst}`} aria-hidden="true" className="hb-edge" />}
 
-      <span className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl ${active ? "hb-pop" : ""}`} style={{ background: gradient }}>
+      <span className={`pointer-events-none relative z-[2] flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl ${active ? "hb-pop" : ""}`} style={{ background: gradient }}>
         <span aria-hidden="true">{icon || "⭐️"}</span>
         <ProgressRing progress={done ? 1 : 0} size={52} lineWidth={3} start={color.start} end={color.end} className="absolute -inset-1" />
         {active && <span key={`flash-${burst}`} className="hb-flash" />}
       </span>
 
-      <div className="min-w-0 flex-1">
+      <div className="pointer-events-none relative z-[2] min-w-0 flex-1">
         <div className="truncate text-[17px] font-semibold leading-tight" style={{ opacity: done ? 0.85 : 1 }}>
           {title}
         </div>
@@ -102,14 +112,14 @@ export default function HabitCard({
           type="button"
           onClick={onDelete}
           aria-label={`Удалить: ${title}`}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full opacity-0 transition-opacity hover:bg-black/5 focus:opacity-100 group-hover:opacity-70"
+          className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full opacity-0 transition-opacity hover:bg-black/5 focus:opacity-100 group-hover:opacity-70"
         >
           <Trash2 size={14} />
         </button>
       )}
 
       {streak > 0 && (
-        <span className="flex items-center gap-0.5 text-sm font-medium" style={{ color: "var(--hb-secondary)" }} aria-label={`Серия ${streak} дн.`}>
+        <span className="pointer-events-none relative z-[2] flex items-center gap-0.5 text-sm font-medium" style={{ color: "var(--hb-secondary)" }} aria-label={`Серия ${streak} дн.`}>
           <Flame size={14} fill="#FF9500" color="#FF9500" />
           {streak}
         </span>
@@ -120,7 +130,7 @@ export default function HabitCard({
         onClick={press}
         aria-label={done ? "Выполнено, снять отметку" : "Отметить выполненным"}
         aria-pressed={done}
-        className="relative flex h-11 w-11 shrink-0 items-center justify-center"
+        className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center"
       >
         <span className={`relative flex h-[30px] w-[30px] items-center justify-center rounded-full ${active ? "hb-squash" : ""}`}>
           <span

@@ -42,6 +42,9 @@ import {
 } from "@/lib/palette";
 
 const ENTRY_ICONS: Record<string, LucideIcon> = {
+  "add-journal": NotebookPen,
+  "add-metric": HeartPulse,
+  "add-habit": ListChecks,
   "add-meal": Utensils,
   "add-workout": Dumbbell,
   "add-sleep": Moon,

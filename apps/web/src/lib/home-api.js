@@ -21,4 +21,10 @@ export const homeApi = {
     if (error) throw error;
     return [{ count: count ?? 0 }];
   },
+
+  async habitLogsSince(day) {
+    const { data, error } = await createClient().from('daily_habit_logs').select('habit_id, log_date').gte('log_date', day).order('log_date');
+    if (error) throw error;
+    return data ?? [];
+  },
 };

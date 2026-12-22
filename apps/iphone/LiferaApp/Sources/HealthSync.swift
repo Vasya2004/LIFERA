@@ -142,24 +142,43 @@ final class HealthSync {
         }
     }
 
-    /// Сон относим ко дню пробуждения (по времени окончания). Если есть стадии, общий сон это ядро + глубокий + REM, иначе «неуточнённый».
+    /// Сон относим ко дню пробуждения (по времени окончания).
+    /// Общая продолжительность — объединение всех интервалов сна. HealthKit может
+    /// одновременно вернуть стадии от Apple Watch и неполные/общие интервалы от
+    /// других источников. Простая сумма создаёт дубли, а прежний выбор только
+    /// стадий терял участки `asleepUnspecified`.
     private func sleepValues(start: Date, end: Date) async throws -> [MetricValue] {
         guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else { return [] }
         let items = try await samples(of: type, start: calendar.date(byAdding: .day, value: -1, to: start) ?? start, end: end)
 
-        struct Day { var core = 0.0, deep = 0.0, rem = 0.0, unspecified = 0.0, awake = 0.0, inBed = 0.0 }
+        struct Day {
+            var asleep: [DateInterval] = []
+            var core: [DateInterval] = []
+            var deep: [DateInterval] = []
+            var rem: [DateInterval] = []
+            var awake: [DateInterval] = []
+            var inBed: [DateInterval] = []
+        }
         var days: [String: Day] = [:]
         for case let sample as HKCategorySample in items {
-            let hours = sample.endDate.timeIntervalSince(sample.startDate) / 3600
+            guard sample.endDate > sample.startDate else { continue }
+            let interval = DateInterval(start: sample.startDate, end: sample.endDate)
             let day = dayFormatter.string(from: sample.endDate)
             var entry = days[day] ?? Day()
             switch HKCategoryValueSleepAnalysis(rawValue: sample.value) {
-            case .asleepCore: entry.core += hours
-            case .asleepDeep: entry.deep += hours
-            case .asleepREM: entry.rem += hours
-            case .asleepUnspecified: entry.unspecified += hours
-            case .awake: entry.awake += hours
-            case .inBed: entry.inBed += hours
+            case .asleepCore:
+                entry.core.append(interval)
+                entry.asleep.append(interval)
+            case .asleepDeep:
+                entry.deep.append(interval)
+                entry.asleep.append(interval)
+            case .asleepREM:
+                entry.rem.append(interval)
+                entry.asleep.append(interval)
+            case .asleepUnspecified:
+                entry.asleep.append(interval)
+            case .awake: entry.awake.append(interval)
+            case .inBed: entry.inBed.append(interval)
             default: break
             }
             days[day] = entry
@@ -168,14 +187,18 @@ final class HealthSync {
         let first = dayFormatter.string(from: start)
         var out: [MetricValue] = []
         for (day, d) in days where day >= first {
-            let staged = d.core + d.deep + d.rem
-            let total = staged > 0 ? staged : d.unspecified
+            let total = SleepIntervalAggregator.hours(d.asleep)
+            let deep = SleepIntervalAggregator.hours(d.deep)
+            let rem = SleepIntervalAggregator.hours(d.rem)
+            let core = SleepIntervalAggregator.hours(d.core)
+            let awake = SleepIntervalAggregator.hours(d.awake)
+            let inBed = SleepIntervalAggregator.hours(d.inBed)
             if total > 0 { out.append(MetricValue(day: day, metric: "sleep_hours", value: total, unit: "ч")) }
-            if d.deep > 0 { out.append(MetricValue(day: day, metric: "sleep_deep_hours", value: d.deep, unit: "ч")) }
-            if d.rem > 0 { out.append(MetricValue(day: day, metric: "sleep_rem_hours", value: d.rem, unit: "ч")) }
-            if d.core > 0 { out.append(MetricValue(day: day, metric: "sleep_core_hours", value: d.core, unit: "ч")) }
-            if d.awake > 0 { out.append(MetricValue(day: day, metric: "sleep_awake_hours", value: d.awake, unit: "ч")) }
-            if d.inBed > 0 { out.append(MetricValue(day: day, metric: "sleep_in_bed_hours", value: d.inBed, unit: "ч")) }
+            if deep > 0 { out.append(MetricValue(day: day, metric: "sleep_deep_hours", value: deep, unit: "ч")) }
+            if rem > 0 { out.append(MetricValue(day: day, metric: "sleep_rem_hours", value: rem, unit: "ч")) }
+            if core > 0 { out.append(MetricValue(day: day, metric: "sleep_core_hours", value: core, unit: "ч")) }
+            if awake > 0 { out.append(MetricValue(day: day, metric: "sleep_awake_hours", value: awake, unit: "ч")) }
+            if inBed > 0 { out.append(MetricValue(day: day, metric: "sleep_in_bed_hours", value: inBed, unit: "ч")) }
         }
         return out
     }

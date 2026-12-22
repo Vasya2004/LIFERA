@@ -5,6 +5,8 @@ import QuickAdd from "@/components/QuickAdd";
 import Sidebar from "@/components/Sidebar";
 import SectionTabs from "@/components/SectionTabs";
 import PageFrame from "@/components/ui/PageFrame";
+import { OfflineProvider } from "@/components/offline/OfflineProvider";
+import ServiceWorkerRegistration from "@/components/offline/ServiceWorkerRegistration";
 import { characterName } from "@/lib/character";
 import { SIDEBAR_ORDER_KEY } from "@/lib/sidebar-order";
 
@@ -36,17 +38,20 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // На телефоне боковая панель скрыта: вместо неё нижняя панель и кнопка быстрой записи.
   // h-dvh: высота по видимой области, чтобы нижняя панель не пряталась под панелью адреса в Safari.
   return (
-    <AppShell
-      sidebar={<Sidebar sectionOrder={orderSetting?.value} userName={userName} />}
-      tabs={<SectionTabs lifeAreas={lifeAreas ?? []} />}
-      mobile={
-        <>
-          <MobileNav sectionOrder={orderSetting?.value} />
-          <QuickAdd />
-        </>
-      }
-    >
-      <PageFrame>{children}</PageFrame>
-    </AppShell>
+    <OfflineProvider userId={userId ?? null}>
+      <ServiceWorkerRegistration userId={userId ?? null} />
+      <AppShell
+        sidebar={<Sidebar sectionOrder={orderSetting?.value} userName={userName} />}
+        tabs={<SectionTabs lifeAreas={lifeAreas ?? []} />}
+        mobile={
+          <>
+            <MobileNav sectionOrder={orderSetting?.value} />
+            <QuickAdd />
+          </>
+        }
+      >
+        <PageFrame>{children}</PageFrame>
+      </AppShell>
+    </OfflineProvider>
   );
 }

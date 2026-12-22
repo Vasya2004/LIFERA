@@ -83,7 +83,6 @@ export default function SkillsPage() {
     setError(null);
     sessionApi
       .remove(session.id)
-      .then(reload)
       .catch((err) => {
         console.error('Delete session failed:', err);
         setError('Не удалось удалить занятие. Попробуйте ещё раз.');
@@ -204,7 +203,6 @@ export default function SkillsPage() {
             onCancel={() => setModal(null)}
             onSaved={() => {
               setModal(null);
-              reload();
             }}
           />
         ) : modal ? (
