@@ -66,3 +66,36 @@ export async function saveDisplayName(name: string): Promise<{ ok: boolean; name
   revalidatePath("/", "layout");
   return { ok: true, name: clean };
 }
+
+export type SyntropyStatus = {
+  connected: boolean;
+  time_zone?: string;
+  last_sync_at?: string | null;
+  metrics?: number;
+  workouts?: number;
+};
+
+export async function getSyntropyStatus(): Promise<SyntropyStatus | null> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data, error } = await supabase.rpc("lifera_syntropy_status");
+  return error || typeof data?.connected !== "boolean" ? null : data;
+}
+
+export async function connectSyntropy(timeZone: string): Promise<{ token?: string; error?: string }> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "Нужно войти в LIFERA" };
+  if (typeof timeZone !== "string" || timeZone.length > 100) return { error: "Неверный часовой пояс" };
+  const { data, error } = await supabase.rpc("lifera_create_syntropy_connection", { p_time_zone: timeZone });
+  return error || typeof data !== "string" ? { error: "Не удалось создать ключ синхронизации" } : { token: data };
+}
+
+export async function disconnectSyntropy(): Promise<{ ok: boolean }> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { ok: false };
+  const { error } = await supabase.rpc("lifera_revoke_syntropy_connection");
+  return { ok: !error };
+}

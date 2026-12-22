@@ -3,6 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { redirectPath } from "@/lib/auth-routes";
 
 export async function proxy(request: NextRequest) {
+  // Syntropy authenticates its own write-only token in the route handler.
+  if (request.nextUrl.pathname === "/api/health/syntropy") return NextResponse.next();
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(

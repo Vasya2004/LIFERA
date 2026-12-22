@@ -25,8 +25,8 @@ export const EXTRA_TABLES = [
   "mindfulness_sessions",
 ];
 
-/** Служебное, не данные пользователя: реестр блоков закрыт от пользователя и воссоздаётся миграциями. */
-export const NOT_EXPORTED = ["life_blocks"];
+/** Служебные таблицы: реестр воссоздаётся миграциями, ключ синхронизации создаётся заново при подключении. */
+export const NOT_EXPORTED = ["life_blocks", "syntropy_connections"];
 
 /** Эти таблицы могут отсутствовать в базе с другой версией миграций. */
 const OPTIONAL_TABLES = new Set([
