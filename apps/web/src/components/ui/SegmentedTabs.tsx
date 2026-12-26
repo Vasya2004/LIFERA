@@ -20,12 +20,15 @@ export default function SegmentedTabs({
   onChange,
   ariaLabel,
   className = "",
+  fitOnMobile = false,
 }: {
   items: SegmentItem[];
   activeKey: string | null;
   onChange?: (key: string) => void;
   ariaLabel?: string;
   className?: string;
+  /** На телефоне пункты делят всю ширину поровну (для коротких наборов, которые иначе не влезают); на широком экране обычная капсула. */
+  fitOnMobile?: boolean;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const indicator = useRef<HTMLSpanElement>(null);
@@ -67,12 +70,14 @@ export default function SegmentedTabs({
 
   const itemClass = (active: boolean) =>
     `relative z-10 shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-[13px] font-medium transition-colors ${
+      fitOnMobile ? "max-sm:min-w-0 max-sm:flex-1 max-sm:px-0.5 max-sm:text-center" : ""
+    } ${
       active ? "text-[var(--h-text)]" : "text-[var(--h-sub)] hover:text-[var(--h-text)]"
     }`;
 
   return (
     <div className={`max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}>
-      <div ref={root} role={onChange ? "group" : undefined} aria-label={ariaLabel} className="relative isolate inline-flex rounded-full border border-[var(--h-border)] bg-[var(--h-chip)] p-1">
+      <div ref={root} role={onChange ? "group" : undefined} aria-label={ariaLabel} className={`relative isolate inline-flex rounded-full border border-[var(--h-border)] bg-[var(--h-chip)] p-1 ${fitOnMobile ? "max-sm:flex max-sm:w-full" : ""}`}>
         <span
           ref={indicator}
           aria-hidden="true"

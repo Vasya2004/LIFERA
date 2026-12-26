@@ -5,11 +5,12 @@
 export const AI_HIDDEN_KEY = "ai.hidden_modules";
 
 /** Закрыто, пока владелец ничего не сохранял. */
-export const DEFAULT_HIDDEN: readonly string[] = ["journal", "archive"];
+export const DEFAULT_HIDDEN: readonly string[] = ["journal", "wishlist", "archive"];
 
 /** Блоки, которые владелец может открывать и закрывать для ИИ. */
 export const TOGGLEABLE_MODULES: readonly { key: string; label: string }[] = [
   { key: "journal", label: "Дневник" },
+  { key: "wishlist", label: "Вишлист" },
   { key: "health", label: "Здоровье" },
   { key: "goals", label: "Цели и достижения" },
   { key: "skills", label: "Навыки" },

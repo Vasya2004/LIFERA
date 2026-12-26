@@ -6,6 +6,7 @@ struct LoginView: View {
     @State private var password = ""
     @State private var errorMessage: String?
     @State private var isLoading = false
+    @State private var resetSent = false
 
     var body: some View {
         NavigationStack {
@@ -45,6 +46,12 @@ struct LoginView: View {
                 }
                 .font(.footnote)
 
+                Button(resetSent ? "Письмо для восстановления отправлено" : "Забыли пароль?") {
+                    Task { await resetPassword() }
+                }
+                .font(.footnote)
+                .disabled(email.isEmpty || resetSent)
+
                 Spacer()
             }
             .padding()
@@ -57,6 +64,16 @@ struct LoginView: View {
         defer { isLoading = false }
         do {
             try await auth.signIn(email: email, password: password)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func resetPassword() async {
+        errorMessage = nil
+        do {
+            try await auth.requestPasswordReset(email: email)
+            resetSent = true
         } catch {
             errorMessage = error.localizedDescription
         }

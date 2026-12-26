@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { groupSections } from "./sidebar-groups";
 
 const keys = (list: { key: string }[]) => list.map((i) => i.key);
-const all = ["vaultera", "doit", "wealthera", "journal", "health", "goals", "achievements", "archive", "skills"].map((key) => ({ key }));
+const all = ["vaultera", "wishlist", "doit", "wealthera", "journal", "health", "goals", "achievements", "archive", "skills"].map((key) => ({ key }));
 
 describe("группы боковой панели", () => {
   it("раскладывает разделы по группам в заданном порядке групп", () => {
@@ -10,7 +10,7 @@ describe("группы боковой панели", () => {
     expect(groups.map((g) => g.title)).toEqual(["Сегодня", "Тело и ум", "Жизнь"]);
     expect(keys(groups[0].items)).toEqual(["doit"]);
     expect(keys(groups[1].items)).toEqual(["health", "goals", "achievements", "skills"]);
-    expect(keys(groups[2].items)).toEqual(["vaultera", "wealthera", "journal", "archive"]);
+    expect(keys(groups[2].items)).toEqual(["vaultera", "wishlist", "wealthera", "journal", "archive"]);
   });
 
   it("порядок внутри группы берётся из входного списка", () => {

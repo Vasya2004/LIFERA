@@ -52,6 +52,7 @@ export function registerTools(server: McpServer): void {
               add_with: "add_event",
               note: "Всё, для чего нет отдельного блока: заметка, настроение, мысль, идея. kind — короткий вид записи.",
             },
+            wishlist: { title: "Вишлист", read_with: "timeline" },
             health: {
               title: "Здоровье",
               add_with: ["add_meal", "add_workout", "set_metric"],
@@ -89,7 +90,7 @@ export function registerTools(server: McpServer): void {
       inputSchema: {
         from: dateSchema.optional().describe("С какой даты, включительно (ГГГГ-ММ-ДД)"),
         to: dateSchema.optional().describe("По какую дату, включительно (ГГГГ-ММ-ДД)"),
-        module: z.enum(["journal", "health", "goals", "skills", "vaultera", "doit"]).optional().describe("Только этот блок"),
+        module: z.enum(["journal", "wishlist", "health", "goals", "skills", "vaultera", "doit"]).optional().describe("Только этот блок"),
         kind: z.string().max(40).optional().describe("Только этот вид записей, например meal, run, mood"),
         limit: z.number().int().min(1).max(MAX_LIST).default(50).describe("Сколько записей вернуть"),
       },
@@ -341,6 +342,7 @@ export function registerTools(server: McpServer): void {
       title: "Отменить изменение ИИ",
       description:
         "Отменяет одно изменение, сделанное ИИ (номер из recent_ai_changes или из ответа на запись). " +
+        "Отмена невозможна, если после него запись менялась. " +
         "Без confirm=true только показывает, что произойдёт. Сначала вызови без confirm, расскажи пользователю " +
         "и вызови с confirm=true только после его согласия.",
       inputSchema: {
@@ -366,6 +368,17 @@ export function registerTools(server: McpServer): void {
         const module = moduleOfTable(change.table_name);
         if (!module || isModuleClosed(module, hidden)) {
           throw new ToolError("Это изменение относится к блоку, закрытому от ИИ");
+        }
+        if (!confirm) {
+          const { data: later, error: historyError } = await ctx.client
+            .from("change_log")
+            .select("id")
+            .eq("table_name", change.table_name)
+            .eq("row_id", change.row_id)
+            .gt("id", change.id)
+            .limit(1);
+          if (historyError) throw new ToolError(dbMessage(historyError));
+          if (later?.length) throw new ToolError("Не удалось отменить: после этого действия запись уже изменена");
         }
 
         const effect: Record<string, string> = {

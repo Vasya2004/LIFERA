@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APPLE_METRICS, shouldAutoRefresh, chunk, formatMetric, metricDef, metricRows, summarizeMetric, workoutRows } from "./apple-health";
+import { APPLE_METRICS, dedupeWorkouts, shouldAutoRefresh, workoutSignature, chunk, formatMetric, metricDef, metricRows, summarizeMetric, workoutRows } from "./apple-health";
 
 describe("каталог", () => {
   it("ключи уникальны и подходят под ограничение таблицы", () => {
@@ -77,5 +77,28 @@ describe("автообновление", () => {
     expect(shouldAutoRefresh("2026-10-15T11:00:00Z", now)).toBe(true);
     expect(shouldAutoRefresh("2026-10-15T11:50:00Z", now)).toBe(false);
     expect(shouldAutoRefresh("мусор", now)).toBe(false);
+  });
+});
+
+describe("дубли тренировок", () => {
+  const w = (external_id: string, minutes = 26.2) => ({ external_id, performed_on: "2026-09-29", kind: "walk", duration_min: minutes });
+
+  it("подпись одна для одной тренировки из двух источников", () => {
+    expect(workoutSignature(w("a", 26.2))).toBe(workoutSignature(w("b", 25.6)));
+    expect(workoutSignature(w("a", 26))).not.toBe(workoutSignature(w("a", 40)));
+  });
+
+  it("повтор внутри пачки отбрасывается", () => {
+    expect(dedupeWorkouts([w("a"), w("b")], []).map((x) => x.external_id)).toEqual(["a"]);
+  });
+
+  it("новая с другим номером и той же подписью, что уже сохранена, пропускается; та же с тем же номером обновляется", () => {
+    const existing = [{ external_id: "a", performed_on: "2026-09-29", kind: "walk", duration_min: 26 }];
+    expect(dedupeWorkouts([w("b")], existing)).toEqual([]);
+    expect(dedupeWorkouts([w("a")], existing).map((x) => x.external_id)).toEqual(["a"]);
+  });
+
+  it("разные тренировки остаются", () => {
+    expect(dedupeWorkouts([w("a", 26), w("b", 60)], []).map((x) => x.external_id)).toEqual(["a", "b"]);
   });
 });

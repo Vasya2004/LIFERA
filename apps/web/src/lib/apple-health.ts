@@ -33,8 +33,15 @@ export const APPLE_METRICS: readonly AppleMetricDef[] = [
   { key: "basal_kcal", label: "Базовая энергия", unit: "ккал", group: "activity", decimals: 0 },
   { key: "exercise_min", label: "Тренировочные минуты", unit: "мин", group: "activity", decimals: 0 },
   { key: "stand_min", label: "Минуты стоя", unit: "мин", group: "activity", decimals: 0 },
+  { key: "stand_hours", label: "Часы с активностью стоя", unit: "шт", group: "activity", decimals: 0 },
   { key: "daylight_min", label: "Время при свете дня", unit: "мин", group: "activity", decimals: 0 },
   { key: "mindful_min", label: "Осознанность", unit: "мин", group: "activity", decimals: 0 },
+  { key: "physical_effort", label: "Физическое усилие", unit: "ккал/кг·ч", group: "activity", decimals: 1 },
+  { key: "running_speed", label: "Скорость бега", unit: "км/ч", group: "activity", decimals: 1 },
+  { key: "running_power", label: "Мощность бега", unit: "Вт", group: "activity", decimals: 0 },
+  { key: "running_stride_length", label: "Длина бегового шага", unit: "см", group: "activity", decimals: 1 },
+  { key: "running_vertical_oscillation", label: "Вертикальные колебания при беге", unit: "см", group: "activity", decimals: 1 },
+  { key: "running_ground_contact_time", label: "Контакт с землёй при беге", unit: "мс", group: "activity", decimals: 0 },
   // Сердце
   { key: "resting_hr", label: "Пульс покоя", unit: "уд/мин", group: "heart", decimals: 0 },
   { key: "hr_avg", label: "Пульс средний", unit: "уд/мин", group: "heart", decimals: 0 },
@@ -52,12 +59,14 @@ export const APPLE_METRICS: readonly AppleMetricDef[] = [
   { key: "sleep_awake_hours", label: "Бодрствование ночью", unit: "ч", group: "sleep", decimals: 1 },
   { key: "sleep_in_bed_hours", label: "Время в постели", unit: "ч", group: "sleep", decimals: 1 },
   { key: "wrist_temp", label: "Температура запястья во сне", unit: "°C", group: "sleep", decimals: 2 },
+  { key: "sleep_breathing_disturbances", label: "Нарушения дыхания во сне", unit: "шт", group: "sleep", decimals: 1 },
   // Тело
   { key: "weight", label: "Вес", unit: "кг", group: "body", decimals: 1 },
   { key: "body_fat", label: "Процент жира", unit: "%", group: "body", decimals: 1 },
   { key: "lean_mass", label: "Сухая масса", unit: "кг", group: "body", decimals: 1 },
   { key: "bmi", label: "Индекс массы тела", unit: "", group: "body", decimals: 1 },
   { key: "height", label: "Рост", unit: "см", group: "body", decimals: 0 },
+  { key: "waist_circumference", label: "Обхват талии", unit: "см", group: "body", decimals: 1 },
   // Жизненные показатели
   { key: "spo2", label: "Кислород в крови", unit: "%", group: "vitals", decimals: 0 },
   { key: "resp_rate", label: "Частота дыхания", unit: "вдохов/мин", group: "vitals", decimals: 1 },
@@ -72,6 +81,8 @@ export const APPLE_METRICS: readonly AppleMetricDef[] = [
   { key: "double_support", label: "Двойная опора", unit: "%", group: "mobility", decimals: 1 },
   { key: "walking_steadiness", label: "Устойчивость при ходьбе", unit: "%", group: "mobility", decimals: 0 },
   { key: "six_min_walk", label: "Тест шестиминутной ходьбы", unit: "м", group: "mobility", decimals: 0 },
+  { key: "stair_speed_up", label: "Скорость подъёма по лестнице", unit: "км/ч", group: "mobility", decimals: 1 },
+  { key: "stair_speed_down", label: "Скорость спуска по лестнице", unit: "км/ч", group: "mobility", decimals: 1 },
   // Питание
   { key: "dietary_kcal", label: "Съедено", unit: "ккал", group: "nutrition", decimals: 0 },
   { key: "protein_g", label: "Белки", unit: "г", group: "nutrition", decimals: 0 },
@@ -145,6 +156,34 @@ function round(v: number): number {
 
 function positive(v: number | null | undefined): number | null {
   return isFiniteNumber(v) && v > 0 ? round(v) : null;
+}
+
+/** Подпись тренировки: день, вид и длительность в минутах. Одна и та же тренировка из двух источников даёт одну подпись. */
+export function workoutSignature(w: { performed_on: string; kind: string; duration_min: number }): string {
+  return `${w.performed_on}|${w.kind}|${Math.round(w.duration_min)}`;
+}
+
+/**
+ * Убирает повторы: внутри пачки и против уже сохранённых. Тренировка с тем же внешним номером, что уже есть,
+ * остаётся (обновится), а новая с другим номером и той же подписью считается дублем из второго источника и пропускается.
+ */
+export function dedupeWorkouts<T extends { external_id: string; performed_on: string; kind: string; duration_min: number }>(
+  incoming: readonly T[],
+  existing: readonly { external_id: string | null; performed_on: string; kind: string; duration_min: number }[],
+): T[] {
+  const known = new Set(existing.map((w) => w.external_id).filter((id): id is string => !!id));
+  const taken = new Map<string, string>(); // подпись -> номер, который её занял
+  for (const w of existing) taken.set(workoutSignature(w), w.external_id ?? "");
+  const out: T[] = [];
+  for (const w of incoming) {
+    const signature = workoutSignature(w);
+    const owner = taken.get(signature);
+    if (known.has(w.external_id) || owner === undefined || owner === w.external_id) {
+      out.push(w);
+      taken.set(signature, w.external_id);
+    }
+  }
+  return out;
 }
 
 export function chunk<T>(items: readonly T[], size: number): T[][] {

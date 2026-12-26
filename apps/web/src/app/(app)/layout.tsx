@@ -12,9 +12,7 @@ import { SIDEBAR_ORDER_KEY } from "@/lib/sidebar-order";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
-  // These requests are independent. Keeping them sequential put two extra
-  // network round trips before every cold route render in the iPhone WebView.
-  const [lifeAreasResult, orderSettingResult, authResult] = await Promise.all([
+  const [lifeAreasResult, orderSettingResult, claimsResult] = await Promise.all([
     supabase
       .from("life_areas")
       .select("id, name")
@@ -25,21 +23,23 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       .select("value")
       .eq("key", SIDEBAR_ORDER_KEY)
       .maybeSingle(),
-    supabase.auth.getUser(),
+    supabase.auth.getClaims(),
   ]);
-  const lifeAreas = lifeAreasResult.data;
-  const orderSetting = orderSettingResult.data;
-  const user = authResult.data.user;
-  const { data: profile } = user
-    ? await supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle()
+  const { data: lifeAreas } = lifeAreasResult;
+  const { data: orderSetting } = orderSettingResult;
+  const claims = claimsResult.data?.claims;
+  const userId = claims?.sub;
+  const userEmail = typeof claims?.email === "string" ? claims.email : undefined;
+  const { data: profile } = userId
+    ? await supabase.from("profiles").select("display_name").eq("id", userId).maybeSingle()
     : { data: null };
-  const userName = user ? characterName(profile?.display_name, user.email) : null;
+  const userName = userId ? characterName(profile?.display_name, userEmail) : null;
 
   // На телефоне боковая панель скрыта: вместо неё нижняя панель и кнопка быстрой записи.
   // h-dvh: высота по видимой области, чтобы нижняя панель не пряталась под панелью адреса в Safari.
   return (
-    <OfflineProvider userId={user?.id ?? null}>
-      <ServiceWorkerRegistration userId={user?.id ?? null} />
+    <OfflineProvider userId={userId ?? null}>
+      <ServiceWorkerRegistration userId={userId ?? null} />
       <AppShell
         sidebar={<Sidebar sectionOrder={orderSetting?.value} userName={userName} />}
         tabs={<SectionTabs lifeAreas={lifeAreas ?? []} />}

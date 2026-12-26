@@ -3,6 +3,13 @@ import Supabase
 
 enum SupabaseConfig {
     static let url: URL = {
+#if targetEnvironment(simulator)
+        if let override = ProcessInfo.processInfo.environment["LIFERA_SUPABASE_URL_OVERRIDE"],
+           let url = URL(string: override),
+           !override.isEmpty {
+            return url
+        }
+#endif
         guard
             let value = Bundle.main.object(forInfoDictionaryKey: "SupabaseURL") as? String,
             let url = URL(string: value)

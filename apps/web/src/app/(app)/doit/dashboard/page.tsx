@@ -11,7 +11,7 @@ export default async function DoitDashboardPage() {
   const today = todayISO();
   const historyFrom = daysAgoISO(HISTORY_DAYS);
 
-  // Идентификатор пользователя берём из подписанного токена.
+  // Личность берём из подписанного токена, данные одним запросом
   const { data: claimsData } = await supabase.auth.getClaims();
   const claims = claimsData?.claims;
   const userId = typeof claims?.sub === "string" ? claims.sub : null;

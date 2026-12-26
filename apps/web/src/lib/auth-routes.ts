@@ -11,6 +11,7 @@ const PROTECTED_ROUTES = [
   "/goals",
   "/achievements",
   "/journal",
+  "/wishlist",
   "/archive",
   "/skills",
   "/settings",

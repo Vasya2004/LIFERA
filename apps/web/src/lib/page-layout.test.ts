@@ -11,7 +11,7 @@ describe("ширина страницы", () => {
   });
 
   it("обычная для остальных", () => {
-    for (const path of ["/doit/dashboard", "/health", "/goals", "/achievements", "/skills", "/journal", "/archive", "/wealthera/accounts"]) {
+    for (const path of ["/doit/dashboard", "/health", "/goals", "/achievements", "/skills", "/journal", "/wishlist", "/archive", "/wealthera/accounts"]) {
       expect(pageWidthFor(path)).toBe("default");
     }
   });

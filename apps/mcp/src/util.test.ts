@@ -49,15 +49,16 @@ test("summaryOf выбирает понятное описание записи"
   assert.equal(summaryOf("events", { body: "x".repeat(200) }).length, 80);
 });
 
-test("архив закрыт от ИИ по умолчанию, пока пользователь сам не задал настройку", () => {
-  assert.deepEqual(effectiveHiddenModules(undefined), ["archive"]);
-  assert.deepEqual(effectiveHiddenModules(null), ["archive"]);
-  assert.deepEqual(effectiveHiddenModules("health"), ["archive"]); // испорченная настройка не открывает архив
-  assert.deepEqual(effectiveHiddenModules({ a: 1 }), ["archive"]);
+test("дневник и архив закрыты от ИИ по умолчанию, пока пользователь сам не задал настройку", () => {
+  assert.deepEqual(effectiveHiddenModules(undefined), ["journal", "wishlist", "archive"]);
+  assert.deepEqual(effectiveHiddenModules(null), ["journal", "wishlist", "archive"]);
+  assert.deepEqual(effectiveHiddenModules("health"), ["journal", "wishlist", "archive"]); // испорченная настройка не открывает личные записи
+  assert.deepEqual(effectiveHiddenModules({ a: 1 }), ["journal", "wishlist", "archive"]);
   assert.deepEqual(effectiveHiddenModules([]), []); // явная настройка «ничего не скрывать» открывает архив
   assert.deepEqual(effectiveHiddenModules(["journal"]), ["journal"]);
   assert.deepEqual(effectiveHiddenModules(["archive", "journal", "nope"]), ["archive", "journal"]);
   assert.equal(isModuleClosed("archive", effectiveHiddenModules(undefined)), true);
+  assert.equal(isModuleClosed("journal", effectiveHiddenModules(undefined)), true);
   assert.equal(isModuleClosed("archive", effectiveHiddenModules([])), false);
   assert.equal(moduleOfTable("archive_items"), "archive");
 });
