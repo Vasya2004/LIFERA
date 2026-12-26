@@ -3,13 +3,15 @@ import HomeThemeSettings from "@/components/HomeThemeSettings";
 import ProfileSettings from "@/components/ProfileSettings";
 import SidebarOrderSettings from "@/components/SidebarOrderSettings";
 import SoundSettings from "@/components/SoundSettings";
+import WhoopSettings from "@/components/WhoopSettings";
 import AppleHealthSettings from "@/components/AppleHealthSettings";
 import LogoutForm from "@/components/offline/LogoutForm";
 import { characterName } from "@/lib/character";
 import { createClient } from "@/lib/supabase/server";
 import { LogOut } from "lucide-react";
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ whoop?: string }> }) {
+  const { whoop } = await searchParams;
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
   const claims = claimsData?.claims;
@@ -30,6 +32,7 @@ export default async function SettingsPage() {
           <ProfileSettings initialName={characterName(profile?.display_name, userEmail ?? undefined)} email={userEmail} />
           <HomeThemeSettings />
           <AppleHealthSettings />
+          <WhoopSettings notice={whoop} />
           <SoundSettings />
           <SidebarOrderSettings />
         </div>

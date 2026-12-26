@@ -36,6 +36,7 @@ const ACTIONS = [
   ['Тренировки', Dumbbell, '/health/workouts'],
   ['Стресс', Brain, '/health/mind'],
   ['Анализы', FlaskConical, '/health/labs'],
+  ['WHOOP', Zap, '/health/whoop'],
 ];
 
 function weekdayLabel(day) {

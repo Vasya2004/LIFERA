@@ -23,16 +23,17 @@ export const EXTRA_TABLES = [
   "sleep_sessions",
   "wellbeing_entries",
   "mindfulness_sessions",
+  "whoop_records",
 ];
 
 /** Служебные таблицы: реестр воссоздаётся миграциями, ключ синхронизации создаётся заново при подключении. */
-export const NOT_EXPORTED = ["life_blocks", "syntropy_connections"];
+export const NOT_EXPORTED = ["life_blocks", "syntropy_connections", "whoop_connections", "whoop_webhook_events"];
 
 /** Эти таблицы могут отсутствовать в базе с другой версией миграций. */
 const OPTIONAL_TABLES = new Set([
   "lists", "items", "custom_fields", "item_field_values", "creator_habits", "creator_habit_logs",
   "wishlist_items", "health_diary_entries", "lab_reports", "lab_results",
-  "health_profiles", "sleep_sessions", "wellbeing_entries", "mindfulness_sessions",
+  "health_profiles", "sleep_sessions", "wellbeing_entries", "mindfulness_sessions", "whoop_records",
 ]);
 
 export function exportTables(): string[] {
@@ -85,7 +86,7 @@ type Client = Awaited<ReturnType<typeof getUserContext>>["client"];
 
 export async function fetchAll(client: Client, table: string): Promise<Record<string, unknown>[] | null> {
   const rows: Record<string, unknown>[] = [];
-  const keys = table === "item_field_values" ? ["item_id", "field_id"] : table === "health_profiles" ? ["user_id"] : ["id"];
+  const keys = table === "item_field_values" ? ["item_id", "field_id"] : table === "whoop_records" ? ["user_id", "kind", "provider_id"] : table === "health_profiles" ? ["user_id"] : ["id"];
   for (let from = 0; ; from += PAGE) {
     let query = client.from(table).select("*").range(from, from + PAGE - 1);
     for (const key of keys) query = query.order(key, { ascending: true });
