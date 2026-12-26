@@ -1,18 +1,19 @@
 'use client';
 
 import { useMemo } from 'react';
-import { Brain, CalendarRange, Footprints, Heart, HeartPulse, Lightbulb, ListChecks, MoonStar, Target, Trophy, Wallet, Zap } from 'lucide-react';
-import HomePortrait from '@/components/home/HomePortrait';
+import { Brain, CalendarRange, Footprints, Heart, HeartPulse, Lightbulb, MoonStar, Trophy, Wallet, Zap } from 'lucide-react';
+import HomePortrait, { PeriodSwitch } from '@/components/home/HomePortrait';
+import { DailyHealth, DailyQuests, GoalFocus } from '@/components/home/DailyOverview';
 import HomeDashboardSkeleton from '@/components/home/HomeDashboardSkeleton';
 import { useWeeklyReview } from '@/hooks/useWeekly';
 import { tileWeekOffset, weekLabel } from '@/lib/weekly';
-import { Bars, AreaChart, CountUp, Empty, GlassCard, GlassPanel, HeartLine, TickGauge, Waveform, Waves } from '@/components/home/HomeWidgets';
+import { Bars, AreaChart, CountUp, Empty, GlassCard, GlassPanel, HeartLine, Waveform, Waves } from '@/components/home/HomeWidgets';
 import { cumulativeSeries, currencyTotals, movementsByCurrency } from '@/lib/capital';
 import { useArchiveItems } from '@/hooks/useArchive';
 import { useAchievements, useGoalSteps, useGoals } from '@/hooks/useGoals';
 import { useHealthMetricsLong, useWorkouts } from '@/hooks/useHealth';
 import { useHomePeriod } from '@/hooks/useHomePeriod';
-import { useHomeCompletions, useHomeDone, useHomeHabitLogs, useHomeHabits } from '@/hooks/useHome';
+import { useHomeCompletions, useHomeDone, useHomeHabitLogs, useHomeHabits, useHomeWhoop } from '@/hooks/useHome';
 import { useProfile } from '@/hooks/useProfile';
 import { useSkillSessions, useSkills } from '@/hooks/useSkills';
 import { useJournalEntries } from '@/hooks/useJournal';
@@ -23,7 +24,7 @@ import { daysAgoISO, todayISO } from '@/lib/doit-dates';
 import { formatHours, latestRecovery } from '@/lib/health-scores';
 import { addDaysISO, greeting, levelInfo, xpFromCompletions } from '@/lib/habitly';
 import { aggregate, barLabels, bucketCount, bucketSeries, periodCaption, periodDays, periodPhrase } from '@/lib/home-period';
-import { ageLabel, habitsToday, latestAchievement, latestMetric, nearestGoal, practiceSeries, recentSeries, weekdayLetter } from '@/lib/home';
+import { ageLabel, latestAchievement, latestMetric, practiceSeries, recentSeries, weekdayLetter } from '@/lib/home';
 import { formatSpan } from '@/lib/skills-catalog';
 import { weeklyInsights } from '@/lib/weekly-insights';
 
@@ -53,6 +54,7 @@ export default function HomePage() {
   const holdings = useHoldings();
   const movements = useAllMovements();
   const habits = useHomeHabits();
+  const whoop = useHomeWhoop();
   const done = useHomeDone();
   const completions = useHomeCompletions();
   const habitLogs = useHomeHabitLogs();
@@ -125,9 +127,6 @@ export default function HomePage() {
   const practiceMinutes = isToday ? practice[practice.length - 1]?.value ?? 0 : practice.reduce((sum, point) => sum + (point.value ?? 0), 0);
   const practiceBars = bucketSeries(practice, 30);
 
-  const habitsState = habitsToday(habits.data ?? [], (done.data ?? []).map((row) => row.habit_id), today);
-  const habitsFraction = habitsState.total === 0 ? 0 : habitsState.done / habitsState.total;
-  const goal = nearestGoal(goals.data ?? [], steps.data ?? [], today);
   const insights = useMemo(() => weeklyInsights({ metrics: metricRows, journal: journal.data ?? [], workouts: workouts.data ?? [], habitLogs: habitLogs.data ?? [] }), [habitLogs.data, journal.data, metricRows, workouts.data]);
   const lastAchievement = latestAchievement(achievements.data ?? []);
   const level = completions.data ? levelInfo(xpFromCompletions(completions.data[0]?.count ?? 0)) : null;
@@ -162,12 +161,71 @@ export default function HomePage() {
           <p className="mb-4 rounded-2xl border border-red-300/60 bg-red-500/15 px-4 py-2 text-sm">Не удалось загрузить часть данных. Обновите страницу.</p>
         )}
 
-        {isLoading ? (
-          <HomeDashboardSkeleton />
-        ) : (
+        <div className="mb-6 space-y-4">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+            <HomePortrait name={name} level={level} />
+            <DailyHealth whoop={whoop} metrics={metrics} steps={lastSteps} sleep={lastSleep} heart={lastHeart} />
+          </div>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+            <DailyQuests habits={habits} done={done} today={today} />
+            <GoalFocus goals={goals} steps={steps} today={today} />
+            <GlassCard icon={Wallet} title="Капитал" href="/wealthera/dashboard" delay={100}>
+              {wealthLoading ? (
+                <Empty>Загрузка…</Empty>
+              ) : wealthError ? (
+                <Empty>Не удалось загрузить капитал</Empty>
+              ) : capital.totals.length === 0 ? (
+                <Empty />
+              ) : (
+                <div className="space-y-4">
+                  {currencyTotals(accounts.data ?? [], holdings.data ?? []).map((entry) => {
+                    const series = cumulativeSeries(movementsByCur.get(entry.currency) ?? []);
+                    const change = capital.contribution.find((c) => c.currency === entry.currency)?.value ?? 0;
+                    const cashShare = entry.total > 0 ? Math.max(0, Math.min(100, (entry.cash / entry.total) * 100)) : 100;
+                    return (
+                      <div key={entry.currency}>
+                        <div className="flex items-end justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="truncate text-[22px] font-light leading-tight">
+                              <CountUp value={entry.total} format={(n) => formatMoney(n, entry.currency)} />
+                            </p>
+                            {change !== 0 && (
+                              <span className={`h-chip mt-1 px-2 py-0.5 text-[11px] ${change > 0 ? 'text-[var(--h-ok)]' : 'text-[var(--h-danger)]'}`}>
+                                {change > 0 ? '▲ +' : '▼ −'}
+                                {formatMoney(Math.abs(change), entry.currency)} за 30 дн.
+                              </span>
+                            )}
+                          </div>
+                          {series.length > 1 && (
+                            <div className="w-[38%] min-w-[4.5rem] shrink-0">
+                              <AreaChart values={series} className="h-9 w-full overflow-visible" />
+                            </div>
+                          )}
+                        </div>
+                        <div className="mt-2 flex h-1.5 gap-0.5 overflow-hidden rounded-full" role="img" aria-label="Доля счетов и портфеля">
+                          <span className="h-reveal rounded-full" style={{ width: `${cashShare}%`, background: 'linear-gradient(90deg, var(--h-accent-2), var(--h-accent))' }} />
+                          {entry.portfolio > 0 && <span className="h-reveal flex-1 rounded-full bg-[var(--h-line)]" />}
+                        </div>
+                        <div className="h-sub mt-1 flex justify-between text-[10px]">
+                          <span>счета</span>
+                          <span>портфель {entry.portfolio > 0 ? formatMoney(entry.portfolio, entry.currency) : 'пусто'}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </GlassCard>
+
+          </div>
+        </div>
+
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-medium tracking-tight">Динамика</h2>
+          <div className="w-full sm:w-72"><PeriodSwitch period={period} onChange={setPeriod} /></div>
+        </div>
+        {isLoading ? <HomeDashboardSkeleton /> : (
           <div className="space-y-4">
-            <div className="grid gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] 2xl:grid-cols-[20rem_minmax(0,1fr)]">
-              <HomePortrait name={name} level={level} period={period} onPeriod={setPeriod} />
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
               <GlassCard icon={Footprints} title="Шаги" period={periodCaption(period)} href="/health" className="lg:col-span-2" delay={0}>
                 {(isToday ? lastSteps : stepsAgg.average !== null) ? (
@@ -248,7 +306,7 @@ export default function HomePage() {
                 )}
               </GlassCard>
 
-              <GlassCard icon={Zap} title="Восстановление" href="/health" className="sm:col-span-1 lg:col-span-3" delay={240}>
+              <GlassCard icon={Zap} title="Оценка LIFERA" href="/health" className="sm:col-span-1 lg:col-span-3" delay={240}>
                 {recovery === null ? (
                   <Empty>нет данных: нужны пульс покоя и вариабельность пульса за несколько дней</Empty>
                 ) : (
@@ -284,7 +342,6 @@ export default function HomePage() {
                 </div>
               </GlassCard>
             </div>
-            </div>
 
             {reviewOffset !== null && review && review.hasData && (
               <GlassCard icon={CalendarRange} title="Итоги недели" period={weekLabel(review.bounds.from, review.bounds.to)} href="/review" delay={330}>
@@ -311,92 +368,6 @@ export default function HomePage() {
               </GlassPanel>
             )}
 
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <GlassCard icon={ListChecks} title="Привычки сегодня" href="/doit/dashboard" delay={180}>
-              <div className="flex flex-col items-center justify-center gap-3 py-1">
-                {habits.isLoading || done.isLoading ? (
-                  <Empty>Загрузка…</Empty>
-                ) : (
-                  <>
-                    <TickGauge
-                      fraction={habitsFraction}
-                      value={habitsState.total === 0 ? '—' : `${Math.round(habitsFraction * 100)}%`}
-                      caption={habitsState.total === 0 ? 'на сегодня нет' : `${habitsState.done} из ${habitsState.total}`}
-                    />
-                    {level && (
-                      <p className="h-sub text-center text-[11px]">
-                        Уровень {level.level} · {level.title}
-                        <br />
-                        {level.ceilingXP === null ? `${level.currentXP} XP` : `${level.currentXP} из ${level.ceilingXP} XP до следующего`}
-                      </p>
-                    )}
-                  </>
-                )}
-              </div>
-            </GlassCard>
-
-              <GlassCard icon={Wallet} title="Капитал" href="/wealthera/dashboard" delay={360}>
-                {wealthLoading ? (
-                  <Empty>Загрузка…</Empty>
-                ) : wealthError || capital.totals.length === 0 ? (
-                  <Empty />
-                ) : (
-                  <div className="space-y-4">
-                    {currencyTotals(accounts.data ?? [], holdings.data ?? []).map((entry) => {
-                      const series = cumulativeSeries(movementsByCur.get(entry.currency) ?? []);
-                      const change = capital.contribution.find((c) => c.currency === entry.currency)?.value ?? 0;
-                      const cashShare = entry.total > 0 ? Math.max(0, Math.min(100, (entry.cash / entry.total) * 100)) : 100;
-                      return (
-                        <div key={entry.currency}>
-                          <div className="flex items-end justify-between gap-3">
-                            <div className="min-w-0">
-                              <p className="truncate text-[22px] font-light leading-tight">
-                                <CountUp value={entry.total} format={(n) => formatMoney(n, entry.currency)} />
-                              </p>
-                              {change !== 0 && (
-                                <span className={`h-chip mt-1 px-2 py-0.5 text-[11px] ${change > 0 ? 'text-[var(--h-ok)]' : 'text-[var(--h-danger)]'}`}>
-                                  {change > 0 ? '▲ +' : '▼ −'}
-                                  {formatMoney(Math.abs(change), entry.currency)} за 30 дн.
-                                </span>
-                              )}
-                            </div>
-                            {series.length > 1 && (
-                              <div className="w-[38%] min-w-[4.5rem] shrink-0">
-                                <AreaChart values={series} className="h-9 w-full overflow-visible" />
-                              </div>
-                            )}
-                          </div>
-                          <div className="mt-2 flex h-1.5 gap-0.5 overflow-hidden rounded-full" role="img" aria-label="Доля счетов и портфеля">
-                            <span className="h-reveal rounded-full" style={{ width: `${cashShare}%`, background: 'linear-gradient(90deg, var(--h-accent-2), var(--h-accent))' }} />
-                            {entry.portfolio > 0 && <span className="h-reveal flex-1 rounded-full bg-[var(--h-line)]" />}
-                          </div>
-                          <div className="h-sub mt-1 flex justify-between text-[10px]">
-                            <span>счета</span>
-                            <span>портфель {entry.portfolio > 0 ? formatMoney(entry.portfolio, entry.currency) : 'пусто'}</span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </GlassCard>
-
-              <GlassCard icon={Target} title="Цели" href="/goals" delay={420}>
-                {goal ? (
-                  <>
-                    <p className="truncate text-[17px]">{goal.title}</p>
-                    <p className={`mt-1 text-[11px] ${goal.overdue ? 'text-[var(--h-danger)]' : 'h-sub'}`}>
-                      {goal.percent}%{goal.overdue ? ' · срок прошёл' : ''}
-                    </p>
-                    <div className="mt-3 h-1.5 overflow-hidden rounded-full" style={{ background: 'var(--h-dim)' }}>
-                      <div className="h-full rounded-full" style={{ width: `${goal.percent}%`, background: 'var(--h-accent)' }} />
-                    </div>
-                  </>
-                ) : (
-                  <Empty>нет целей</Empty>
-                )}
-              </GlassCard>
-
               <GlassCard icon={Trophy} title="Достижения" href="/achievements" delay={480}>
                 {lastAchievement ? (
                   <p className="line-clamp-2 text-[17px] leading-snug">{lastAchievement.title}</p>
@@ -404,7 +375,6 @@ export default function HomePage() {
                   <Empty>пока нет</Empty>
                 )}
               </GlassCard>
-            </div>
           </div>
         )}
       </div>

@@ -5,7 +5,7 @@ import { homeApi } from '@/lib/home-api';
 import { todayISO } from '@/lib/doit-dates';
 
 export function useHomeHabits() {
-  return useArchiveList('home:habits', () => homeApi.habits());
+  return useArchiveList('home:habits:details', () => homeApi.habits());
 }
 
 export function useHomeDone() {
@@ -26,4 +26,8 @@ function daysBefore(day, count) {
   const date = new Date(`${day}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() - count);
   return date.toISOString().slice(0, 10);
+}
+
+export function useHomeWhoop() {
+  return useArchiveList('home:whoop', () => homeApi.whoopSummary());
 }
